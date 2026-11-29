@@ -3,6 +3,7 @@ const { initializeApp } = require("firebase-admin/app");
 const { getDatabase } = require("firebase-admin/database");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onValueWritten } = require("firebase-functions/v2/database");
 const logger = require("firebase-functions/logger");
 const { getAuth } = require("firebase-admin/auth");
 
@@ -1337,6 +1338,60 @@ exports.skcAdminManageKey = onCall(async (request) => {
 });
 
 // היסטוריית פעולות מאוחדת לארון: תנועות מפתחות, עובדים, תגי RFID ושבבי OneWire.
+
+// רישום פערי תקשורת לפי פעימות הלב של הבקר.
+// אירועי הניתוק והחזרה נכתבים לאחר שהבקר חזר לדווח, עם זמן ניתוק משוער.
+exports.skcCabinetHeartbeatGapLogger = onValueWritten(
+  { ref: "/cabinets/{cabinetId}/lastSeenEpoch" },
+  async (event) => {
+    if (process.env.FUNCTIONS_EMULATOR !== "true") return;
+    const cabinetId = String(event.params.cabinetId || "");
+    if (!/^SKC-[A-Z0-9]{6}$/.test(cabinetId)) return;
+
+    const previousEpoch = Number(event.data.before.val()) || 0;
+    const currentEpoch = Number(event.data.after.val()) || 0;
+    const gapSeconds = currentEpoch - previousEpoch;
+    const OFFLINE_THRESHOLD_SECONDS = 90;
+
+    // אין אירוע אמין אם זו פעימה ראשונה, שעון הבקר לא מסונכרן או הזמן לא התקדם.
+    if (previousEpoch <= 0 || currentEpoch <= previousEpoch ||
+        gapSeconds <= OFFLINE_THRESHOLD_SECONDS) return;
+
+    const outageId = "gap_" + previousEpoch + "_" + currentEpoch;
+    const detectedAt = Math.floor(Date.now() / 1000);
+    const disconnectedAt = previousEpoch + OFFLINE_THRESHOLD_SECONDS;
+    const outageDuration = gapSeconds - OFFLINE_THRESHOLD_SECONDS;
+    const base = "cabinets/" + cabinetId + "/connectionHistory/";
+
+    const updates = {};
+    updates[base + outageId + "_lost"] = {
+      type: "connection",
+      action: "disconnect",
+      epoch: disconnectedAt,
+      detectedAt,
+      previousHeartbeatEpoch: previousEpoch,
+      restoredHeartbeatEpoch: currentEpoch,
+      durationSeconds: outageDuration,
+      estimated: true
+    };
+    updates[base + outageId + "_restored"] = {
+      type: "connection",
+      action: "reconnect",
+      epoch: currentEpoch,
+      detectedAt,
+      previousHeartbeatEpoch: previousEpoch,
+      restoredHeartbeatEpoch: currentEpoch,
+      durationSeconds: outageDuration,
+      estimated: false
+    };
+
+    await db.ref().update(updates);
+    logger.info("Cabinet communication gap recorded", {
+      cabinetId, previousEpoch, currentEpoch, outageDuration
+    });
+  }
+);
+
 exports.skcAdminGetCabinetHistory = onCall(async (request) => {
   if(!request.auth) throw new HttpsError("unauthenticated","נדרשת התחברות למערכת");
   if(process.env.FUNCTIONS_EMULATOR!=="true") throw new HttpsError("failed-precondition","היסטוריית פעולות זמינה כרגע באמולטור בלבד");
@@ -1344,12 +1399,13 @@ exports.skcAdminGetCabinetHistory = onCall(async (request) => {
   if(!/^SKC-[A-Z0-9]{6}$/.test(cabinetId)) throw new HttpsError("invalid-argument","מזהה הארון אינו תקין");
   const {cabinet}=await skcGetAuthorizedCabinetContext(request.auth.uid,cabinetId);
   const base="cabinets/"+cabinetId+"/";
-  const [logsSnap,usersSnap,rfidSnap,keySnap,ownershipSnap]=await Promise.all([
+  const [logsSnap,usersSnap,rfidSnap,keySnap,ownershipSnap,connectionSnap]=await Promise.all([
     db.ref(base+"logs").orderByKey().limitToLast(500).get(),
     db.ref(base+"usersHistory").orderByKey().limitToLast(200).get(),
     db.ref(base+"rfidHistory").orderByKey().limitToLast(200).get(),
     db.ref(base+"keyChipHistory").orderByKey().limitToLast(200).get(),
-    db.ref(base+"ownershipHistory").orderByKey().limitToLast(100).get()
+    db.ref(base+"ownershipHistory").orderByKey().limitToLast(100).get(),
+    db.ref(base+"connectionHistory").orderByKey().limitToLast(200).get()
   ]);
   const events=[];
   const add=(id,type,item)=>{
@@ -1370,6 +1426,7 @@ exports.skcAdminGetCabinetHistory = onCall(async (request) => {
       fromOrgName:String(item.fromOrgName||""),toOrgName:String(item.toOrgName||""),
       changedBy:String(item.changedBy||item.transferredBy||""),
       details:type==="user"?String(item.newRole||item.oldRole||""):
+        type==="connection"?(Number(item.durationSeconds)>0?"משך הפסקה: "+Number(item.durationSeconds)+" שניות":"") :
         type==="rfid"?"":type==="keyChip"?"":type==="ownership"?"":String(item.romId||"")
     });
   };
@@ -1378,6 +1435,7 @@ exports.skcAdminGetCabinetHistory = onCall(async (request) => {
   for(const [id,item] of Object.entries(rfidSnap.val()||{})) add(id,"rfid",item);
   for(const [id,item] of Object.entries(keySnap.val()||{})) add(id,"keyChip",item);
   for(const [id,item] of Object.entries(ownershipSnap.val()||{})) add(id,"ownership",item);
+  for(const [id,item] of Object.entries(connectionSnap.val()||{})) add(id,"connection",item);
   events.sort((a,b)=>b.when-a.when);
   return {success:true,cabinetId,total:events.length,events:events.slice(0,1000)};
 });
@@ -1420,7 +1478,7 @@ exports.skcAdminGetOrganizationHistory = onCall(async (request) => {
   const cabinets=cabinetEntries.slice(0,500);
   const events=[];
   let truncated=cabinetEntries.length>500;
-  const limits={logs:30,usersHistory:15,rfidHistory:15,keyChipHistory:15,ownershipHistory:10};
+  const limits={logs:30,usersHistory:15,rfidHistory:15,keyChipHistory:15,ownershipHistory:10,connectionHistory:40};
   const batches=[];
   for(let i=0;i<cabinets.length;i+=8) batches.push(cabinets.slice(i,i+8));
   for(const batch of batches){
@@ -1447,10 +1505,11 @@ exports.skcAdminGetOrganizationHistory = onCall(async (request) => {
           fromOrgName:String(item.fromOrgName||""),toOrgName:String(item.toOrgName||""),
           changedBy:String(item.changedBy||item.transferredBy||""),
           details:type==="user"?String(item.newRole||item.oldRole||""):
+            type==="connection"?(Number(item.durationSeconds)>0?"משך הפסקה: "+Number(item.durationSeconds)+" שניות":""):
             type==="rfid"||type==="keyChip"||type==="ownership"?"":String(item.romId||"")
         });
       };
-      const types={logs:"movement",usersHistory:"user",rfidHistory:"rfid",keyChipHistory:"keyChip",ownershipHistory:"ownership"};
+      const types={logs:"movement",usersHistory:"user",rfidHistory:"rfid",keyChipHistory:"keyChip",ownershipHistory:"ownership",connectionHistory:"connection"};
       snaps.forEach((snap,index)=>{
         const path=paths[index],entries=Object.entries(snap.val()||{});
         if(entries.length>=limits[path]) truncated=true;
