@@ -38,8 +38,8 @@ html:not([data-authorized='true']) body{visibility:hidden}
     <section class="page active" id="page-dashboard">
       <div class="heading"><div><div class="eyebrow">MANUFACTURER CONTROL CENTER</div><h1>לוח הבקרה</h1><div class="sub">סקירה מרכזית של מערכת ארונות המפתחות החכמים</div></div><button class="btn" data-go="cabinets">＋ הוספת ארון</button></div>
       <div class="stats">
-        <article class="stat"><div class="stat-top"><span>ארונות במערכת</span><span class="stat-icon">▣</span></div><div class="stat-value">—</div><div class="stat-note">יוצג לאחר חיבור למסד הנתונים</div></article>
-        <article class="stat"><div class="stat-top"><span>ארונות מחוברים</span><span class="stat-icon">◉</span></div><div class="stat-value">—</div><div class="stat-note">סטטוס תקשורת בזמן אמת</div></article>
+        <article class="stat"><div class="stat-top"><span>ארונות במערכת</span><span class="stat-icon">▣</span></div><div class="stat-value" id="dashboardCabinetTotal">—</div><div class="stat-note">לפי רשימת הארונות</div></article>
+        <article class="stat"><div class="stat-top"><span>ארונות מחוברים</span><span class="stat-icon">◉</span></div><div class="stat-value" id="dashboardCabinetActive">—</div><div class="stat-note">ארונות המסומנים כפעילים</div></article>
         <article class="stat"><div class="stat-top"><span>תקלות פתוחות</span><span class="stat-icon">⚒</span></div><div class="stat-value">—</div><div class="stat-note">מידע יוצג לאחר חיבור שירות התקלות</div></article>
         <article class="stat"><div class="stat-top"><span>אחריות בתוקף</span><span class="stat-icon">◇</span></div><div class="stat-value">—</div><div class="stat-note">מעקב לפי תאריכי אחריות</div></article>
       </div>
@@ -60,15 +60,15 @@ html:not([data-authorized='true']) body{visibility:hidden}
         <article class="stat"><div class="stat-top"><span>ארגונים משויכים</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-note">לפי שיוך orgId</div></article>
       </div>
       <section class="panel">
-        <div class="panel-head"><div><h2>רשימת ארונות</h2><span class="panel-note">הנתונים יוצגו לאחר חיבור מאובטח למסד הנתונים</span></div><input class="search" placeholder="חיפוש לפי מזהה ארון" disabled></div>
-        <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>ארגון משויך</th><th>מצב</th><th>פעולות</th></tr></thead><tbody><tr><td colspan="4" class="empty">אין עדיין חיבור לקריאת נתוני הארונות. לא מוצגים נתונים מדומים.</td></tr></tbody></table></div>
+        <div class="panel-head"><div><h2>רשימת ארונות</h2><span class="panel-note" id="cabinetCountNote">טוען נתונים מאובטחים…</span></div><input id="cabinetSearch" class="search" placeholder="חיפוש לפי מזהה ארון או ארגון" aria-label="חיפוש ארונות"></div>
+        <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>ארגון משויך</th><th>מצב</th></tr></thead><tbody id="cabinetRows"><tr><td colspan="3" class="empty">טוען נתונים…</td></tr></tbody></table></div>
       </section>
       <section class="panel">
         <div class="panel-head"><h2>כללי ניהול והרשאות</h2><span class="panel-note">תכנון לפני חיבור פעולות</span></div>
         <div class="notice"><span style="font-size:20px">ⓘ</span><div><b>ההרשאות ייבדקו בצד השרת בלבד.</b><br>לכל ארון נבדוק את מזהה הארון, שיוכו לארגון ומצבו הפעיל. יצירה, שינוי שיוך, השבתה או מחיקה לא יופעלו מהממשק לפני שנגדיר פעולות שרת ייעודיות ונבדוק שהן אינן פוגעות בהרשאות מנהלי הארגונים.</div></div>
       </section>
     </section>
-    <section class="page" id="page-organizations"><div class="heading"><div><div class="eyebrow">CUSTOMER MANAGEMENT</div><h1>ארגונים ולקוחות</h1><div class="sub">ניהול ארגונים ושיוך ארונות</div></div></div><section class="panel"><div class="empty">ניהול ארגונים יתווסף לאחר הגדרת מודל הנתונים והרשאות השרת.</div></section></section>
+    <section class="page" id="page-organizations"><div class="heading"><div><div class="eyebrow">CUSTOMER MANAGEMENT</div><h1>ארגונים ולקוחות</h1><div class="sub">רשימת ארגונים ונתוני שיוך בסיסיים</div></div></div><section class="panel"><div class="panel-head"><div><h2>רשימת ארגונים</h2><span class="panel-note" id="organizationCountNote">טוען נתונים מאובטחים…</span></div><input id="organizationSearch" class="search" placeholder="חיפוש לפי שם או מזהה ארגון" aria-label="חיפוש ארגונים"></div><div class="table-wrap"><table><thead><tr><th>שם הארגון</th><th>מזהה ארגון</th><th>מצב</th><th>מספר ארונות</th></tr></thead><tbody id="organizationRows"><tr><td colspan="4" class="empty">טוען נתונים…</td></tr></tbody></table></div></section></section>
     <section class="page" id="page-technicians"><div class="heading"><div><div class="eyebrow">TEAM ACCESS</div><h1>ניהול טכנאים</h1><div class="sub">חשבונות אישיים, אימות דו-שלבי והרשאות</div></div></div><section class="panel"><div class="empty">ניהול חשבונות יופעל לאחר חיבור Firebase Authentication ואימות הרשאות בצד השרת.</div></section></section>
     <section class="page" id="page-incidents"><div class="heading"><div><div class="eyebrow">SERVICE DESK</div><h1>תקלות ותחזוקה</h1><div class="sub">מסך פנימי לפורטל היצרן בלבד</div></div></div><section class="panel"><div class="empty">תקלות יוצגו כאן לאחר חיבור שירות הדיווח וההתראות.</div></section></section>
     <section class="page" id="page-monitoring"><div class="heading"><div><div class="eyebrow">SYSTEM HEALTH</div><h1>ניטור מערכת</h1><div class="sub">תקשורת, גרסאות ודיווחי חומרה</div></div></div><section class="panel"><div class="empty">נתוני ניטור יוצגו לאחר חיבור הבקרים ושירותי הענן.</div></section></section>
@@ -90,19 +90,83 @@ document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import { getAuth, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig } from "./firebase-config.js";
+
 const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app,"europe-west1");
+const isLocal=["localhost","127.0.0.1"].includes(location.hostname);
+if(isLocal){
+  connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});
+  connectFunctionsEmulator(functions,"127.0.0.1",5001);
+}
 const checkManufacturer=httpsCallable(functions,"skcManufacturerCheck");
+const getOverview=httpsCallable(functions,"skcManufacturerGetOverview");
+const $=id=>document.getElementById(id);
+let overview={cabinets:[],organizations:[]};
+
+function escapeHtml(value){
+  return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function renderCabinets(query=""){
+  const q=query.trim().toLowerCase();
+  const orgNames=new Map(overview.organizations.map(o=>[o.orgId,o.name||o.orgId]));
+  const items=overview.cabinets.filter(c=>{
+    const org=orgNames.get(c.orgId)||c.orgId||"לא משויך";
+    return !q || c.cabinetId.toLowerCase().includes(q) || String(org).toLowerCase().includes(q);
+  });
+  $("cabinetRows").innerHTML=items.length?items.map(c=>{
+    const org=orgNames.get(c.orgId)||c.orgId||"לא משויך";
+    return `<tr><td><strong>${escapeHtml(c.cabinetId)}</strong></td><td>${escapeHtml(org)}</td><td>${c.active?'<span style="color:var(--green);font-weight:700">פעיל</span>':'<span style="color:var(--red);font-weight:700">לא פעיל</span>'}</td></tr>`;
+  }).join(""):'<tr><td colspan="3" class="empty">לא נמצאו ארונות מתאימים.</td></tr>';
+  $("cabinetCountNote").textContent=`מוצגים ${items.length} מתוך ${overview.cabinets.length} ארונות`;
+}
+function renderOrganizations(query=""){
+  const q=query.trim().toLowerCase();
+  const counts=new Map();
+  overview.cabinets.forEach(c=>{if(c.orgId)counts.set(c.orgId,(counts.get(c.orgId)||0)+1);});
+  const items=overview.organizations.filter(o=>!q||o.orgId.toLowerCase().includes(q)||o.name.toLowerCase().includes(q));
+  $("organizationRows").innerHTML=items.length?items.map(o=>`<tr><td><strong>${escapeHtml(o.name||"ללא שם")}</strong></td><td>${escapeHtml(o.orgId)}</td><td>${o.active?'<span style="color:var(--green);font-weight:700">פעיל</span>':'<span style="color:var(--red);font-weight:700">לא פעיל</span>'}</td><td>${counts.get(o.orgId)||0}</td></tr>`).join(""):'<tr><td colspan="4" class="empty">לא נמצאו ארגונים מתאימים.</td></tr>';
+  $("organizationCountNote").textContent=`מוצגים ${items.length} מתוך ${overview.organizations.length} ארגונים`;
+}
+async function loadOverview(){
+  $("cabinetRows").innerHTML='<tr><td colspan="3" class="empty">טוען נתונים…</td></tr>';
+  try{
+    const result=await getOverview();
+    overview=result.data||{cabinets:[],organizations:[]};
+    const active=overview.cabinets.filter(c=>c.active).length;
+    $("dashboardCabinetTotal").textContent=overview.cabinets.length;
+    $("dashboardCabinetActive").textContent=active;
+    renderCabinets($("cabinetSearch").value);
+    renderOrganizations($("organizationSearch").value);
+    if(overview.truncated){
+      $("cabinetCountNote").textContent+=" · התצוגה מוגבלת ל-500 רשומות";
+    }
+  }catch(error){
+    console.error("Manufacturer overview failed",error);
+    const message=error.code==="functions/permission-denied"?"אין הרשאה להצגת הנתונים. יש לוודא שהמשתמש הוגדר כמנהל יצרן והשלים TOTP.":"לא ניתן לטעון נתונים מהשרת. בדוק שהאמולטור פעיל ושהפונקציה מעודכנת.";
+    $("cabinetRows").innerHTML=`<tr><td colspan="3" class="empty">${message}</td></tr>`;
+    $("organizationRows").innerHTML=`<tr><td colspan="4" class="empty">${message}</td></tr>`;
+    $("cabinetCountNote").textContent="טעינת הנתונים נכשלה";
+    $("organizationCountNote").textContent="טעינת הנתונים נכשלה";
+  }
+}
+$("cabinetSearch").addEventListener("input",e=>renderCabinets(e.target.value));
+$("organizationSearch").addEventListener("input",e=>renderOrganizations(e.target.value));
+
 onAuthStateChanged(auth,async user=>{
- if(!user){location.replace("./login.html");return;}
- try{
-  const token=await user.getIdTokenResult(true);
-  if(token.claims.firebase?.sign_in_second_factor!=="totp")throw new Error("MFA required");
-  await checkManufacturer();
-  document.documentElement.dataset.authorized="true";
- }catch(error){await signOut(auth);location.replace("./login.html");}
+  if(!user){location.replace("./login.html");return;}
+  try{
+    const token=await user.getIdTokenResult(true);
+    if(token.claims.firebase?.sign_in_second_factor!=="totp")throw new Error("MFA required");
+    await checkManufacturer();
+    document.documentElement.dataset.authorized="true";
+    await loadOverview();
+  }catch(error){
+    console.error("Manufacturer authorization failed",error);
+    await signOut(auth);
+    location.replace("./login.html");
+  }
 });
 </script>
 </body>
