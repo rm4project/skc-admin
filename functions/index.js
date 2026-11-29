@@ -780,7 +780,8 @@ exports.skcPrimaryAdminCheck = onCall(async (request) => {
     authorized: true,
     role: "primaryAdmin",
     orgId: admin.orgId,
-    organizationName: org.name
+    organizationName: org.name,
+    adminName: typeof membership.name === "string" ? membership.name : ""
   };
 });
 
@@ -1180,6 +1181,7 @@ exports.skcSystemAdminCheck = onCall(async (request) => {
     role: "systemAdmin",
     orgId,
     organizationName: org.name,
+    adminName: typeof membership.name === "string" ? membership.name : "",
     assignedCabinets: authorizedCabinets
   };
 });
