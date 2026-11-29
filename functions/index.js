@@ -1365,6 +1365,89 @@ exports.skcAdminGetCabinetHistory = onCall(async (request) => {
   return {success:true,cabinetId,total:events.length,events:events.slice(0,1000)};
 });
 
+// דוח פעילות מאוחד לארגון: קריאה בלבד, עם אימות תפקיד והקצאות בצד השרת.
+exports.skcAdminGetOrganizationHistory = onCall(async (request) => {
+  if(!request.auth) throw new HttpsError("unauthenticated","נדרשת התחברות למערכת");
+  if(process.env.FUNCTIONS_EMULATOR!=="true") throw new HttpsError("failed-precondition","דוח פעילות ארגוני זמין כרגע באמולטור בלבד");
+  const from=String(request.data?.from||""),to=String(request.data?.to||"");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to))
+    throw new HttpsError("invalid-argument","יש לבחור תאריך התחלה וסיום תקינים");
+  const fromMs=Date.parse(from+"T00:00:00.000Z"),toMs=Date.parse(to+"T23:59:59.999Z");
+  if(!Number.isFinite(fromMs)||!Number.isFinite(toMs)||fromMs>toMs||toMs-fromMs>366*24*60*60*1000)
+    throw new HttpsError("invalid-argument","טווח התאריכים אינו תקין או עולה על שנה");
+  const uid=request.auth.uid;
+  const primary=(await db.ref("skc/security/primaryAdmins/"+uid).get()).val();
+  let orgId="",role="",assigned=null;
+  if(primary?.active===true&&primary.role==="primaryAdmin"&&primary.orgId){
+    orgId=String(primary.orgId);role="primaryAdmin";
+    const org=(await db.ref("skc/organizations/"+orgId).get()).val();
+    if(!org||org.active!==true||org.admins?.[uid]?.active!==true||org.admins?.[uid]?.role!=="primaryAdmin")
+      throw new HttpsError("permission-denied","הרשאת מנהל הארגון אינה תקינה");
+  }else{
+    const system=(await db.ref("skc/security/systemAdmins/"+uid).get()).val();
+    if(!system||system.active!==true||system.role!=="systemAdmin"||!system.orgId)
+      throw new HttpsError("permission-denied","אין הרשאת מנהל מערכת");
+    orgId=String(system.orgId);role="systemAdmin";assigned=system.assignedCabinets||{};
+    const org=(await db.ref("skc/organizations/"+orgId).get()).val(),membership=org?.admins?.[uid];
+    if(!org||org.active!==true||membership?.active!==true||membership?.role!=="systemAdmin")
+      throw new HttpsError("permission-denied","שיוך מנהל המערכת אינו תקין");
+    const memberAssignments=membership.assignedCabinets||{};
+    if(JSON.stringify(Object.keys(assigned).sort())!==JSON.stringify(Object.keys(memberAssignments).sort()))
+      throw new HttpsError("permission-denied","רשומות הרשאות הארונות אינן תואמות");
+    for(const id of Object.keys(assigned)) if(assigned[id]!==true||memberAssignments[id]!==true)
+      throw new HttpsError("permission-denied","רשימת הארונות שהוקצתה אינה תקינה");
+  }
+  const all=(await db.ref("cabinets").get()).val()||{};
+  const cabinets=Object.entries(all).filter(([id,c])=>c&&c.orgId===orgId&&c.suspended!==true&&c.active!==false&&
+    (role==="primaryAdmin"||assigned?.[id]===true)).slice(0,500);
+  const events=[];
+  let truncated=false;
+  const limits={logs:30,usersHistory:15,rfidHistory:15,keyChipHistory:15,ownershipHistory:10};
+  const batches=[];
+  for(let i=0;i<cabinets.length;i+=8) batches.push(cabinets.slice(i,i+8));
+  for(const batch of batches){
+    const results=await Promise.all(batch.map(async([cabinetId,cabinet])=>{
+      const base="cabinets/"+cabinetId+"/";
+      const paths=Object.keys(limits);
+      const snaps=await Promise.all(paths.map(path=>db.ref(base+path).orderByKey().limitToLast(limits[path]).get()));
+      const local=[];
+      const add=(id,type,item)=>{
+        if(!item||typeof item!=="object") return;
+        const epoch=Number(item.epoch)||0;
+        const dateValue=item.timestamp||item.changedAt||item.transferredAt||"";
+        const parsed=dateValue?Date.parse(dateValue):0;
+        const when=epoch>0?epoch*1000:(Number.isFinite(parsed)?parsed:0);
+        if(!when||when<fromMs||when>toMs) return;
+        local.push({
+          cabinetId,cabinetName:String(cabinet.cabinetName||""),id:String(id),type,
+          action:String(item.action||(type==="ownership"?"transfer":"")),when,
+          date:String(item.date||""),time:String(item.time||""),
+          userName:String(item.userName||(type==="ownership"?item.fromOrgName:"")),
+          userId:String(item.userId||""),keyName:String(item.keyName||(type==="keyChip"?item.name:"")),
+          keyId:String(item.keyId||""),slot:Number(item.slot)||0,
+          tagLast6:String(item.tagLast6||item.tagUid||item.romId||"").slice(-6),
+          fromOrgName:String(item.fromOrgName||""),toOrgName:String(item.toOrgName||""),
+          changedBy:String(item.changedBy||item.transferredBy||""),
+          details:type==="user"?String(item.newRole||item.oldRole||""):
+            type==="rfid"||type==="keyChip"||type==="ownership"?"":String(item.romId||"")
+        });
+      };
+      const types={logs:"movement",usersHistory:"user",rfidHistory:"rfid",keyChipHistory:"keyChip",ownershipHistory:"ownership"};
+      snaps.forEach((snap,index)=>{
+        const path=paths[index],entries=Object.entries(snap.val()||{});
+        if(entries.length>=limits[path]) truncated=true;
+        for(const [id,item] of entries) add(id,types[path],item);
+      });
+      return local;
+    }));
+    for(const list of results) events.push(...list);
+  }
+  events.sort((a,b)=>b.when-a.when);
+  const total=events.length;
+  return {success:true,orgId,role,cabinetCount:cabinets.length,total,
+    truncated:truncated||total>10000,events:events.slice(0,10000)};
+});
+
 // עדכון פרטי עובד והרשאות מפתחות או ביטול עובד תוך שמירת היסטוריה.
 exports.skcAdminUpdateCabinetUser = onCall(async (request) => {
   if(!request.auth) throw new HttpsError("unauthenticated","נדרשת התחברות למערכת");
