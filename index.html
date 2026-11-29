@@ -327,7 +327,15 @@ body { background: #fff; }
 </select>
 <button class="btn-secondary" onclick="document.getElementById('mfgCabinetSearch').value='';document.getElementById('mfgStatusFilter').value='all';renderManufacturerTable(manufacturerCabinetsCache)">נקה סינון</button>
 </div>
-<section id="mfgServiceDashboard" class="card" style="margin:14px 0;border:1px solid #c4b5fd;">
+<section id="mfgCustomerDirectory" class="card" style="margin:14px 0;border:1px solid #bfdbfe;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><h3 style="margin:0;color:#1d4ed8;">👥 תיקי לקוחות והיסטוריית שירות</h3><div style="font-size:.85rem;color:var(--muted);">ריכוז ארונות, אחריות וטיפולים לפי לקוח</div></div></div>
+<div class="mfg-toolbar"><input id="mfgCustomerSearch" type="search" placeholder="חיפוש לפי שם לקוח, אימייל, UID או קוד ארון..." oninput="renderMfgCustomerDirectory()" /></div>
+<div class="mfg-table-wrap"><table><thead><tr><th>לקוח</th><th>אימייל / UID</th><th>ארונות</th><th>קריאות שירות</th><th>פתוחות</th><th>פעולה</th></tr></thead><tbody id="mfgCustomerDirectoryBody"><tr><td colspan="6" class="mfg-empty">טוען לקוחות...</td></tr></tbody></table></div>
+<div id="mfgCustomerProfile" class="mfg-stat hidden" style="margin-top:16px;border-color:#93c5fd;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><h3 id="mfgCustomerProfileTitle" style="margin:0;color:#1d4ed8;">תיק לקוח</h3><div id="mfgCustomerProfileSubtitle" style="font-size:.84rem;color:var(--muted);"></div></div><button class="btn-secondary" onclick="mfgCloseCustomerProfile()">סגור תיק לקוח</button></div>
+<div class="mfg-stats"><div class="mfg-stat"><div style="color:var(--muted)">ארונות</div><div class="value" id="mfgCustomerCabCount">0</div></div><div class="mfg-stat"><div style="color:var(--muted)">קריאות שירות</div><div class="value" id="mfgCustomerTicketCount">0</div></div><div class="mfg-stat"><div style="color:var(--muted)">קריאות פתוחות</div><div class="value" id="mfgCustomerOpenCount">0</div></div></div>
+<h4>ארונות ואחריות</h4><div class="mfg-table-wrap"><table><thead><tr><th>קוד ארון</th><th>שם הארון</th><th>אחריות</th><th>קריאות</th><th>פעולה</th></tr></thead><tbody id="mfgCustomerCabinetsBody"></tbody></table></div>
+<h4 style="margin-top:18px;">היסטוריית שירות של הלקוח</h4><div class="mfg-table-wrap"><table><thead><tr><th>תאריך</th><th>ארון</th><th>נושא</th><th>עדיפות</th><th>סטטוס</th><th>פעולה</th></tr></thead><tbody id="mfgCustomerHistoryBody"></tbody></table></div></div></section><section id="mfgServiceDashboard" class="card" style="margin:14px 0;border:1px solid #c4b5fd;">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
 <div><h3 style="margin:0;color:#5b21b6;">🎫 מרכז קריאות שירות</h3><div style="font-size:.85rem;color:var(--muted);">תצוגה מרוכזת של קריאות מכל הארונות</div></div>
 <button class="btn-secondary" onclick="mfgResetServiceDashboardFilters()">נקה סינון</button>
@@ -1073,6 +1081,36 @@ else{update.reopenedAt=now;update.reopenedBy=(currentUser&&currentUser.email)||"
 try{await mfgTicketRef(activeMfgServiceCabinetId,activeMfgTicketRecordId).update(update);Object.assign(activeMfgTicketRecord,update);mfgRenderTicketTimeline(activeMfgTicketRecord);mfgTicketManageStatus(status==="closed"?"הקריאה סומנה כטופלה ונשמרה.":"הקריאה נפתחה מחדש ונשמרה.");const snap=await mfgServicePath(activeMfgServiceCabinetId).child("records").once("value");activeMfgServiceData.records=snap.val()||{};mfgRenderServiceRecords(activeMfgServiceData.records);renderMfgServiceDashboard();}
 catch(err){mfgTicketManageStatus("עדכון הסטטוס נכשל: "+err.message,true);}
 }
+function mfgCustomerGroups(){
+const groups={};
+Object.entries(manufacturerCabinetsCache||{}).forEach(([cabId,c])=>{
+const email=(c.clientEmail||"").trim().toLowerCase(),uid=(c.orgId||"").trim(),key=email?"email:"+email:(uid?"uid:"+uid:"cabinet:"+cabId);
+if(!groups[key])groups[key]={key,email:c.clientEmail||"",uid,cabinets:[]};
+groups[key].cabinets.push({cabId,c});
+});
+return Object.values(groups).map(g=>{
+g.cabinets.sort((a,b)=>a.cabId.localeCompare(b.cabId));g.tickets=[];
+g.cabinets.forEach(({cabId,c})=>Object.entries((c.service&&c.service.records)||{}).forEach(([recordId,r])=>{if(r&&typeof r==="object")g.tickets.push({cabId,recordId,cabinetName:c.cabinetName||cabId,title:r.title||"ללא נושא",date:r.date||"",createdAt:Number(r.createdAt)||0,priority:["normal","high","urgent"].includes(r.priority)?r.priority:"normal",status:r.status==="closed"?"closed":"open"});}));
+g.tickets.sort((a,b)=>b.createdAt-a.createdAt);g.openCount=g.tickets.filter(t=>t.status==="open").length;g.displayName=g.cabinets.map(x=>x.c.cabinetName).find(Boolean)||g.email||g.uid||g.cabinets[0]?.cabId;return g;
+}).sort((a,b)=>String(a.displayName).localeCompare(String(b.displayName),"he"));
+}
+function renderMfgCustomerDirectory(){
+const body=document.getElementById("mfgCustomerDirectoryBody");if(!body)return;const q=(document.getElementById("mfgCustomerSearch")?.value||"").trim().toLowerCase();
+const groups=mfgCustomerGroups().filter(g=>[g.displayName,g.email,g.uid,...g.cabinets.map(x=>x.cabId),...g.cabinets.map(x=>x.c.cabinetName||"")].join(" ").toLowerCase().includes(q));body.innerHTML="";
+if(!groups.length){body.innerHTML='<tr><td colspan="6" class="mfg-empty">לא נמצאו לקוחות.</td></tr>';return;}
+groups.forEach(g=>{const tr=document.createElement("tr");tr.innerHTML='<td><strong>'+escapeMfgHtml(g.displayName)+'</strong></td><td><div>'+escapeMfgHtml(g.email||"-")+'</div><div style="font-size:.76rem;color:var(--muted)">'+escapeMfgHtml(g.uid||"")+'</div></td><td>'+g.cabinets.length+'</td><td>'+g.tickets.length+'</td><td>'+g.openCount+'</td><td></td>';const btn=document.createElement("button");btn.className="btn-manufacturer";btn.textContent="פתח תיק לקוח";btn.style.padding="5px 9px";btn.addEventListener("click",()=>mfgOpenCustomerProfile(g.key));tr.lastElementChild.appendChild(btn);body.appendChild(tr);});
+}
+function mfgOpenCustomerProfile(groupKey){
+const g=mfgCustomerGroups().find(x=>x.key===groupKey);if(!g)return;document.getElementById("mfgCustomerProfile").classList.remove("hidden");
+document.getElementById("mfgCustomerProfileTitle").textContent=g.displayName;document.getElementById("mfgCustomerProfileSubtitle").textContent="אימייל: "+(g.email||"לא מוגדר")+" | UID: "+(g.uid||"לא משויך");
+document.getElementById("mfgCustomerCabCount").textContent=g.cabinets.length;document.getElementById("mfgCustomerTicketCount").textContent=g.tickets.length;document.getElementById("mfgCustomerOpenCount").textContent=g.openCount;
+const cb=document.getElementById("mfgCustomerCabinetsBody");cb.innerHTML="";
+g.cabinets.forEach(({cabId,c})=>{const w=(c.service&&c.service.warranty)||{},count=g.tickets.filter(t=>t.cabId===cabId).length;const wt=w.startDate||w.endDate?[w.startDate||"לא צוין",w.endDate||"לא צוין"].join(" עד "):"לא הוגדרה אחריות";const tr=document.createElement("tr");tr.innerHTML='<td><strong>'+escapeMfgHtml(cabId)+'</strong></td><td>'+escapeMfgHtml(c.cabinetName||"-")+'</td><td>'+escapeMfgHtml(wt)+'</td><td>'+count+'</td><td></td>';const btn=document.createElement("button");btn.className="btn-secondary";btn.textContent="פרטי ארון";btn.style.padding="5px 8px";btn.addEventListener("click",()=>showMfgCabinetDetails(cabId));tr.lastElementChild.appendChild(btn);cb.appendChild(tr);});
+const hb=document.getElementById("mfgCustomerHistoryBody");hb.innerHTML="";if(!g.tickets.length)hb.innerHTML='<tr><td colspan="6" class="mfg-empty">אין עדיין היסטוריית שירות ללקוח.</td></tr>';
+g.tickets.forEach(t=>{const tr=document.createElement("tr"),p={urgent:"דחופה",high:"גבוהה",normal:"רגילה"};tr.innerHTML='<td>'+escapeMfgHtml(t.date||(t.createdAt?new Date(t.createdAt).toLocaleDateString("he-IL"):"-"))+'</td><td>'+escapeMfgHtml(t.cabId)+'</td><td><strong>'+escapeMfgHtml(t.title)+'</strong></td><td>'+p[t.priority]+'</td><td><span class="status-pill '+(t.status==="closed"?"status-in":"status-out")+'">'+(t.status==="closed"?"טופלה":"פתוחה")+'</span></td><td></td>';const btn=document.createElement("button");btn.className="btn-manufacturer";btn.textContent="ניהול קריאה";btn.style.padding="5px 8px";btn.addEventListener("click",()=>mfgOpenTicketManager(t.cabId,t.recordId));tr.lastElementChild.appendChild(btn);hb.appendChild(tr);});
+document.getElementById("mfgCustomerProfile").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function mfgCloseCustomerProfile(){document.getElementById("mfgCustomerProfile").classList.add("hidden");}
 function mfgCollectServiceTickets(){
 const rows=[];
 Object.entries(manufacturerCabinetsCache||{}).forEach(([cabId,c])=>{
@@ -1125,6 +1163,7 @@ tr.lastElementChild.appendChild(btn);body.appendChild(tr);
 }
 function renderManufacturerTable(allCabs) {
 manufacturerCabinetsCache = allCabs || {};
+renderMfgCustomerDirectory();
 renderMfgServiceDashboard();
 const tbody = document.getElementById("mfgCabinetsTableBody");
 if (!tbody) return;
