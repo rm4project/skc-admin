@@ -80,6 +80,12 @@ html:not([data-authorized='true']) body{visibility:hidden}
         <div id="createOrganizationMessage" class="notice" style="display:none;margin-top:14px;white-space:pre-wrap;word-break:break-word"></div>
         <div class="panel-note" style="margin-top:12px">בשלב הנוכחי יצירת החשבון זמינה באמולטור בלבד. לא נוצר חשבון או נשלח קישור בסביבת הייצור.</div>
       </section>
+      <section class="panel">
+        <div class="panel-head"><div><h2>השלמת הגדרת הארגון הקיים</h2><span class="panel-note">פעולה חד-פעמית ומאומתת עבור חטיבת אילן רמון כ״ס</span></div></div>
+        <p class="panel-note">הפעולה תיצור את רשומת הארגון במבנה SKC החדש ותגדיר את החשבון המחובר כמנהל ראשי. נתוני הארון, המפתחות, העובדים והיומנים לא יועתקו או ישונו.</p>
+        <button class="btn" id="initializeLegacyOrganizationBtn" type="button">השלמת הגדרת הארגון</button>
+        <div id="initializeLegacyOrganizationMessage" class="notice" style="display:none;margin-top:14px;white-space:pre-wrap;word-break:break-word"></div>
+      </section>
       <section class="panel"><div class="panel-head"><div><h2>רשימת ארגונים</h2><span class="panel-note" id="organizationCountNote">טוען נתונים מאובטחים…</span></div><input id="organizationSearch" class="search" placeholder="חיפוש לפי שם או מזהה ארגון" aria-label="חיפוש ארגונים"></div><div class="table-wrap"><table><thead><tr><th>שם הארגון</th><th>מזהה ארגון</th><th>מצב</th><th>מספר ארונות</th><th>פעולות</th></tr></thead><tbody id="organizationRows"><tr><td colspan="4" class="empty">טוען נתונים…</td></tr></tbody></table></div></section>
     </section>
     <section class="page" id="page-technicians"><div class="heading"><div><div class="eyebrow">TEAM ACCESS</div><h1>ניהול טכנאים</h1><div class="sub">חשבונות אישיים, אימות דו-שלבי והרשאות</div></div></div><section class="panel"><div class="empty">ניהול חשבונות יופעל לאחר חיבור Firebase Authentication ואימות הרשאות בצד השרת.</div></section></section>
@@ -116,6 +122,7 @@ if(isLocal){
 const checkManufacturer=httpsCallable(functions,"skcManufacturerCheck");
 const getOverview=httpsCallable(functions,"skcManufacturerGetOverview");
 const updateOrganization=httpsCallable(functions,"skcManufacturerUpdateOrganization");
+const initializeLegacyOrganization=httpsCallable(functions,"skcManufacturerInitializeLegacyOrganization");
 const createPrimaryAdmin=httpsCallable(functions,"skcCreatePrimaryAdmin");
 const getUnassignedCabinets=httpsCallable(functions,"skcManufacturerGetUnassignedCabinets");
 const registerCabinet=httpsCallable(functions,"skcManufacturerRegisterCabinet");
@@ -350,6 +357,28 @@ $("createOrganizationForm").addEventListener("submit",async e=>{
   }finally{button.disabled=false;}
 });
 
+
+$("initializeLegacyOrganizationBtn").addEventListener("click",async()=>{
+  const button=$("initializeLegacyOrganizationBtn"),message=$("initializeLegacyOrganizationMessage");
+  if(!confirm("לאשר יצירה חד-פעמית של רשומת SKC לארגון חטיבת אילן רמון כ״ס והגדרת החשבון המחובר כמנהל ראשי? נתוני הארון וההיסטוריה לא ישונו."))return;
+  button.disabled=true;message.style.display="block";message.textContent="מבצע בדיקות ומגדיר את הארגון…";
+  try{
+    const result=await initializeLegacyOrganization({orgId:"QtCM4v9VF6ctH9fbZLBUrsUz37d2"});
+    message.textContent=result.data?.alreadyConfigured
+      ?"הארגון כבר הוגדר כראוי. לא בוצע שינוי נוסף."
+      :"הארגון הוגדר בהצלחה כמבנה SKC חדש והחשבון הוגדר כמנהל ראשי. נתוני הארון והיומנים נשארו ללא שינוי.";
+    await loadOverview();
+  }catch(error){
+    console.error("Initialize legacy organization failed",error);
+    message.textContent=error.code==="functions/already-exists"
+      ?"נמצאה רשומת SKC קיימת שאינה תואמת. לא בוצע שינוי; נדרשת בדיקה."
+      :error.code==="functions/failed-precondition"
+        ?"בדיקת הנתונים נכשלה. לא בוצע שינוי: "+(error.message||"")
+        :error.code==="functions/permission-denied"
+          ?"הפעולה נדחתה: יש לוודא שהתחברת לחשבון מנהל היצרן המאושר."
+          :"הפעולה נכשלה. בדוק את חיבור השרת ונסה שוב.";
+  }finally{button.disabled=false;}
+});
 
 onAuthStateChanged(auth,async user=>{
   if(!user){location.replace("./login.html");return;}
