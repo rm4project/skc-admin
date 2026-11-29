@@ -80,7 +80,8 @@ const getCabinetUsers=httpsCallable(functions,"skcAdminGetCabinetUsers");
 const updateCabinetUser=httpsCallable(functions,"skcAdminUpdateCabinetUser");
 const manageRfidCard=httpsCallable(functions,"skcAdminManageRfidCard");
 const manageKey=httpsCallable(functions,"skcAdminManageKey");
-const getCabinetHistory=httpsCallable(functions,"skcAdminGetCabinetHistory");\nconst getOrganizationHistory=httpsCallable(functions,"skcAdminGetOrganizationHistory");
+const getCabinetHistory=httpsCallable(functions,"skcAdminGetCabinetHistory");
+const getOrganizationHistory=httpsCallable(functions,"skcAdminGetOrganizationHistory");
 let employeeData=null,editingEmployee=null,currentRole=null;
 
 let managedSystemAdmins=[],managedCabinets=[],editingSystemAdmin=null;
@@ -396,7 +397,7 @@ function exportOrgReport(){
   const list=getFilteredOrgReport();if(!list.length)return;
   const rows=[["תאריך","שעה","מזהה ארון","שם ארון","סוג פעולה","פעולה","עובד / מבצע","מזהה עובד","מפתח / פרטים","מזהה מפתח","תא","סיומת תג / שבב","ארגון קודם","ארגון יעד","מזהה מבצע"]];
   for(const e of list){const dt=e.when?new Date(e.when):null;rows.push([dt?dt.toLocaleDateString("he-IL"):"",dt?dt.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"",e.cabinetId,e.cabinetName,e.type,reportAction(e),e.userName||e.userId||e.changedBy||"",e.userId||"",e.keyName||e.fromOrgName||e.details||"",e.keyId||"",e.slot||"",e.tagLast6||"",e.fromOrgName||"",e.toOrgName||"",e.changedBy||""]);}
-  const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
+  const csv="﻿"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download="SKC-organization-activity-"+$("orgReportFrom").value+"-to-"+$("orgReportTo").value+".csv";
   document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
