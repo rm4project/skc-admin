@@ -630,6 +630,89 @@ exports.skcCreatePrimaryAdmin = onCall(async (request) => {
 
 
 // בדיקת הרשאת מנהל ראשי
+// מעבר חד-פעמי של ארגון ותיק למבנה SKC החדש והגדרת מנהל ראשי.
+// הפעולה אינה מעתיקה או משנה נתוני ארונות, מפתחות, עובדים או יומנים.
+exports.skcManufacturerInitializeLegacyOrganization = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  }
+
+  const uid = request.auth.uid;
+  await getActiveManufacturer(uid);
+
+  const orgId = String(request.data?.orgId || "").trim();
+  if (orgId !== "QtCM4v9VF6ctH9fbZLBUrsUz37d2" || uid !== orgId) {
+    throw new HttpsError("permission-denied", "הפעולה מוגבלת לארגון שאושר ולחשבון מנהל היצרן שלו");
+  }
+
+  const [legacySnapshot, newOrgSnapshot, primarySnapshot, cabinetSnapshot] =
+    await Promise.all([
+      db.ref("organizations/" + orgId).get(),
+      db.ref("skc/organizations/" + orgId).get(),
+      db.ref("skc/security/primaryAdmins/" + uid).get(),
+      db.ref("cabinets").get()
+    ]);
+
+  const legacy = legacySnapshot.val();
+  if (!legacy || legacy.active !== true) {
+    throw new HttpsError("failed-precondition", "הארגון הוותיק אינו קיים או אינו פעיל");
+  }
+
+  const name = String(legacy.name || legacy.displayName || "").trim();
+  if (!name) {
+    throw new HttpsError("failed-precondition", "לא נמצא שם תקין לארגון הוותיק");
+  }
+
+  const cabinetId = "SKC-6C6024";
+  const cabinet = cabinetSnapshot.child(cabinetId).val();
+  if (!cabinet || cabinet.orgId !== orgId) {
+    throw new HttpsError("failed-precondition", "הארון הקיים אינו משויך למזהה הארגון הצפוי");
+  }
+
+  const existingOrg = newOrgSnapshot.val();
+  const existingPrimary = primarySnapshot.val();
+  if (existingOrg || existingPrimary) {
+    const alreadyCorrect =
+      existingOrg?.active === true &&
+      existingOrg?.name === name &&
+      existingOrg?.admins?.[uid]?.active === true &&
+      existingOrg?.admins?.[uid]?.role === "primaryAdmin" &&
+      existingPrimary?.active === true &&
+      existingPrimary?.role === "primaryAdmin" &&
+      existingPrimary?.orgId === orgId;
+
+    if (alreadyCorrect) {
+      return { success: true, alreadyConfigured: true, orgId, cabinetId };
+    }
+    throw new HttpsError("already-exists", "נמצאה רשומת SKC קיימת שאינה תואמת; לא בוצע שינוי");
+  }
+
+  const updates = {};
+  updates["skc/organizations/" + orgId] = {
+    name,
+    active: true,
+    admins: {
+      [uid]: {
+        active: true,
+        role: "primaryAdmin",
+        name: "רענן מנצור",
+        email: "manzurani@gmail.com"
+      }
+    }
+  };
+  updates["skc/security/primaryAdmins/" + uid] = {
+    active: true,
+    role: "primaryAdmin",
+    orgId
+  };
+
+  await db.ref().update(updates);
+
+  logger.info("Legacy organization initialized in SKC", { uid, orgId, cabinetId });
+  return { success: true, alreadyConfigured: false, orgId, cabinetId };
+});
+
+
 exports.skcPrimaryAdminCheck = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError(
