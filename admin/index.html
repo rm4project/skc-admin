@@ -161,6 +161,58 @@ input:focus,select:focus,textarea:focus{border-color:#83a6d7!important;box-shado
   .panel{padding:14px}
 }
 
+
+/* Match legacy SKC controls consistently across every admin page */
+button,.action{
+  cursor:pointer;
+  border:0;
+  border-radius:6px;
+  padding:8px 12px;
+  min-height:36px;
+  font-family:'Segoe UI',Tahoma,Arial,sans-serif;
+  font-size:.95rem;
+  font-weight:600;
+  background:#3b82f6;
+  color:#fff;
+  box-shadow:none;
+  transition:opacity .15s,background .15s;
+}
+button:hover,.action:hover{opacity:.9;transform:none;box-shadow:none}
+button:disabled,.action:disabled{background:#9ca3af!important;color:#fff!important;cursor:not-allowed;opacity:1}
+button.btn-success,.action.btn-success{background:#16a34a!important}
+button.btn-danger,.action.btn-danger{background:#dc2626!important}
+button.btn-warning,.action.btn-warning{background:#d97706!important}
+button.btn-secondary,.action.btn-secondary{background:#475569!important}
+button.btn-manufacturer,.action.btn-manufacturer{background:#7c3aed!important}
+input,select,textarea{
+  box-sizing:border-box;
+  min-height:38px;
+  padding:8px 12px!important;
+  border:1px solid #e2e8f0!important;
+  border-radius:6px!important;
+  background:#fff!important;
+  color:#0f172a!important;
+  font-family:'Segoe UI',Tahoma,Arial,sans-serif!important;
+  font-size:.95rem!important;
+  box-shadow:none;
+}
+textarea{min-height:88px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#94a3b8;opacity:1}
+input:focus,select:focus,textarea:focus{
+  outline:2px solid rgba(59,130,246,.18)!important;
+  outline-offset:0;
+  border-color:#93c5fd!important;
+  box-shadow:none!important;
+}
+label{font-size:.85rem;font-weight:600;color:#64748b}
+table{width:100%;border-collapse:collapse;border-spacing:0;margin-top:12px;font-size:.92rem}
+th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:right;font-size:.92rem}
+thead th{background:#f8fafc;color:#64748b;font-weight:700;white-space:nowrap}
+tbody tr:hover{background:#f8fafc}
+.table-wrap{border:1px solid #e2e8f0;border-radius:8px;overflow:auto}
+.panel,.card{border-radius:10px}
+.notice{border-style:solid;border-radius:8px}
+
 </style></head><body><div class="layout"><aside class="side"><div class="brand">SKC<small>אזור מנהלי ארגון</small></div><div><div class="nav-label">תפריט ראשי</div><nav class="nav" id="nav"></nav></div><div class="side-note">הגישה לנתונים ולפעולות תוגבל לפי הרשאות המשתמש כפי שנבדקות בשרת.</div></aside>
 <main class="main"><header class="top"><div class="crumb">SKC / <span id="crumb">לוח בקרה</span></div><div class="identity"><span class="user-name" id="userName">טוען משתמש…</span><span class="role" id="roleLabel">בודק הרשאות</span><button class="action" id="logout">יציאה</button></div></header><div class="content">
 <section class="panel cabinet-context" id="cabinetContext" style="display:none">
