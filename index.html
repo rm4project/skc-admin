@@ -345,7 +345,22 @@ body { background: #fff; }
 <div class="mfg-table-wrap"><table><thead><tr><th>שם מפתח</th><th>מצב</th><th>תא</th></tr></thead><tbody id="mfgDetailKeysBody"></tbody></table></div>
 <h4 style="margin-bottom:6px;">עובדים משויכים</h4>
 <div class="mfg-table-wrap"><table><thead><tr><th>שם</th><th>מזהה</th><th>תפקיד</th></tr></thead><tbody id="mfgDetailUsersBody"></tbody></table></div>
-<h4 style="margin-bottom:6px;">10 תנועות אחרונות</h4>
+<div style="margin-top:22px;padding-top:16px;border-top:2px solid var(--border);">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><h3 style="margin:0;color:#5b21b6;">אחריות, תקלות ושירות</h3><span id="mfgServiceLoadStatus" style="font-size:.82rem;color:var(--muted);">טוען נתוני שירות...</span></div>
+<div class="grid-2" style="margin-top:12px;">
+<div class="mfg-stat"><h4 style="margin:0 0 10px;">פרטי אחריות</h4>
+<div class="form-group"><label>תחילת אחריות</label><input type="date" id="mfgWarrantyStart"></div>
+<div class="form-group" style="margin-top:8px;"><label>סיום אחריות</label><input type="date" id="mfgWarrantyEnd"></div>
+<div class="form-group" style="margin-top:8px;"><label>ספק / נותן אחריות</label><input id="mfgWarrantyProvider" type="text" placeholder="שם הספק או היצרן"></div>
+<div class="form-group" style="margin-top:8px;"><label>הערות אחריות</label><input id="mfgWarrantyNotes" type="text" placeholder="הערות"></div>
+<button class="btn-manufacturer" style="margin-top:12px;" onclick="mfgSaveWarranty()">שמור פרטי אחריות</button></div>
+<div class="mfg-stat"><h4 style="margin:0 0 10px;">פתיחת קריאת שירות</h4>
+<div class="form-group"><label>נושא התקלה</label><input id="mfgTicketTitle" type="text" placeholder="לדוגמה: קורא RFID לא מגיב"></div>
+<div class="form-group" style="margin-top:8px;"><label>תיאור התקלה</label><textarea id="mfgTicketDescription" rows="3" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:9px;" placeholder="תיאור, הודעת שגיאה ומה כבר נבדק"></textarea></div>
+<div class="form-group" style="margin-top:8px;"><label>עדיפות</label><select id="mfgTicketPriority"><option value="normal">רגילה</option><option value="high">גבוהה</option><option value="urgent">דחופה</option></select></div>
+<button class="btn-success" style="margin-top:12px;" onclick="mfgAddServiceTicket()">פתח קריאת שירות</button></div></div>
+<h4 style="margin:18px 0 6px;">היסטוריית תקלות וטיפולים</h4>
+<div class="mfg-table-wrap"><table><thead><tr><th>תאריך</th><th>נושא</th><th>תיאור</th><th>עדיפות</th><th>סטטוס</th><th>פעולה</th></tr></thead><tbody id="mfgServiceRecordsBody"><tr><td colspan="6" class="mfg-empty">טוען...</td></tr></tbody></table></div></div><h4 style="margin-bottom:6px;">10 תנועות אחרונות</h4>
 <div class="mfg-table-wrap"><table><thead><tr><th>תאריך</th><th>שעה</th><th>פעולה</th><th>מפתח</th><th>משתמש</th></tr></thead><tbody id="mfgDetailLogsBody"></tbody></table></div>
 </div>
 <div class="mfg-table-wrap" id="mfgCabinetListWrap">
@@ -944,10 +959,39 @@ body.innerHTML=rows.length?rows.join(""):'<tr><td class="mfg-empty" colspan="'+c
 fill("mfgDetailKeysBody",keys.map(k=>'<tr><td>'+esc(k.name||k.romId||"-")+'</td><td>'+esc(k.status||"-")+'</td><td>'+esc(k.slot||"-")+'</td></tr>'),"אין מפתחות רשומים",3);
 fill("mfgDetailUsersBody",users.map(u=>'<tr><td>'+esc(u.name||"-")+'</td><td>'+esc(u.id)+'</td><td>'+esc(u.role||"user")+'</td></tr>'),"אין עובדים משויכים",3);
 fill("mfgDetailLogsBody",logs.slice(0,10).map(l=>'<tr><td>'+esc(l.date||"-")+'</td><td>'+esc(l.time||"-")+'</td><td>'+esc(l.action||"-")+'</td><td>'+esc(l.keyName||"-")+'</td><td>'+esc(l.userName||"-")+'</td></tr>'),"אין תנועות ביומן",5);
+mfgLoadServiceData(cabId);
 panel.classList.remove("hidden");
 document.getElementById("mfgCabinetListWrap").classList.add("hidden");
 panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
+let activeMfgServiceCabinetId = "";
+let activeMfgServiceData = {};
+function mfgServicePath(cabId) { return db.ref("cabinets/" + cabId + "/service"); }
+function mfgSetServiceStatus(message,isError){const el=document.getElementById("mfgServiceLoadStatus");if(el){el.textContent=message;el.style.color=isError?"var(--danger)":"var(--muted)";}}
+async function mfgLoadServiceData(cabId){
+activeMfgServiceCabinetId=cabId;mfgSetServiceStatus("טוען נתוני שירות...");
+try{const snap=await mfgServicePath(cabId).once("value");activeMfgServiceData=snap.val()||{};const w=activeMfgServiceData.warranty||{};
+document.getElementById("mfgWarrantyStart").value=w.startDate||"";document.getElementById("mfgWarrantyEnd").value=w.endDate||"";document.getElementById("mfgWarrantyProvider").value=w.provider||"";document.getElementById("mfgWarrantyNotes").value=w.notes||"";
+mfgRenderServiceRecords(activeMfgServiceData.records||{});mfgSetServiceStatus("נתוני השירות נטענו");
+}catch(err){mfgSetServiceStatus("שגיאה בטעינת נתוני שירות: "+err.message,true);document.getElementById("mfgServiceRecordsBody").innerHTML='<tr><td colspan="6" class="mfg-empty">לא ניתן לטעון את הנתונים. בדוק הרשאות וחיבור.</td></tr>';}}
+function mfgRenderServiceRecords(records){
+const body=document.getElementById("mfgServiceRecordsBody");const list=Object.entries(records||{}).map(([id,r])=>({id,...(r||{})})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+if(!list.length){body.innerHTML='<tr><td colspan="6" class="mfg-empty">אין עדיין קריאות שירות או טיפולים.</td></tr>';return;}body.innerHTML="";
+list.forEach(r=>{const tr=document.createElement("tr");const priority={normal:"רגילה",high:"גבוהה",urgent:"דחופה"}[r.priority]||"רגילה";const status=r.status==="closed"?"טופלה":"פתוחה";
+tr.innerHTML='<td>'+escapeMfgHtml(r.date||"-")+'</td><td><strong>'+escapeMfgHtml(r.title||"-")+'</strong></td><td>'+escapeMfgHtml(r.description||"-")+'</td><td>'+priority+'</td><td><span class="status-pill '+(r.status==="closed"?"status-in":"status-out")+'">'+status+'</span></td><td></td>';
+if(r.status!=="closed"){const btn=document.createElement("button");btn.className="btn-success";btn.textContent="סמן כטופל";btn.style.padding="5px 8px";btn.addEventListener("click",()=>mfgCloseServiceTicket(r.id));tr.lastElementChild.appendChild(btn);}else{const note=document.createElement("span");note.style.fontSize=".8rem";note.textContent=r.resolution||"נסגר";tr.lastElementChild.appendChild(note);}body.appendChild(tr);});}
+async function mfgSaveWarranty(){
+const cabId=activeMfgServiceCabinetId;if(!cabId)return;const startDate=document.getElementById("mfgWarrantyStart").value;const endDate=document.getElementById("mfgWarrantyEnd").value;
+if(startDate&&endDate&&endDate<startDate)return alert("תאריך סיום האחריות לא יכול להיות לפני תאריך ההתחלה.");
+const warranty={startDate,endDate,provider:document.getElementById("mfgWarrantyProvider").value.trim(),notes:document.getElementById("mfgWarrantyNotes").value.trim(),updatedAt:Date.now()};
+try{await mfgServicePath(cabId).child("warranty").update(warranty);activeMfgServiceData.warranty=warranty;mfgSetServiceStatus("פרטי האחריות נשמרו");alert("פרטי האחריות נשמרו בהצלחה.");}catch(err){mfgSetServiceStatus("שמירת האחריות נכשלה: "+err.message,true);alert("לא ניתן לשמור אחריות: "+err.message);}}
+async function mfgAddServiceTicket(){
+const cabId=activeMfgServiceCabinetId;if(!cabId)return;const title=document.getElementById("mfgTicketTitle").value.trim();const description=document.getElementById("mfgTicketDescription").value.trim();const priority=document.getElementById("mfgTicketPriority").value;
+if(!title)return alert("יש להזין נושא לתקלה.");const now=Date.now();const record={title,description,priority,status:"open",date:new Date(now).toLocaleDateString("he-IL"),createdAt:now,createdBy:(currentUser&&currentUser.email)||"manufacturer"};
+try{const ref=mfgServicePath(cabId).child("records").push();await ref.set(record);document.getElementById("mfgTicketTitle").value="";document.getElementById("mfgTicketDescription").value="";const snap=await mfgServicePath(cabId).child("records").once("value");activeMfgServiceData.records=snap.val()||{};mfgRenderServiceRecords(activeMfgServiceData.records);mfgSetServiceStatus("קריאת השירות נפתחה");alert("קריאת השירות נפתחה ונשמרה.");}catch(err){alert("פתיחת קריאת השירות נכשלה: "+err.message);}}
+async function mfgCloseServiceTicket(recordId){
+const cabId=activeMfgServiceCabinetId;if(!cabId||!recordId)return;const resolution=prompt("הזן סיכום טיפול (אפשר להשאיר ריק):","התקלה טופלה");if(resolution===null)return;
+try{await mfgServicePath(cabId).child("records").child(recordId).update({status:"closed",resolution,closedAt:Date.now(),closedBy:(currentUser&&currentUser.email)||"manufacturer"});const snap=await mfgServicePath(cabId).child("records").once("value");activeMfgServiceData.records=snap.val()||{};mfgRenderServiceRecords(activeMfgServiceData.records);mfgSetServiceStatus("הטיפול עודכן");}catch(err){alert("עדכון הטיפול נכשל: "+err.message);}}
 function renderManufacturerTable(allCabs) {
 manufacturerCabinetsCache = allCabs || {};
 const tbody = document.getElementById("mfgCabinetsTableBody");
