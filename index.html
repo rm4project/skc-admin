@@ -327,6 +327,27 @@ body { background: #fff; }
 </select>
 <button class="btn-secondary" onclick="document.getElementById('mfgCabinetSearch').value='';document.getElementById('mfgStatusFilter').value='all';renderManufacturerTable(manufacturerCabinetsCache)">נקה סינון</button>
 </div>
+<div id="mfgCabinetDetails" class="card hidden" style="margin:14px 0;border:1px solid #c4b5fd;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+<div><h3 id="mfgDetailTitle" style="margin:0;color:#5b21b6;">פרטי ארון</h3><div id="mfgDetailSubtitle" style="font-size:.85rem;color:var(--muted);"></div></div>
+<button class="btn-secondary" onclick="closeMfgCabinetDetails()">חזרה לרשימה</button>
+</div>
+<div class="grid-3" style="margin-top:14px;">
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.85rem;">מפתחות רשומים</div><div class="value" id="mfgDetailKeys">0</div></div>
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.85rem;">עובדים רשומים</div><div class="value" id="mfgDetailUsers">0</div></div>
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.85rem;">רשומות יומן</div><div class="value" id="mfgDetailLogs">0</div></div>
+</div>
+<div class="grid-2" style="margin-top:14px;">
+<div><h4>פרטי תקשורת</h4><div id="mfgDetailConnection" style="line-height:1.9;"></div></div>
+<div><h4>פרטי לקוח ושירות</h4><div id="mfgDetailCustomer" style="line-height:1.9;"></div></div>
+</div>
+<h4 style="margin-bottom:6px;">מפתחות בארון</h4>
+<div class="mfg-table-wrap"><table><thead><tr><th>שם מפתח</th><th>מצב</th><th>תא</th></tr></thead><tbody id="mfgDetailKeysBody"></tbody></table></div>
+<h4 style="margin-bottom:6px;">עובדים משויכים</h4>
+<div class="mfg-table-wrap"><table><thead><tr><th>שם</th><th>מזהה</th><th>תפקיד</th></tr></thead><tbody id="mfgDetailUsersBody"></tbody></table></div>
+<h4 style="margin-bottom:6px;">10 תנועות אחרונות</h4>
+<div class="mfg-table-wrap"><table><thead><tr><th>תאריך</th><th>שעה</th><th>פעולה</th><th>מפתח</th><th>משתמש</th></tr></thead><tbody id="mfgDetailLogsBody"></tbody></table></div>
+</div>
 <div class="mfg-table-wrap">
 <table>
 <thead>
@@ -890,6 +911,43 @@ let manufacturerCabinetsCache = {};
 function escapeMfgHtml(value) {
 return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
 }
+function closeMfgCabinetDetails() {
+document.getElementById("mfgCabinetDetails").classList.add("hidden");
+document.querySelector(".mfg-table-wrap").classList.remove("hidden");
+}
+function showMfgCabinetDetails(cabId) {
+const c = manufacturerCabinetsCache[cabId] || {};
+const panel = document.getElementById("mfgCabinetDetails");
+const esc = escapeMfgHtml;
+const keys = Object.values(c.keys || {});
+const users = Object.entries(c.users || {}).map(([id,u]) => ({id,...(u||{})}));
+const logs = Object.values(c.logs || {}).sort((a,b) => {
+const da = String((a.date||"")+" "+(a.time||""));
+const dbb = String((b.date||"")+" "+(b.time||""));
+return dbb.localeCompare(da);
+});
+document.getElementById("mfgDetailTitle").textContent = c.cabinetName || cabId;
+document.getElementById("mfgDetailSubtitle").textContent = "קוד ארון: " + cabId;
+document.getElementById("mfgDetailKeys").textContent = keys.length;
+document.getElementById("mfgDetailUsers").textContent = users.length;
+document.getElementById("mfgDetailLogs").textContent = logs.length;
+document.getElementById("mfgDetailConnection").innerHTML =
+"מצב: " + ((Date.now()/1000-(c.lastSeenEpoch||0)<=25 && c.lastSeenEpoch) ? '<span class="status-pill status-online">מחובר</span>' : '<span class="status-pill status-offline">מנותק</span>') +
+"<br>IP: <b dir=\"ltr\">"+esc(c.ipAddress||"-")+"</b><br>קושחה: "+esc(c.firmware||"לא ידוע")+
+"<br>נראה לאחרונה: "+esc(c.lastSeen||"לא ידוע");
+document.getElementById("mfgDetailCustomer").innerHTML =
+"אימייל: "+esc(c.clientEmail||"-")+"<br>UID: <code>"+esc(c.orgId||"-")+"</code><br>שירות: "+(c.suspended?'<b style="color:var(--danger)">מוקפא</b>':'<b style="color:var(--success)">פעיל</b>');
+const fill = (id, rows, empty, cols) => {
+const body=document.getElementById(id);
+body.innerHTML=rows.length?rows.join(""):'<tr><td class="mfg-empty" colspan="'+cols+'">'+empty+'</td></tr>';
+};
+fill("mfgDetailKeysBody",keys.map(k=>'<tr><td>'+esc(k.name||k.romId||"-")+'</td><td>'+esc(k.status||"-")+'</td><td>'+esc(k.slot||"-")+'</td></tr>'),"אין מפתחות רשומים",3);
+fill("mfgDetailUsersBody",users.map(u=>'<tr><td>'+esc(u.name||"-")+'</td><td>'+esc(u.id)+'</td><td>'+esc(u.role||"user")+'</td></tr>'),"אין עובדים משויכים",3);
+fill("mfgDetailLogsBody",logs.slice(0,10).map(l=>'<tr><td>'+esc(l.date||"-")+'</td><td>'+esc(l.time||"-")+'</td><td>'+esc(l.action||"-")+'</td><td>'+esc(l.keyName||"-")+'</td><td>'+esc(l.userName||"-")+'</td></tr>'),"אין תנועות ביומן",5);
+panel.classList.remove("hidden");
+document.querySelector(".mfg-table-wrap").classList.add("hidden");
+panel.scrollIntoView({behavior:"smooth",block:"start"});
+}
 function renderManufacturerTable(allCabs) {
 manufacturerCabinetsCache = allCabs || {};
 const tbody = document.getElementById("mfgCabinetsTableBody");
@@ -935,6 +993,7 @@ tr.innerHTML = `<td><strong>${escapeMfgHtml(cabId)}</strong></td>
 <td><div>${escapeMfgHtml(c.clientEmail || "-")}</div><code style="font-size:.72rem;">${escapeMfgHtml(c.orgId || "לא משויך")}</code></td>
 <td>${suspended ? '<strong style="color:var(--danger)">מוקפא</strong>' : '<strong style="color:var(--success)">פעיל</strong>'}</td>
 <td><div style="display:flex;gap:5px;flex-wrap:wrap;">
+<button data-action="details" class="btn-secondary" style="padding:4px 7px;font-size:.8rem;">📄 פרטים</button>
 <button data-action="unlock" class="btn-warning" style="padding:4px 7px;font-size:.8rem;">🔓 פתיחה</button>
 <button data-action="suspend" class="btn-secondary" style="padding:4px 7px;font-size:.8rem;">${suspended ? "הפעל" : "הקפא"}</button>
 <button data-action="wifi" class="btn-manufacturer" style="padding:4px 7px;font-size:.8rem;">📶 WiFi</button>
@@ -942,6 +1001,7 @@ tr.innerHTML = `<td><strong>${escapeMfgHtml(cabId)}</strong></td>
 <button data-action="owner" class="btn-secondary" style="padding:4px 7px;font-size:.8rem;">📧 החלף מייל</button>
 <button data-action="delete" class="btn-danger" style="padding:4px 7px;font-size:.8rem;">🗑️ מחק</button>
 </div></td>`;
+tr.querySelector('[data-action="details"]').addEventListener("click", () => showMfgCabinetDetails(cabId));
 tr.querySelector('[data-action="unlock"]').addEventListener("click", () => mfgTechUnlock(cabId));
 tr.querySelector('[data-action="suspend"]').addEventListener("click", () => mfgToggleSuspend(cabId, !suspended));
 tr.querySelector('[data-action="wifi"]').addEventListener("click", () => mfgRemoteWifi(cabId));
