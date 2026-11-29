@@ -51,7 +51,23 @@ html:not([data-authorized='true']) body{visibility:hidden}
       </div></section>
       <section class="panel"><div class="panel-head"><h2>מצב המערכת</h2><span class="panel-note">תצוגת בסיס</span></div><div class="notice"><span style="font-size:20px">ⓘ</span><div><b>הפורטל נפתח בסביבת פיתוח.</b><br>עדיין לא בוצע חיבור ל-Firebase או למנגנון ההרשאות. לכן לא מוצגים נתוני לקוחות, ארונות או משתמשים, ולא ניתן לבצע פעולות שמשנות מידע.</div></div></section>
     </section>
-    <section class="page" id="page-cabinets"><div class="heading"><div><div class="eyebrow">ASSET MANAGEMENT</div><h1>ניהול ארונות</h1><div class="sub">רישום ארונות, שיוך לארגונים ומעקב אחר מצבם</div></div><button class="btn" disabled title="יופעל לאחר חיבור מאובטח">＋ הוספת ארון</button></div><section class="panel"><div class="panel-head"><h2>רשימת ארונות</h2><input class="search" placeholder="חיפוש ארון (יופעל בהמשך)" disabled></div><div class="empty">עדיין אין חיבור לנתוני הארונות.</div></section></section>
+    <section class="page" id="page-cabinets">
+      <div class="heading"><div><div class="eyebrow">ASSET MANAGEMENT</div><h1>ניהול ארונות</h1><div class="sub">מרכז רישום, שיוך לארגונים ומעקב אחר מצב הארונות</div></div><button class="btn" disabled title="יופעל לאחר הגדרת פעולת שרת מאובטחת">＋ הוספת ארון</button></div>
+      <div class="stats cabinet-stats">
+        <article class="stat"><div class="stat-top"><span>סך הארונות</span><span class="stat-icon">▣</span></div><div class="stat-value">—</div><div class="stat-note">יוצג לאחר חיבור נתוני הארונות</div></article>
+        <article class="stat"><div class="stat-top"><span>ארונות פעילים</span><span class="stat-icon">✓</span></div><div class="stat-value">—</div><div class="stat-note">לפי שדה active במסד הנתונים</div></article>
+        <article class="stat"><div class="stat-top"><span>ארונות לא פעילים</span><span class="stat-icon">Ⅱ</span></div><div class="stat-value">—</div><div class="stat-note">לפי שדה active במסד הנתונים</div></article>
+        <article class="stat"><div class="stat-top"><span>ארגונים משויכים</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-note">לפי שיוך orgId</div></article>
+      </div>
+      <section class="panel">
+        <div class="panel-head"><div><h2>רשימת ארונות</h2><span class="panel-note">הנתונים יוצגו לאחר חיבור מאובטח למסד הנתונים</span></div><input class="search" placeholder="חיפוש לפי מזהה ארון" disabled></div>
+        <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>ארגון משויך</th><th>מצב</th><th>פעולות</th></tr></thead><tbody><tr><td colspan="4" class="empty">אין עדיין חיבור לקריאת נתוני הארונות. לא מוצגים נתונים מדומים.</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>כללי ניהול והרשאות</h2><span class="panel-note">תכנון לפני חיבור פעולות</span></div>
+        <div class="notice"><span style="font-size:20px">ⓘ</span><div><b>ההרשאות ייבדקו בצד השרת בלבד.</b><br>לכל ארון נבדוק את מזהה הארון, שיוכו לארגון ומצבו הפעיל. יצירה, שינוי שיוך, השבתה או מחיקה לא יופעלו מהממשק לפני שנגדיר פעולות שרת ייעודיות ונבדוק שהן אינן פוגעות בהרשאות מנהלי הארגונים.</div></div>
+      </section>
+    </section>
     <section class="page" id="page-organizations"><div class="heading"><div><div class="eyebrow">CUSTOMER MANAGEMENT</div><h1>ארגונים ולקוחות</h1><div class="sub">ניהול ארגונים ושיוך ארונות</div></div></div><section class="panel"><div class="empty">ניהול ארגונים יתווסף לאחר הגדרת מודל הנתונים והרשאות השרת.</div></section></section>
     <section class="page" id="page-technicians"><div class="heading"><div><div class="eyebrow">TEAM ACCESS</div><h1>ניהול טכנאים</h1><div class="sub">חשבונות אישיים, אימות דו-שלבי והרשאות</div></div></div><section class="panel"><div class="empty">ניהול חשבונות יופעל לאחר חיבור Firebase Authentication ואימות הרשאות בצד השרת.</div></section></section>
     <section class="page" id="page-incidents"><div class="heading"><div><div class="eyebrow">SERVICE DESK</div><h1>תקלות ותחזוקה</h1><div class="sub">מסך פנימי לפורטל היצרן בלבד</div></div></div><section class="panel"><div class="empty">תקלות יוצגו כאן לאחר חיבור שירות הדיווח וההתראות.</div></section></section>
