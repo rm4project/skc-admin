@@ -110,11 +110,45 @@ currentRole=role;
     try{
       const result=await getCabinetUsers({cabinetId});employeeData=result.data;
       employeeList.innerHTML=employeeData.employees.length?employeeData.employees.map(emp=>
-        '<article style="border:1px solid var(--l);border-radius:10px;padding:12px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div><strong>'+escEmployee(emp.name)+'</strong><div class="sub">'+escEmployee(emp.id)+' · '+(emp.role==="admin"?"מנהל ארון":"עובד")+' · '+(emp.rfidCards.some(c=>c.active)?"תג פעיל":"ללא תג פעיל")+'</div></div><button class="action" type="button" data-edit-employee="'+escEmployee(emp.id)+'">עריכת הרשאות</button></article>'
+        '<article style="border:1px solid var(--l);border-radius:10px;padding:12px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div><strong>'+escEmployee(emp.name)+'</strong><div class="sub">'+escEmployee(emp.id)+' · '+(emp.role==="admin"?"מנהל ארון":"עובד")+' · '+(emp.rfidCards.some(c=>c.active)?"תג פעיל":"ללא תג פעיל")+'</div></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="action" type="button" data-edit-employee="'+escEmployee(emp.id)+'">עריכת הרשאות</button>'+(emp.rfidCards.some(c=>c.active)?'<button class="action" style="background:#b45309" type="button" data-revoke-rfid="'+escEmployee(emp.id)+'">ביטול תג</button>':"")+'</div></article>'
       ).join(""):'<div class="notice">לא נמצאו עובדים בארון זה.</div>';
+      employeeList.querySelectorAll("[data-revoke-rfid]").forEach(b=>b.addEventListener("click",()=>revokeEmployeeRfid(b.dataset.revokeRfid)));
       employeeList.querySelectorAll("[data-edit-employee]").forEach(b=>b.addEventListener("click",()=>openEmployeeEditor(b.dataset.editEmployee)));
+      renderAssetPanels();
       employeeMessage.style.display="none";
     }catch(e){console.error(e);employeeList.innerHTML='<div class="notice">'+(e.code==="functions/failed-precondition"?"הארון אינו מחובר כרגע. חבר אותו לרשת ונסה שוב.":"טעינת העובדים נכשלה.")+'</div>';}
+  }
+  function renderAssetPanels(){
+    const pending=employeeData?.pendingCards||[];
+    $("pendingRfidList").textContent=pending.length?"נמצאו "+pending.length+" תגי RFID חדשים הממתינים לשיוך.":"אין כרגע תגי RFID חדשים שממתינים לשיוך. יש להצמיד תג לקורא בארון כדי שיזוהה.";
+    $("pendingRfidSelect").innerHTML='<option value="">בחר תג חדש…</option>'+pending.map(c=>'<option value="'+escEmployee(c.uid)+'">תג מסתיים ב-'+escEmployee(c.last6)+'</option>').join("");
+    $("pendingRfidEmployee").innerHTML='<option value="">בחר עובד לשיוך…</option>'+(employeeData?.employees||[]).map(e=>'<option value="'+escEmployee(e.id)+'">'+escEmployee(e.name)+' · '+escEmployee(e.id)+'</option>').join("");
+    const detected=employeeData?.unregisteredKey;
+    $("unregisteredKeyNotice").textContent=detected?"זוהה שבב OneWire חדש בתא "+detected.slot+" · מזהה מסתיים ב-"+String(detected.romId||"").slice(-6)+". ניתן לרשום אותו כמפתח חדש או להחליף שבב במפתח קיים.":"לא זוהה כרגע שבב OneWire חדש. הכנס מפתח עם שבב לתא פנוי בארון והמתן לזיהוי הבקר.";
+    $("registerDetectedKey").disabled=!detected;
+    $("keyChipList").innerHTML=(employeeData?.keys||[]).length?employeeData.keys.map(k=>
+      '<article style="border:1px solid var(--l);border-radius:10px;padding:12px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div><strong>'+escEmployee(k.name)+'</strong><div class="sub">שבב מסתיים ב-'+escEmployee(String(k.romId||"").slice(-6))+' · '+(k.present?"נמצא בארון, תא "+(k.slot||"—"):"אינו נמצא בארון")+'</div></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="action" type="button" data-rename-key="'+escEmployee(k.id)+'">שינוי שם</button>'+(detected&&!k.present?'<button class="action" type="button" style="background:#8b5cf6" data-replace-key="'+escEmployee(k.id)+'">החלפת שבב</button>':"")+'</div></article>'
+    ).join(""):'<div class="notice">לא הוגדרו עדיין מפתחות בארון זה.</div>';
+    $("keyChipList").querySelectorAll("[data-rename-key]").forEach(b=>b.addEventListener("click",()=>renameCabinetKey(b.dataset.renameKey)));
+    $("keyChipList").querySelectorAll("[data-replace-key]").forEach(b=>b.addEventListener("click",()=>replaceCabinetKey(b.dataset.replaceKey)));
+  }
+  async function revokeEmployeeRfid(userId){
+    const employee=employeeData?.employees.find(e=>e.id===userId);if(!employee||!confirm("לבטל את תג ה-RFID הפעיל של "+employee.name+"?"))return;
+    const msg=$("rfidManageMessage");msg.style.display="block";msg.textContent="מבטל תג…";
+    try{await manageRfidCard({cabinetId:cabinetSelect.value,action:"revokeUser",userId});msg.textContent="התג בוטל ונשמרה היסטוריית פעולה.";await loadCabinetEmployees();}
+    catch(e){console.error(e);msg.textContent=e.code==="functions/failed-precondition"?"הארון אינו מחובר או שהפעולה אינה זמינה בייצור.":"ביטול התג נכשל.";}
+  }
+  async function renameCabinetKey(keyId){
+    const key=employeeData?.keys.find(k=>k.id===keyId);if(!key)return;
+    const name=prompt("שם חדש למפתח:",key.name);if(name===null)return;
+    try{await manageKey({cabinetId:cabinetSelect.value,action:"rename",keyId,name:name.trim()});await loadCabinetEmployees();}
+    catch(e){console.error(e);$("keyChipManageMessage").style.display="block";$("keyChipManageMessage").textContent="שינוי שם המפתח נכשל.";}
+  }
+  async function replaceCabinetKey(keyId){
+    const key=employeeData?.keys.find(k=>k.id===keyId);if(!key||!employeeData?.unregisteredKey)return;
+    if(!confirm("להחליף את שבב הזיהוי של "+key.name+" בשבב החדש שזוהה בתא "+employeeData.unregisteredKey.slot+"? יש לוודא שהמפתח הישן מחוץ לארון."))return;
+    try{await manageKey({cabinetId:cabinetSelect.value,action:"replace",keyId,name:key.name});await loadCabinetEmployees();}
+    catch(e){console.error(e);$("keyChipManageMessage").style.display="block";$("keyChipManageMessage").textContent=e.code==="functions/failed-precondition"?"לא ניתן להחליף: ודא שהמפתח הישן מחוץ לארון ושבב חדש זוהה.":"החלפת השבב נכשלה.";}
   }
   function openEmployeeEditor(id){
     editingEmployee=employeeData?.employees.find(x=>x.id===id);if(!editingEmployee)return;
@@ -153,6 +187,22 @@ currentRole=role;
       const row=employeeData?.employees.find(x=>x.id===id);if(row)openEmployeeEditor(id);
     }catch(e){console.error(e);employeeMessage.textContent=e.code==="functions/already-exists"?"כבר קיים עובד עם מזהה זה.":e.code==="functions/failed-precondition"?"הארון אינו מחובר כרגע או שהפעולה אינה זמינה בייצור.":"הוספת העובד נכשלה. בדוק את הפרטים ונסה שוב.";}
     finally{button.disabled=false;}
+  });
+  $("assignPendingRfid").addEventListener("click",async()=>{
+    const tagUid=$("pendingRfidSelect").value,userId=$("pendingRfidEmployee").value,msg=$("rfidManageMessage"),btn=$("assignPendingRfid");
+    if(!tagUid||!userId){msg.style.display="block";msg.textContent="בחר תג חדש ועובד לשיוך.";return;}
+    btn.disabled=true;msg.style.display="block";msg.textContent="משייך תג לעובד…";
+    try{await manageRfidCard({cabinetId:cabinetSelect.value,action:"assignPending",tagUid,userId});msg.textContent="התג שויך לעובד. תג פעיל קודם של אותו עובד הושבת.";await loadCabinetEmployees();}
+    catch(e){console.error(e);msg.textContent=e.code==="functions/already-exists"?"התג כבר משויך לעובד אחר.":e.code==="functions/failed-precondition"?"התג כבר אינו ממתין לשיוך או שהארון אינו מחובר.":"שיוך התג נכשל.";}
+    finally{btn.disabled=false;}
+  });
+  $("registerDetectedKey").addEventListener("click",async()=>{
+    const name=$("detectedKeyName").value.trim(),msg=$("keyChipManageMessage"),btn=$("registerDetectedKey");
+    if(!name){msg.style.display="block";msg.textContent="יש להזין שם למפתח.";return;}
+    btn.disabled=true;msg.style.display="block";msg.textContent="רושם את שבב המפתח…";
+    try{await manageKey({cabinetId:cabinetSelect.value,action:"register",name});$("detectedKeyName").value="";msg.textContent="המפתח ושבב ה-OneWire נרשמו בהצלחה.";await loadCabinetEmployees();}
+    catch(e){console.error(e);msg.textContent=e.code==="functions/failed-precondition"?"לא זוהה שבב חדש או שהארון אינו מחובר.":"רישום המפתח נכשל.";}
+    finally{btn.disabled=!(employeeData?.unregisteredKey);}
   });
   $("loadCabinetEmployees").addEventListener("click",loadCabinetEmployees);
   $("saveEmployeeEdit").addEventListener("click",()=>saveEmployee("update"));
