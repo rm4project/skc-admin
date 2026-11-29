@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>SKC | כניסה לפורטל היצרן</title>
+<style>
+:root{--navy:#10243a;--navy2:#183550;--blue:#2878bd;--bg:#f2f6fa;--text:#172638;--muted:#718096;--line:#dfe7ef;--amber:#8a5b14}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 18% 15%,#e4eff8 0,transparent 34%),var(--bg);font-family:Arial,"Segoe UI",sans-serif;color:var(--text);display:grid;place-items:center;padding:24px}
+.shell{width:min(100%,980px);min-height:590px;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 22px 70px rgba(20,43,67,.10);display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.visual{background:linear-gradient(145deg,#10243a,#1d4565);color:#fff;padding:54px 46px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.visual:before,.visual:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.10);border-radius:50%;width:360px;height:360px;left:-160px;top:80px}.visual:after{width:500px;height:500px;left:-230px;top:10px}
+.brand{display:flex;align-items:center;gap:13px;position:relative;z-index:1}.mark{width:48px;height:48px;border-radius:14px;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:900;font-size:25px}.brand strong{font-size:22px;letter-spacing:1px}.brand small{display:block;color:#b8ccdc;font-size:12px;margin-top:4px}
+.visual-copy{position:relative;z-index:1;max-width:390px}.visual-copy .eyebrow{font-size:11px;letter-spacing:2px;color:#9bc7e8;font-weight:700}.visual-copy h1{font-size:32px;line-height:1.35;margin:14px 0}.visual-copy p{color:#c6d6e3;line-height:1.9;font-size:15px;margin:0}.visual-foot{position:relative;z-index:1;color:#a9bfd1;font-size:11px}
+.form-side{padding:55px 48px;display:flex;flex-direction:column;justify-content:center}.form-side h2{font-size:25px;margin:0 0 9px}.intro{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 30px}.field{margin-bottom:18px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}.field input{width:100%;height:47px;border:1px solid var(--line);border-radius:9px;padding:0 13px;font-size:14px;outline:none;background:#fff}.field input:focus{border-color:#78add5;box-shadow:0 0 0 3px #eaf4fb}.field input:disabled{background:#f8fafc;color:#8a98a7}.hint{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.6}.submit{height:48px;width:100%;border:0;border-radius:9px;background:#9aa9b7;color:#fff;font-size:14px;font-weight:700;cursor:not-allowed;margin-top:6px}.notice{margin-top:20px;border:1px solid #f0dfbd;background:#fffaf0;border-radius:10px;padding:13px 14px;color:#75551f;font-size:12px;line-height:1.7}.notice b{display:block;margin-bottom:3px}.security{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:11px;line-height:1.7}.shield{font-size:18px;color:var(--blue)}
+@media(max-width:760px){body{padding:12px}.shell{grid-template-columns:1fr;min-height:0}.visual{padding:25px 25px 28px;min-height:210px}.visual-copy{margin-top:28px}.visual-copy h1{font-size:24px;margin:8px 0}.visual-copy p{font-size:13px}.visual-foot{display:none}.form-side{padding:32px 25px}.visual:before,.visual:after{left:auto;right:-200px;top:-180px}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <section class="visual">
+    <div class="brand"><div class="mark">S</div><div><strong>SKC</strong><small>פורטל ניהול יצרן</small></div></div>
+    <div class="visual-copy"><div class="eyebrow">MANUFACTURER CONTROL CENTER</div><h1>ניהול מרכזי.<br>שליטה מאובטחת.</h1><p>סביבת הניהול של מערכת ארונות המפתחות החכמים — ארונות, ארגונים, טכנאים, תחזוקה ואבטחה.</p></div>
+    <div class="visual-foot">SKC Manufacturer Portal</div>
+  </section>
+  <section class="form-side">
+    <h2>כניסה לפורטל</h2>
+    <p class="intro">התחברות מיועדת למנהל היצרן ולטכנאים מורשים בלבד.</p>
+    <form autocomplete="off">
+      <div class="field"><label for="email">כתובת דוא״ל</label><input id="email" type="email" placeholder="name@example.com" disabled></div>
+      <div class="field"><label for="password">סיסמה</label><input id="password" type="password" placeholder="הזן סיסמה" disabled></div>
+      <button class="submit" type="button" disabled>התחברות</button>
+    </form>
+    <div class="notice"><b>סביבת פיתוח — מסך תצוגה בלבד</b>חיבור Firebase Authentication, אימות דו־שלבי ובדיקת תפקיד בצד השרת טרם הופעלו. לא ניתן להתחבר דרך מסך זה.</div>
+    <div class="security"><span class="shield">◆</span><span>הגישה לפורטל תותנה באימות דו־שלבי ובבדיקת הרשאות מול השרת. כתובת האתר לבדה אינה מעניקה הרשאה.</span></div>
+  </section>
+</main>
+</body>
+</html>
