@@ -348,7 +348,7 @@ body { background: #fff; }
 <h4 style="margin-bottom:6px;">10 תנועות אחרונות</h4>
 <div class="mfg-table-wrap"><table><thead><tr><th>תאריך</th><th>שעה</th><th>פעולה</th><th>מפתח</th><th>משתמש</th></tr></thead><tbody id="mfgDetailLogsBody"></tbody></table></div>
 </div>
-<div class="mfg-table-wrap">
+<div class="mfg-table-wrap" id="mfgCabinetListWrap">
 <table>
 <thead>
 <tr><th>קוד ארון</th><th>שם הארון / לקוח</th><th>חיבור חי</th><th>IP / קושחה</th><th>אימייל / UID לקוח</th><th>שירות</th><th>פעולות יצרן</th></tr>
@@ -913,7 +913,7 @@ return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({ "&":"&amp
 }
 function closeMfgCabinetDetails() {
 document.getElementById("mfgCabinetDetails").classList.add("hidden");
-document.querySelector(".mfg-table-wrap").classList.remove("hidden");
+document.getElementById("mfgCabinetListWrap").classList.remove("hidden");
 }
 function showMfgCabinetDetails(cabId) {
 const c = manufacturerCabinetsCache[cabId] || {};
@@ -945,7 +945,7 @@ fill("mfgDetailKeysBody",keys.map(k=>'<tr><td>'+esc(k.name||k.romId||"-")+'</td>
 fill("mfgDetailUsersBody",users.map(u=>'<tr><td>'+esc(u.name||"-")+'</td><td>'+esc(u.id)+'</td><td>'+esc(u.role||"user")+'</td></tr>'),"אין עובדים משויכים",3);
 fill("mfgDetailLogsBody",logs.slice(0,10).map(l=>'<tr><td>'+esc(l.date||"-")+'</td><td>'+esc(l.time||"-")+'</td><td>'+esc(l.action||"-")+'</td><td>'+esc(l.keyName||"-")+'</td><td>'+esc(l.userName||"-")+'</td></tr>'),"אין תנועות ביומן",5);
 panel.classList.remove("hidden");
-document.querySelector(".mfg-table-wrap").classList.add("hidden");
+document.getElementById("mfgCabinetListWrap").classList.add("hidden");
 panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function renderManufacturerTable(allCabs) {
