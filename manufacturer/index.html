@@ -61,11 +61,11 @@ html:not([data-authorized='true']) body{visibility:hidden}
       </div>
       <section class="panel">
         <div class="panel-head"><div><h2>בקרים שהתגלו וממתינים לשיוך</h2><span class="panel-note" id="unassignedCountNote">טוען נתונים…</span></div></div>
-        <div class="table-wrap"><table><thead><tr><th>מזהה בקר</th><th>קושחה</th><th>כתובת IP</th><th>דיווח אחרון</th><th>מצב</th><th>פעולה</th></tr></thead><tbody id="unassignedRows"><tr><td colspan="7" class="empty">טוען נתונים…</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>מזהה בקר</th><th>קושחה</th><th>כתובת IP</th><th>דיווח אחרון</th><th>מצב</th><th>פעולה</th></tr></thead><tbody id="unassignedRows"><tr><td colspan="6" class="empty">טוען נתונים…</td></tr></tbody></table></div>
       </section>
       <section class="panel">
         <div class="panel-head"><div><h2>כל הארונות במערכת</h2><span class="panel-note" id="cabinetCountNote">טוען נתונים מאובטחים…</span></div><input id="cabinetSearch" class="search" placeholder="חיפוש לפי מזהה ארון או ארגון" aria-label="חיפוש ארונות"></div>
-        <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>שם הארון</th><th>ארגון משויך</th><th>מצב</th><th>תקשורת אחרונה</th><th>גרסה</th><th>פעולות</th></tr></thead><tbody id="cabinetRows"><tr><td colspan="6" class="empty">טוען נתונים…</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>שם הארון</th><th>ארגון משויך</th><th>מצב</th><th>תקשורת אחרונה</th><th>גרסה</th><th>פעולות</th></tr></thead><tbody id="cabinetRows"><tr><td colspan="7" class="empty">טוען נתונים…</td></tr></tbody></table></div>
       </section>
     </section><section class="page" id="page-organizations">
       <div class="heading"><div><div class="eyebrow">CUSTOMER MANAGEMENT</div><h1>ארגונים ולקוחות</h1><div class="sub">הקמת ארגון חדש וניהול רשימת הארגונים</div></div></div>
@@ -158,7 +158,7 @@ function openCabinetTransfer(cabinetId){
   dialog.style.cssText="border:1px solid var(--line);border-radius:14px;max-width:560px;width:calc(100% - 30px);padding:24px;box-shadow:0 20px 60px #142b4333";
   const heading=document.createElement("h2");heading.textContent="העברת בעלות על ארון";
   const warning=document.createElement("p");warning.style.cssText="color:#9b3d25;line-height:1.7";
-  warning.textContent="הפעולה תבטל את גישת הארגון הקודם: משתמשים ותגי RFID יוסרו, הרשאות המפתחות יאופסו והגדרות התראות ופקודות ממתינות יימחקו. היסטוריית הפעולות והלוגים של הארון יישמרו.";
+  warning.textContent="הפעולה תבטל את גישת הארגון הקודם: משתמשים ותגי RFID יוסרו, הרשאות המפתחות יאופסו והגדרות התראות ופקודות ממתינות יימחקו. היסטוריית הפעולות והלוגים של הארון יישמרו. ההעברה אפשרית רק כשהארון מחובר וכל המפתחות מוחזרים.";
   const detail=document.createElement("p");detail.className="sub";detail.textContent="ארון: "+cabinetId+" · ארגון נוכחי: "+currentName;
   const select=document.createElement("select");select.className="search";select.style.cssText="display:block;width:100%;margin:8px 0 16px";
   select.innerHTML=targets.map(o=>'<option value="'+escapeHtml(o.orgId)+'">'+escapeHtml(o.name||o.orgId)+'</option>').join("");
