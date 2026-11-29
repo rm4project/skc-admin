@@ -56,21 +56,6 @@ async function getActiveManufacturer(uid) {
 }
 
 
-// שליפת ארון מהנתיב הקיים של הבקר והאתר הוותיק.
-async function getActiveCabinetForOrg(cabinetId, orgId) {
-  const snapshot = await db.ref(`cabinets/${cabinetId}`).get();
-  const cabinet = snapshot.val();
-  if (
-    !cabinet ||
-    cabinet.suspended === true ||
-    cabinet.active === false ||
-    cabinet.orgId !== orgId
-  ) {
-    throw new HttpsError("permission-denied", `אין הרשאה לארון ${cabinetId} או שהארון אינו פעיל`);
-  }
-  return cabinet;
-}
-
 // בדיקת זכאות לפני הצגת/הפעלת תהליך TOTP במסך הכניסה.
 // הפונקציה אינה מעניקה גישה לנתוני הפורטל.
 exports.skcManufacturerEligibility = onCall(async (request) => {
