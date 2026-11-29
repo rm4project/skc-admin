@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10243a">
+<title>SKC | כניסה לפורטל היצרן</title>
+<style>
+:root{--navy:#10243a;--blue:#2878bd;--bg:#f2f6fa;--text:#172638;--muted:#718096;--line:#dfe7ef}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 18% 15%,#e4eff8 0,transparent 34%),var(--bg);font-family:Arial,"Segoe UI",sans-serif;color:var(--text);display:grid;place-items:center;padding:24px}
+.shell{width:min(100%,980px);min-height:590px;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 22px 70px rgba(20,43,67,.10);display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.visual{background:linear-gradient(145deg,#10243a,#1d4565);color:#fff;padding:54px 46px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}.visual:before,.visual:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.10);border-radius:50%;width:360px;height:360px;left:-160px;top:80px}.visual:after{width:500px;height:500px;left:-230px;top:10px}
+.brand{display:flex;align-items:center;gap:13px;position:relative;z-index:1}.mark{width:48px;height:48px;border-radius:14px;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:900;font-size:25px}.brand strong{font-size:22px;letter-spacing:1px}.brand small{display:block;color:#b8ccdc;font-size:12px;margin-top:4px}
+.visual-copy{position:relative;z-index:1;max-width:390px}.visual-copy .eyebrow{font-size:11px;letter-spacing:2px;color:#9bc7e8;font-weight:700}.visual-copy h1{font-size:32px;line-height:1.35;margin:14px 0}.visual-copy p{color:#c6d6e3;line-height:1.9;font-size:15px;margin:0}.visual-foot{position:relative;z-index:1;color:#a9bfd1;font-size:11px}
+.form-side{padding:48px;display:flex;flex-direction:column;justify-content:center}.form-side h2{font-size:25px;margin:0 0 9px}.intro{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 25px}.field{margin-bottom:16px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}.field input{width:100%;height:47px;border:1px solid var(--line);border-radius:9px;padding:0 13px;font-size:14px;outline:none;background:#fff}.field input:focus{border-color:#78add5;box-shadow:0 0 0 3px #eaf4fb}.btn{height:48px;width:100%;border:0;border-radius:9px;background:var(--navy);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:5px}.btn:disabled{opacity:.55;cursor:wait}.secondary{background:#fff;color:var(--navy);border:1px solid var(--line)}.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px}.message{display:none;margin-top:15px;padding:12px 13px;border-radius:9px;font-size:12px;line-height:1.7}.message.show{display:block}.message.error{background:#fff1f1;border:1px solid #f0cccc;color:#9d3030}.message.info{background:#eff7fd;border:1px solid #cfe2f1;color:#285574}.step{display:none}.step.active{display:block}.security{margin-top:23px;padding-top:17px;border-top:1px solid var(--line);display:flex;gap:10px;color:var(--muted);font-size:11px;line-height:1.7}.shield{font-size:18px;color:var(--blue)}
+#qr{display:flex;justify-content:center;align-items:center;background:#fff;padding:12px;margin:12px auto;border:1px solid var(--line);border-radius:10px;width:max-content;min-width:170px;min-height:170px}code.secret{display:block;direction:ltr;text-align:center;word-break:break-all;background:#f4f7fa;padding:10px;border-radius:8px;font-size:12px}
+@media(max-width:760px){body{padding:12px}.shell{grid-template-columns:1fr;min-height:0}.visual{padding:25px;min-height:205px}.visual-copy{margin-top:25px}.visual-copy h1{font-size:24px;margin:8px 0}.visual-copy p{font-size:13px}.visual-foot{display:none}.form-side{padding:30px 24px}.visual:before,.visual:after{left:auto;right:-200px;top:-180px}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+</head>
+<body>
+<main class="shell">
+<section class="visual"><div class="brand"><div class="mark">S</div><div><strong>SKC</strong><small>פורטל ניהול יצרן</small></div></div><div class="visual-copy"><div class="eyebrow">MANUFACTURER CONTROL CENTER</div><h1>ניהול מרכזי.<br>שליטה מאובטחת.</h1><p>סביבת הניהול של מערכת ארונות המפתחות החכמים — ארונות, ארגונים, טכנאים, תחזוקה ואבטחה.</p></div><div class="visual-foot">SKC Manufacturer Portal</div></section>
+<section class="form-side">
+<div id="loginStep" class="step active"><h2>כניסה לפורטל</h2><p class="intro">התחברות מיועדת למנהל היצרן בלבד. הכניסה מחייבת אימות דו־שלבי.</p>
+<form id="loginForm"><div class="field"><label for="email">כתובת דוא״ל</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">סיסמה</label><input id="password" type="password" autocomplete="current-password" required></div><button id="loginBtn" class="btn" type="submit">התחברות</button></form></div>
+<div id="mfaStep" class="step"><h2>אימות דו־שלבי</h2><p class="intro">הזן את הקוד בן שש הספרות מאפליקציית Google Authenticator.</p><form id="mfaForm"><div class="field"><label for="mfaCode">קוד אימות</label><input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></div><button id="mfaBtn" class="btn" type="submit">אימות והמשך</button></form><button id="backLogin" class="btn secondary" type="button">חזרה לכניסה</button></div>
+<div id="enrollStep" class="step"><h2>הגדרת Google Authenticator</h2><p class="intro">בפעם הראשונה יש לסרוק את הקוד באפליקציית האימות, ואז להזין את הקוד שמופיע בה.</p><div id="qr"></div><div class="hint">אם הסריקה אינה אפשרית, ניתן להזין את המפתח באפליקציה באופן ידני:</div><code id="secretText" class="secret"></code><form id="enrollForm"><div class="field" style="margin-top:16px"><label for="enrollCode">קוד בן שש ספרות מהאפליקציה</label><input id="enrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></div><button id="enrollBtn" class="btn" type="submit">השלמת הגדרה</button></form></div>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+<div class="security"><span class="shield">◆</span><span>לאחר האימות תיבדק הרשאת המשתמש מול שירות השרת. עצם קיומו של חשבון Firebase אינו מעניק הרשאה לפורטל.</span></div>
+</section></main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, getMultiFactorResolver, multiFactor, TotpMultiFactorGenerator, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import { firebaseConfig } from "./firebase-config.js";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app,"europe-west1");
+const isLocal=["localhost","127.0.0.1"].includes(location.hostname);
+if(isLocal){
+  connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});
+  connectFunctionsEmulator(functions,"127.0.0.1",5001);
+}
+const verifyManufacturer=httpsCallable(functions,"skcManufacturerCheck");
+const checkManufacturerEligibility=httpsCallable(functions,"skcManufacturerEligibility");
+const $=id=>document.getElementById(id);
+let resolver=null,totpSecret=null;
+function showStep(id){document.querySelectorAll(".step").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");}
+function message(text,type="info"){const el=$("message");el.textContent=text;el.className="message show "+type;}
+function clearMessage(){const el=$("message");el.textContent="";el.className="message";}
+function friendlyError(e){const c=e?.code||"";if(c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found"))return "כתובת הדוא״ל או הסיסמה אינן נכונות.";if(c.includes("too-many-requests"))return "בוצעו ניסיונות רבים מדי. נסה שוב מאוחר יותר.";if(c.includes("network-request-failed"))return "אין חיבור לרשת. בדוק את החיבור ונסה שוב.";if(c.includes("permission-denied"))return "החשבון קיים, אך לא הוגדרה לו הרשאת כניסה לפורטל היצרן.";return "לא ניתן להשלים את ההתחברות כרגע. יש לבדוק את הגדרות Firebase ולנסות שוב.";}
+async function finishAuthorization(user){
+  const token=await user.getIdTokenResult(true);
+  const secondFactor=token.claims.firebase?.sign_in_second_factor;
+  if(secondFactor!=="totp"){await signOut(auth);throw new Error("MFA_REQUIRED");}
+  await verifyManufacturer();
+  location.replace("./index.html");
+}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearMessage();$("loginBtn").disabled=true;
+ try{
+  const cred=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+  await checkManufacturerEligibility();
+  const factors=multiFactor(cred.user).enrolledFactors;
+  if(!factors.length){const session=await multiFactor(cred.user).getSession();totpSecret=await TotpMultiFactorGenerator.generateSecret(session);showStep("enrollStep");$("qr").innerHTML="";$("secretText").textContent=totpSecret.secretKey;const uri=totpSecret.generateQrCodeUrl(cred.user.email,"SKC Manufacturer Portal");if(window.QRCode)new QRCode($("qr"),{text:uri,width:180,height:180});else $("qr").textContent="לא ניתן להציג QR בדפדפן זה";message("יש להשלים הגדרת אימות דו־שלבי לפני הכניסה.","info");}
+  else {await signOut(auth);message("החשבון דורש אימות דו־שלבי. יש להתחבר שוב כדי להזין קוד.","info");}
+ }catch(err){
+  if(err.code==="auth/multi-factor-auth-required"){resolver=getMultiFactorResolver(auth,err);const hint=resolver.hints.find(h=>h.factorId===TotpMultiFactorGenerator.FACTOR_ID);if(!hint)throw new Error("TOTP_REQUIRED");window.currentTotpHint=hint;showStep("mfaStep");}
+  else if(err.message==="MFA_REQUIRED")message("החשבון עדיין אינו מאומת באמצעות Google Authenticator. יש להשלים הגדרה מחדש.","error");
+  else message(friendlyError(err),"error");
+ }finally{$("loginBtn").disabled=false;}
+});
+$("enrollForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearMessage();$("enrollBtn").disabled=true;
+ try{const code=$("enrollCode").value.trim();if(!/^[0-9]{6}$/.test(code))throw new Error("CODE");const assertion=TotpMultiFactorGenerator.assertionForEnrollment(totpSecret,code);await multiFactor(auth.currentUser).enroll(assertion,"SKC Authenticator");await signOut(auth);totpSecret=null;showStep("loginStep");$("password").value="";message("האימות הדו־שלבי הוגדר. כעת התחבר שוב עם הדוא״ל והסיסמה, ואז הזן את הקוד מהאפליקציה.","info");}
+ catch(err){message(err.message==="CODE"?"יש להזין קוד בן שש ספרות.":err.message==="MFA_REQUIRED"?"יש לצאת ולהתחבר מחדש כדי להשלים את אימות הכניסה.":friendlyError(err),"error");}
+ finally{$("enrollBtn").disabled=false;}
+});
+$("mfaForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearMessage();$("mfaBtn").disabled=true;
+ try{const code=$("mfaCode").value.trim();if(!resolver||!window.currentTotpHint)throw new Error("MFA_REQUIRED");const assertion=TotpMultiFactorGenerator.assertionForSignIn(window.currentTotpHint.uid,code);const result=await resolver.resolveSignIn(assertion);await finishAuthorization(result.user);}
+ catch(err){message(err.message==="MFA_REQUIRED"?"פג תוקף תהליך האימות. יש להתחבר מחדש.":friendlyError(err),"error");}
+ finally{$("mfaBtn").disabled=false;}
+});
+$("backLogin").addEventListener("click",async()=>{resolver=null;window.currentTotpHint=null;await signOut(auth);showStep("loginStep");clearMessage();});
+</script></body></html>
