@@ -4,7 +4,7 @@
 :root{--n:#10243a;--b:#2878bd;--bg:#f2f6fa;--t:#172638;--m:#718096;--l:#dfe7ef}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:Arial,"Segoe UI",sans-serif}.layout{min-height:100vh;display:grid;grid-template-columns:230px 1fr}.side{background:var(--n);color:white;padding:24px 15px;display:flex;flex-direction:column;gap:28px}.brand{padding:0 10px;font-size:22px;font-weight:900}.brand small{display:block;color:#b8ccdc;font-size:11px;font-weight:400;margin-top:5px}.nav-label{color:#91a7bb;font-size:10px;padding:0 12px;margin-bottom:8px}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:#d6e1eb;text-align:right;padding:12px;border-radius:9px;cursor:pointer;font-size:13px}.nav button:hover,.nav button.active{background:#23445f;color:#fff}.side-note{margin-top:auto;border-top:1px solid #2b465e;padding:16px 10px 0;color:#a9bdce;font-size:11px;line-height:1.8}.main{min-width:0}.top{height:72px;background:white;border-bottom:1px solid var(--l);display:flex;align-items:center;justify-content:space-between;padding:0 30px}.crumb{font-size:13px;color:var(--m)}.role{font-size:11px;border:1px solid #cfe2f1;background:#eff7fd;color:#285574;padding:7px 11px;border-radius:20px;margin-left:12px}.action{border:0;background:#1d4565;color:white;border-radius:8px;padding:10px 16px;font-weight:bold;cursor:pointer}.content{max-width:1200px;margin:auto;padding:32px}.eyebrow{font-size:11px;font-weight:bold;letter-spacing:1px;color:var(--b)}h1{font-size:27px;margin:9px 0}.sub{font-size:13px;color:var(--m);line-height:1.8}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:24px 0}.card,.panel{background:white;border:1px solid var(--l);border-radius:13px;box-shadow:0 8px 26px #142b430a}.card{padding:19px}.card-label{font-size:12px;color:var(--m)}.card-value{font-size:25px;font-weight:800;margin:13px 0 4px}.card-note{font-size:11px;color:var(--m)}.panel{padding:22px;margin-bottom:17px}.panel h2{font-size:16px;margin:0 0 12px}.notice{background:#f6f9fc;border:1px dashed #c9d9e7;border-radius:10px;padding:17px;color:#50677c;font-size:13px;line-height:1.8}.page{display:none}.page.active{display:block}@media(max-width:800px){.layout{grid-template-columns:190px 1fr}.content{padding:22px}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.layout{display:block}.side{padding:13px;gap:12px}.nav-label,.side-note{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px}.top{height:58px;padding:0 14px}.content{padding:20px 14px}.cards{gap:9px}.card{padding:13px}.card-value{font-size:21px}}
 </style></head><body><div class="layout"><aside class="side"><div class="brand">SKC<small>אזור מנהלי ארגון</small></div><div><div class="nav-label">תפריט ראשי</div><nav class="nav" id="nav"></nav></div><div class="side-note">הגישה לנתונים ולפעולות תוגבל לפי הרשאות המשתמש כפי שנבדקות בשרת.</div></aside>
 <main class="main"><header class="top"><div class="crumb">SKC / <span id="crumb">לוח בקרה</span></div><div><span class="role" id="roleLabel">בודק הרשאות</span><button class="action" id="logout">יציאה</button></div></header><div class="content">
-<section class="page active" id="page-home"><div class="eyebrow">SECURE ADMIN AREA</div><h1 id="welcome">בודק הרשאות…</h1><p class="sub" id="intro">המערכת מאמתת את ההרשאות מול השרת.</p><div class="cards" id="cards"></div><section class="panel"><h2>סטטוס סביבת הניהול</h2><div class="notice" id="notice">טוען פרטי הרשאה…</div></section></section>
+<section class="page active" id="page-home"><div class="eyebrow">SECURE ADMIN AREA</div><h1 id="welcome">בודק הרשאות…</h1><p class="sub" id="intro">המערכת מאמתת את ההרשאות מול השרת.</p><div class="cards" id="cards"></div><section class="panel"><h2>סטטוס סביבת הניהול</h2><div class="notice" id="notice">טוען פרטי הרשאה…</div></section><section class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">ניטור מצב הארונות</h2><button class="action" type="button" id="refreshCabinetMonitoring">רענון נתונים</button></div><p class="sub" id="monitoringUpdatedAt" style="margin:8px 0 12px">טוען נתוני תקשורת…</p><div id="monitoringSummary" class="cards" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin:12px 0"></div><div id="cabinetMonitoringTable" style="overflow:auto"><div class="notice">טוען נתוני ארונות…</div></div></section></section>
 <section class="page" id="page-cabinets"><div class="eyebrow">CABINET ACCESS</div><h1 id="cabTitle">הארונות שלי</h1><p class="sub">הארונות יוצגו לפי שיוך הארגון וההרשאות שהשרת אישר לחשבון זה.</p><section class="panel"><h2>רשימת ארונות מורשים</h2><p class="sub" id="cabinetAccessNote">טוען נתונים מאובטחים…</p><div class="table-wrap"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:12px">מזהה ארון</th><th style="text-align:right;padding:12px">שם הארון</th><th style="text-align:right;padding:12px">גרסת קושחה</th><th style="text-align:right;padding:12px">תקשורת אחרונה</th><th style="text-align:right;padding:12px">מצב</th></tr></thead><tbody id="assignedCabinetRows"><tr><td colspan="5" style="padding:18px;text-align:center">טוען…</td></tr></tbody></table></div></section></section>
 <section class="page" id="page-users"><div class="eyebrow">USER MANAGEMENT</div><h1>ניהול משתמשים והרשאות</h1><p class="sub">ניהול מנהלי מערכת, עובדי הארגון והרשאות הגישה לארונות.</p><section class="panel">
   <h2>ניהול עובדים והרשאות מפתחות</h2>
@@ -351,8 +351,30 @@ if(role==="primaryAdmin"){
 }
 
 const cabinetOverview=(await getCabinetOverview()).data;
-const authorizedCabinets=cabinetOverview.cabinets||[];
+let authorizedCabinets=cabinetOverview.cabinets||[];
 const orgReportState={events:[],loaded:false,truncated:false,total:0};
+const cabinetStatusMeta={online:["מחובר","#16845b"],delayed:["תקשורת מתעכבת","#a16207"],offline:["לא מקוון","#b42318"],unknown:["לא התקבל דיווח","#64748b"]};
+function cabinetStatus(c){return cabinetStatusMeta[c.connectionStatus]||cabinetStatusMeta.unknown;}
+function renderCabinetMonitoring(){
+ const counts={online:0,delayed:0,offline:0,unknown:0};
+ authorizedCabinets.forEach(c=>{const k=Object.prototype.hasOwnProperty.call(counts,c.connectionStatus)?c.connectionStatus:"unknown";counts[k]++;});
+ $("monitoringSummary").innerHTML=Object.keys(counts).map(k=>'<article class="card"><div class="card-label">'+cabinetStatusMeta[k][0]+'</div><div class="card-value">'+counts[k]+'</div></article>').join("");
+ const rows=authorizedCabinets.map(c=>{const m=cabinetStatus(c);const seen=c.lastSeen||(c.lastSeenEpoch?new Date(c.lastSeenEpoch*1000).toLocaleString("he-IL"):"אין נתון");const age=c.secondsSinceSeen==null?"—":Math.floor(c.secondsSinceSeen/60)+" דקות";return '<tr><td>'+reportEsc(c.cabinetId)+'</td><td>'+reportEsc(c.cabinetName||"—")+'</td><td>'+reportEsc(c.firmware||"לא דווחה")+'</td><td>'+reportEsc(seen)+'</td><td>'+age+'</td><td style="color:'+m[1]+'">'+m[0]+'</td></tr>';}).join("");
+ $("cabinetMonitoringTable").innerHTML=rows?'<table><thead><tr><th>מזהה ארון</th><th>שם הארון</th><th>קושחה</th><th>דיווח אחרון</th><th>זמן מאז</th><th>מצב</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="notice">לא נמצאו ארונות.</div>';
+ $("monitoringUpdatedAt").textContent="עודכן: "+new Date().toLocaleString("he-IL");
+}
+function renderCabinetAccessTable(){
+ $("cabinetAccessNote").textContent="השרת אישר "+authorizedCabinets.length+" ארונות מורשים.";
+ $("assignedCabinetRows").innerHTML=authorizedCabinets.map(c=>{const m=cabinetStatus(c);return '<tr><td>'+reportEsc(c.cabinetId)+'</td><td>'+reportEsc(c.cabinetName||"—")+'</td><td>'+reportEsc(c.firmware||"לא דווחה")+'</td><td>'+reportEsc(c.lastSeen||"—")+'</td><td style="color:'+m[1]+'">'+m[0]+'</td></tr>';}).join("");
+}
+async function refreshCabinetMonitoring(){
+ const b=$("refreshCabinetMonitoring");if(b)b.disabled=true;
+ try{const result=await getCabinetOverview();authorizedCabinets=result.data.cabinets||[];renderCabinetMonitoring();renderCabinetAccessTable();}
+ catch(error){console.error(error);}
+ finally{if(b)b.disabled=false;}
+}
+$("refreshCabinetMonitoring").addEventListener("click",refreshCabinetMonitoring);
+
 const reportEsc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const reportLabels={movement:{take:"הוצאת מפתח",return:"החזרת מפתח"},user:{create:"יצירת עובד",update:"עדכון עובד והרשאות",deactivate:"ביטול עובד"},rfid:{assignPending:"שיוך תג RFID",revokeUser:"ביטול תג RFID"},keyChip:{register:"רישום שבב חדש",replace:"החלפת שבב",rename:"שינוי שם מפתח"},ownership:{transfer:"העברת בעלות"}};
 const reportAction=e=>reportLabels[e.type]?.[e.action]||e.action||"פעולה";
@@ -419,26 +441,10 @@ if(role==="primaryAdmin"){
   }).join("")||'<span class="sub">לא נמצאו ארונות לבחירה.</span>';
 }
 
-$("cabinetAccessNote").textContent=role==="primaryAdmin"
-  ? "השרת אישר "+authorizedCabinets.length+" ארונות המשויכים לארגון."
-  : "השרת אישר "+authorizedCabinets.length+" ארונות מתוך ההקצאות לחשבון זה.";
-$("assignedCabinetRows").innerHTML=authorizedCabinets.length?authorizedCabinets.map(c=>{
-  const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  return '<tr>'+
-    '<td style="padding:12px;border-bottom:1px solid var(--l)"><strong>'+esc(c.cabinetId)+'</strong></td>'+
-    '<td style="padding:12px;border-bottom:1px solid var(--l)">'+esc(c.cabinetName||"—")+'</td>'+
-    '<td style="padding:12px;border-bottom:1px solid var(--l)">'+esc(c.firmware||"—")+'</td>'+
-    '<td style="padding:12px;border-bottom:1px solid var(--l)">'+esc(c.lastSeen||"—")+'</td>'+
-    '<td style="padding:12px;border-bottom:1px solid var(--l);color:#16845b">פעיל</td></tr>';
-}).join(""):'<tr><td colspan="5" style="padding:18px;text-align:center;color:var(--m)">לא נמצאו ארונות פעילים המשויכים להרשאה.</td></tr>';
+renderCabinetAccessTable();
+renderCabinetMonitoring();
+setInterval(refreshCabinetMonitoring,30000);
 
-if(role==="systemAdmin"){
-  $("cabinetAccessNote").textContent=`השרת אישר גישה ל-${assignedIds.length} ארונות שהוקצו לחשבון זה. הרשימה לקריאה בלבד.`;
-  $("assignedCabinetRows").innerHTML=assignedIds.length?assignedIds.map(id=>`<tr><td style="padding:12px;border-bottom:1px solid var(--l)"><strong>${String(id).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}</strong></td><td style="padding:12px;border-bottom:1px solid var(--l)">גישה שהוקצתה על ידי מנהל הארגון</td></tr>`).join(""):'<tr><td colspan="2" style="padding:18px;text-align:center;color:var(--m)">לא הוקצו ארונות לחשבון זה.</td></tr>';
-}else{
-  $("cabinetAccessNote").textContent="תצוגת כל ארונות הארגון תתווסף לאחר הוספת פעולת שרת ייעודית."; 
-  $("assignedCabinetRows").innerHTML='<tr><td colspan="2" style="padding:18px;text-align:center;color:var(--m)">נדרש endpoint מאובטח להצגת ארונות הארגון.</td></tr>';
-}
 const cards=role==="primaryAdmin"?[['סטטוס ארגון','פעיל','ההרשאה אומתה בשרת'],['תפקיד','מנהל ראשי','ניהול משתמשים וארונות הארגון']]:[['ארונות שהוקצו לך',String(count),'לפי בדיקת הרשאות השרת'],['תפקיד','מנהל מערכת','גישה מוגבלת להקצאות שלך']];
 cards.push(['אבטחת חשבון','מאומת','ההרשאה נבדקה מחדש בעת טעינת העמוד']);
 $("cards").innerHTML=cards.map(c=>'<article class="card"><div class="card-label">'+c[0]+'</div><div class="card-value">'+c[1]+'</div><div class="card-note">'+c[2]+'</div></article>').join("");
