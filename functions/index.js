@@ -909,6 +909,62 @@ exports.skcCreateSystemAdmin = onCall(async (request) => {
 });
 
 
+// רשימת מנהלי המערכת בארגון למנהל הראשי בלבד.
+exports.skcPrimaryAdminListSystemAdmins = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  if (process.env.FUNCTIONS_EMULATOR !== "true") throw new HttpsError("failed-precondition", "ניהול מנהלי מערכת זמין כרגע באמולטור בלבד");
+  const uid=request.auth.uid;
+  const admin=(await db.ref(`skc/security/primaryAdmins/${uid}`).get()).val();
+  if(!admin||admin.active!==true||admin.role!=="primaryAdmin"||!admin.orgId) throw new HttpsError("permission-denied","רק מנהל הארגון הראשי רשאי לנהל מנהלי מערכת");
+  const org=(await db.ref(`skc/organizations/${admin.orgId}`).get()).val();
+  if(!org||org.active!==true||org.admins?.[uid]?.active!==true||org.admins?.[uid]?.role!=="primaryAdmin") throw new HttpsError("permission-denied","הרשאת מנהל הארגון אינה תקינה");
+  const [ss,cs]=await Promise.all([db.ref("skc/security/systemAdmins").get(),db.ref("cabinets").get()]);
+  const security=ss.val()||{},cabinets=cs.val()||{};
+  const admins=Object.entries(org.admins||{}).filter(([,m])=>m?.role==="systemAdmin").slice(0,200).map(([id,m])=>{
+    const sec=security[id]||{};
+    return {uid:id,name:String(m.name||""),email:String(m.email||sec.email||""),active:m.active===true&&sec.active===true,
+      assignedCabinets:Object.keys(m.assignedCabinets||{}).filter(cid=>m.assignedCabinets[cid]===true&&sec.assignedCabinets?.[cid]===true&&cabinets[cid]?.orgId===admin.orgId)};
+  }).sort((x,y)=>x.name.localeCompare(y.name,"he"));
+  return {success:true,admins};
+});
+
+
+// עדכון סטטוס והקצאות למנהל מערכת. אין אפשרות לשנות מנהל ראשי.
+exports.skcPrimaryAdminUpdateSystemAdmin = onCall(async (request) => {
+  if(!request.auth) throw new HttpsError("unauthenticated","נדרשת התחברות למערכת");
+  if(process.env.FUNCTIONS_EMULATOR!=="true") throw new HttpsError("failed-precondition","ניהול מנהלי מערכת זמין כרגע באמולטור בלבד");
+  const uid=request.auth.uid,admin=(await db.ref(`skc/security/primaryAdmins/${uid}`).get()).val();
+  if(!admin||admin.active!==true||admin.role!=="primaryAdmin"||!admin.orgId) throw new HttpsError("permission-denied","רק מנהל הארגון הראשי רשאי לנהל מנהלי מערכת");
+  const orgId=admin.orgId,org=(await db.ref(`skc/organizations/${orgId}`).get()).val();
+  if(!org||org.active!==true||org.admins?.[uid]?.active!==true||org.admins?.[uid]?.role!=="primaryAdmin") throw new HttpsError("permission-denied","הרשאת מנהל הארגון אינה תקינה");
+  const targetUid=String(request.data?.adminUid||"").trim(),active=request.data?.active,cabinetIds=request.data?.cabinetIds;
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(targetUid)||targetUid===uid||typeof active!=="boolean"||!Array.isArray(cabinetIds)||cabinetIds.length>100||cabinetIds.some(id=>typeof id!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(id))) throw new HttpsError("invalid-argument","פרטי העדכון אינם תקינים");
+  const member=org.admins?.[targetUid],security=(await db.ref(`skc/security/systemAdmins/${targetUid}`).get()).val();
+  if(!member||member.role!=="systemAdmin"||!security||security.role!=="systemAdmin"||security.orgId!==orgId) throw new HttpsError("not-found","מנהל המערכת לא נמצא בארגון זה");
+  const ids=[...new Set(cabinetIds)];
+  if(ids.length!==cabinetIds.length) throw new HttpsError("invalid-argument","רשימת הארונות מכילה כפילויות");
+  for(const id of ids){const c=(await db.ref(`cabinets/${id}`).get()).val();if(!c||c.orgId!==orgId||c.suspended===true||c.active===false)throw new HttpsError("permission-denied",`אין הרשאה לשייך את הארון ${id}`);}
+  const auth=getAuth(),user=await auth.getUser(targetUid),wasDisabled=user.disabled,assigned=Object.fromEntries(ids.map(id=>[id,true])),auditId=db.ref("skc/audit/adminChanges").push().key;
+  try{
+    await auth.updateUser(targetUid,{disabled:!active});
+    const updates={};
+    updates[`skc/organizations/${orgId}/admins/${targetUid}/active`]=active;
+    updates[`skc/organizations/${orgId}/admins/${targetUid}/assignedCabinets`]=assigned;
+    updates[`skc/security/systemAdmins/${targetUid}/active`]=active;
+    updates[`skc/security/systemAdmins/${targetUid}/assignedCabinets`]=assigned;
+    updates[`skc/audit/adminChanges/${auditId}`]={adminUid:targetUid,changedBy:uid,orgId,active,assignedCabinets:ids,changedAt:new Date().toISOString()};
+    await db.ref().update(updates);
+  }catch(error){
+    try{await auth.updateUser(targetUid,{disabled:wasDisabled});}catch(rollbackError){logger.error("System admin Auth rollback failed",{targetUid,message:rollbackError.message});}
+    if(error instanceof HttpsError)throw error;
+    logger.error("System admin update failed",{targetUid,message:error.message});
+    throw new HttpsError("internal","עדכון מנהל המערכת נכשל");
+  }
+  logger.info("System admin updated",{changedBy:uid,targetUid,orgId,active,cabinetCount:ids.length});
+  return {success:true,adminUid:targetUid,active,assignedCabinets:assigned};
+});
+
+
 // בדיקת הרשאת מנהל מערכת והארונות שהוקצו לו
 exports.skcSystemAdminCheck = onCall(async (request) => {
   if (!request.auth) {
