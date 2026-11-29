@@ -317,7 +317,7 @@ exports.skcManufacturerTransferCabinet = onCall(async (request) => {
 
   if (
     !/^SKC-[0-9A-F]{6}$/.test(cabinetId) ||
-    !expectedOldOrgId ||
+    !/^[A-Za-z0-9_-]{1,128}$/.test(expectedOldOrgId) ||
     !/^[A-Za-z0-9_-]{1,128}$/.test(newOrgId) ||
     confirmation !== cabinetId ||
     expectedOldOrgId === newOrgId
@@ -395,6 +395,12 @@ exports.skcManufacturerTransferCabinet = onCall(async (request) => {
         updates[`skc/security/systemAdmins/${adminUid}/assignedCabinets/${cabinetId}`] = null;
         const adminOrgId = String(systemAdmin.orgId || expectedOldOrgId);
         updates[`skc/organizations/${adminOrgId}/admins/${adminUid}/assignedCabinets/${cabinetId}`] = null;
+      }
+    }
+    // ניקוי גם של רשומות החברות בארגון הישן, אם נותרו בהן שיוכים לא מסונכרנים.
+    for (const [adminUid, membership] of Object.entries(oldSkcOrg.admins || {})) {
+      if (membership?.assignedCabinets?.[cabinetId] === true) {
+        updates[`skc/organizations/${expectedOldOrgId}/admins/${adminUid}/assignedCabinets/${cabinetId}`] = null;
       }
     }
 
