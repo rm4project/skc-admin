@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>SKC | תצוגה מקדימה</title>
+<style>
+:root{--n:#10243a;--b:#2878bd;--bg:#f2f6fa;--t:#172638;--m:#718096;--l:#dfe7ef;--green:#16845b;--amber:#a16207;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:Arial,"Segoe UI",sans-serif}
+.layout{min-height:100vh;display:grid;grid-template-columns:235px 1fr}
+.side{background:var(--n);color:#fff;padding:25px 16px;display:flex;flex-direction:column;gap:28px}
+.brand{padding:0 10px;font-size:23px;font-weight:900;letter-spacing:.5px}.brand small{display:block;color:#b8ccdc;font-size:11px;font-weight:400;margin-top:5px;letter-spacing:0}
+.nav-label{color:#91a7bb;font-size:10px;padding:0 12px;margin-bottom:8px;letter-spacing:1px}
+.nav{display:grid;gap:5px}.nav a{display:block;color:#d6e1eb;text-decoration:none;padding:12px;border-radius:9px;font-size:13px}.nav a.active{background:#ffffff1c;color:#fff;font-weight:bold}.nav a:not(.active){opacity:.82}
+.side-foot{margin-top:auto;border-top:1px solid #ffffff24;padding:16px 10px;color:#a9bfd1;font-size:11px;line-height:1.7}
+main{padding:30px;min-width:0}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:25px}
+.eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--b);font-weight:bold}.top h1{margin:6px 0 0;font-size:27px}.top p{margin:6px 0 0;color:var(--m);font-size:13px}
+.preview{background:#eaf3fb;color:#23577e;border:1px solid #cfe2f1;padding:9px 13px;border-radius:10px;font-size:12px;font-weight:bold}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.card,.panel{background:#fff;border:1px solid var(--l);border-radius:14px;box-shadow:0 3px 12px #10243a08}
+.card{padding:18px}.card-label{font-size:12px;color:var(--m)}.card-value{font-size:29px;font-weight:800;margin:9px 0 4px}.card-note{font-size:11px;color:var(--m)}
+.panel{padding:20px;margin-bottom:17px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.panel h2{font-size:16px;margin:0}.muted{color:var(--m);font-size:12px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{font-size:11px;padding:6px 10px;border-radius:30px;background:#f1f5f9;color:#526273}.pill.green{background:#e9f7ef;color:var(--green)}.pill.amber{background:#fff7e6;color:var(--amber)}.pill.red{background:#fff0ef;color:var(--red)}
+table{width:100%;border-collapse:collapse;min-width:650px}th{text-align:right;color:var(--m);font-size:11px;font-weight:600;background:#f8fafc}td,th{padding:13px 12px;border-bottom:1px solid var(--l);font-size:12px}tbody tr:last-child td{border-bottom:0}.id{font-weight:bold;direction:ltr;display:inline-block}
+.table-wrap{overflow:auto}.status{font-weight:bold;white-space:nowrap}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-left:7px}
+.footer-note{font-size:11px;color:var(--m);text-align:center;padding:10px}
+@media(max-width:950px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:190px 1fr}main{padding:22px}}
+@media(max-width:650px){.layout{display:block}.side{padding:13px 15px;gap:12px}.brand{font-size:19px}.nav-label,.side-foot{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:9px 11px;font-size:12px}.cards{gap:9px}.card{padding:13px}.card-value{font-size:24px}main{padding:16px}.top h1{font-size:23px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="side">
+  <div class="brand">SKC <small>ניהול ארונות מפתחות חכמים</small></div>
+  <div><div class="nav-label">תפריט ראשי</div><nav class="nav">
+    <a class="active" href="#home">ראשי</a><a href="#cabinets">ארונות</a><a href="#employees">עובדים והרשאות</a><a href="#history">היסטוריית פעילות</a><a href="#reports">דוחות פעילות</a>
+  </nav></div>
+  <div class="side-foot">סביבת תצוגה מקדימה<br>המידע במסך זה להמחשה בלבד</div>
+</aside>
+<main id="home">
+  <header class="top">
+    <div><div class="eyebrow">SECURE ADMIN AREA</div><h1>שלום, מנהל הארגון</h1><p>סקירה כללית של מצב הארונות והפעילות בארגון</p></div>
+    <div class="preview">תצוגה מקדימה · נתוני הדגמה בלבד</div>
+  </header>
+  <section class="cards">
+    <article class="card"><div class="card-label">ארונות פעילים</div><div class="card-value">8</div><div class="card-note">משויכים לארגון</div></article>
+    <article class="card"><div class="card-label">מחוברים כרגע</div><div class="card-value" style="color:var(--green)">6</div><div class="card-note">דיווח עד 25 שניות</div></article>
+    <article class="card"><div class="card-label">תקשורת מתעכבת</div><div class="card-value" style="color:var(--amber)">1</div><div class="card-note">דיווח לפני 26–90 שניות</div></article>
+    <article class="card"><div class="card-label">לא מקוונים</div><div class="card-value" style="color:var(--red)">1</div><div class="card-note">מעל 90 שניות ללא דיווח</div></article>
+  </section>
+  <section class="panel" id="cabinets">
+    <div class="panel-head"><div><h2>ניטור מצב הארונות</h2><div class="muted" style="margin-top:5px">מצב תקשורת, גרסת קושחה והדיווח האחרון מכל בקר</div></div><div class="pills"><span class="pill green">6 מחוברים</span><span class="pill amber">1 מתעכב</span><span class="pill red">1 לא מקוון</span></div></div>
+    <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>שם הארון</th><th>גרסת קושחה</th><th>דיווח אחרון</th><th>זמן מאז דיווח</th><th>מצב תקשורת</th></tr></thead><tbody>
+      <tr><td><span class="id">SKC-000101</span></td><td>ארון כניסה ראשי</td><td>3.9.6</td><td>29.11.2026 14:21:08</td><td>לפני 8 שניות</td><td class="status" style="color:var(--green)">מחובר</td></tr>
+      <tr><td><span class="id">SKC-000102</span></td><td>ארון מעבדות</td><td>3.9.6</td><td>29.11.2026 14:20:36</td><td>לפני 40 שניות</td><td class="status" style="color:var(--amber)">תקשורת מתעכבת</td></tr>
+      <tr><td><span class="id">SKC-000103</span></td><td>ארון הנהלה</td><td>3.9.5</td><td>29.11.2026 14:17:12</td><td>לפני 4 דקות</td><td class="status" style="color:var(--red)">לא מקוון</td></tr>
+      <tr><td><span class="id">SKC-000104</span></td><td>ארון אולם ספורט</td><td>3.9.6</td><td>29.11.2026 14:21:04</td><td>לפני 12 שניות</td><td class="status" style="color:var(--green)">מחובר</td></tr>
+    </tbody></table></div>
+  </section>
+  <section class="panel" id="history">
+    <div class="panel-head"><div><h2>פעילות אחרונה</h2><div class="muted" style="margin-top:5px">דוגמה לתצוגת אירועים אחרונים במערכת</div></div><span class="pill">הדגמה בלבד</span></div>
+    <div class="table-wrap"><table><thead><tr><th>שעה</th><th>ארון</th><th>אירוע</th><th>פירוט</th></tr></thead><tbody>
+      <tr><td>14:20:54</td><td><span class="id">SKC-000101</span></td><td>חזרת תקשורת</td><td>הבקר חזר לדווח</td></tr>
+      <tr><td>14:18:10</td><td><span class="id">SKC-000103</span></td><td>אובדן תקשורת</td><td>לא התקבל דיווח במשך 90 שניות</td></tr>
+      <tr><td>14:12:42</td><td><span class="id">SKC-000104</span></td><td>החזרת מפתח</td><td>מפתח חדר מחשבים הוחזר לתא</td></tr>
+    </tbody></table></div>
+  </section>
+  <div class="footer-note">הנתונים, מזהי הארונות והשמות במסך זה פיקטיביים ואינם מחוברים למערכת התפעולית.</div>
+</main>
+</div>
+</body>
+</html>
