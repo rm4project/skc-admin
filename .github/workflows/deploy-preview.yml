@@ -1,10 +1,12 @@
-name: Deploy SKC visual preview
+name: Deploy SKC site and admin
 
 on:
   push:
     branches: [main]
     paths:
       - "preview-site/**"
+      - "admin/**"
+      - "manufacturer/firebase-config.js"
       - ".github/workflows/deploy-preview.yml"
   workflow_dispatch:
 
@@ -26,12 +28,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload preview only
+
+      - name: Assemble public site
+        run: |
+          mkdir -p _site/admin _site/manufacturer
+          cp -R preview-site/. _site/
+          cp -R admin/. _site/admin/
+          cp manufacturer/firebase-config.js _site/manufacturer/firebase-config.js
+
+      - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "./preview-site"
-      - name: Deploy preview
+          path: "./_site"
+
+      - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
