@@ -1195,11 +1195,129 @@ exports.skcAdminGetCabinetUsers = onCall(async (request) => {
     return {id,name:String(user?.name||""),email:String(user?.email||""),role:user?.role==="admin"?"admin":"user",
       rfidCards:cardEntries.map(card=>({last6:String(card.last6||"").slice(-6),active:card.active===true}))};
   }).sort((x,y)=>x.name.localeCompare(y.name,"he"));
-  const keyList=Object.entries(keys).map(([id,key])=>({id,name:String(key?.name||id),accessMode:String(key?.accessMode||"all"),
-    allowedUsers:String(key?.allowedUsers||""),present:key?.present===true}));
-  return {success:true,cabinetId,employees,keys:keyList};
+  const keyList=Object.entries(keys).map(([id,key])=>({id,name:String(key?.name||id),romId:String(key?.romId||key?.id||id),
+    accessMode:String(key?.accessMode||"all"),allowedUsers:String(key?.allowedUsers||""),present:key?.present===true,
+    slot:Number(key?.slot)||0,status:String(key?.status||"")}));
+  const pending=cabinet.rfidPending&&typeof cabinet.rfidPending==="object"?cabinet.rfidPending:{};
+  const pendingCards=Object.entries(pending).map(([uid,item])=>({uid,last6:String(item?.last6||uid.slice(-6)).slice(-6),
+    detectedAt:Number(item?.detectedAt)||0,status:String(item?.status||"pending")}));
+  const unregistered=cabinet.unregisteredKey&&typeof cabinet.unregisteredKey==="object"?cabinet.unregisteredKey:null;
+  return {success:true,cabinetId,employees,keys:keyList,pendingCards,
+    unregisteredKey:unregistered?{romId:String(unregistered.romId||""),slot:Number(unregistered.slot)||0,
+      timestamp:String(unregistered.timestamp||"")}:null};
 });
 
+
+
+// שיוך תג עובד שזוהה בבקר או ביטול התג הפעיל של עובד. תג אחד פעיל לכל עובד.
+exports.skcAdminManageRfidCard = onCall(async (request) => {
+  if(!request.auth) throw new HttpsError("unauthenticated","נדרשת התחברות למערכת");
+  if(process.env.FUNCTIONS_EMULATOR!=="true") throw new HttpsError("failed-precondition","ניהול תגי RFID זמין כרגע באמולטור בלבד");
+  const cabinetId=String(request.data?.cabinetId||"").trim();
+  const action=request.data?.action;
+  const userId=String(request.data?.userId||"").trim();
+  const uid=String(request.data?.tagUid||"").trim().toUpperCase();
+  if(!/^SKC-[A-Z0-9]{6}$/.test(cabinetId)||!["assignPending","revokeUser"].includes(action)||
+     (action==="assignPending"&&(!/^[A-Za-z0-9_-]{1,100}$/.test(userId)||!/^[0-9A-F]{8}$/.test(uid)))||
+     (action==="revokeUser"&&!/^[A-Za-z0-9_-]{1,100}$/.test(userId)))
+    throw new HttpsError("invalid-argument","פרטי תג ה-RFID אינם תקינים");
+  const {orgId,cabinet}=await skcGetAuthorizedCabinetContext(request.auth.uid,cabinetId);
+  const nowEpoch=Math.floor(Date.now()/1000),last=Number(cabinet.lastSeenEpoch)||0;
+  if(last<=0||nowEpoch<last||nowEpoch-last>25) throw new HttpsError("failed-precondition","הארון חייב להיות מחובר כדי לנהל תגי RFID");
+  const users=cabinet.users&&typeof cabinet.users==="object"?cabinet.users:{};
+  if(!users[userId]) throw new HttpsError("not-found","העובד לא נמצא בארון");
+  const cards=cabinet.rfidCards&&typeof cabinet.rfidCards==="object"?cabinet.rfidCards:{};
+  const now=new Date().toISOString(),updates={},historyId=db.ref("cabinets/"+cabinetId+"/rfidHistory").push().key;
+  let changed=0;
+  if(action==="assignPending"){
+    const pending=cabinet.rfidPending?.[uid];
+    if(!pending||pending.status!=="pending") throw new HttpsError("failed-precondition","התג אינו מופיע כרגע ברשימת התגים החדשים שזוהו");
+    const activeOther=Object.entries(cards).find(([cardUid,card])=>cardUid===uid&&card?.active===true&&card?.userId!==userId);
+    if(activeOther) throw new HttpsError("already-exists","התג כבר משויך לעובד אחר");
+    for(const [cardUid,card] of Object.entries(cards)){
+      if(card?.userId===userId&&card.active===true){
+        updates["cabinets/"+cabinetId+"/rfidCards/"+cardUid+"/active"]=false;
+        updates["cabinets/"+cabinetId+"/rfidCards/"+cardUid+"/revokedAt"]=now;
+        updates["cabinets/"+cabinetId+"/rfidCards/"+cardUid+"/revokedBy"]=request.auth.uid;
+        changed++;
+      }
+    }
+    updates["cabinets/"+cabinetId+"/rfidCards/"+uid]={userId,active:true,last6:uid.slice(-6),assignedAt:now,assignedBy:request.auth.uid};
+    updates["cabinets/"+cabinetId+"/rfidPending/"+uid]=null;
+    changed++;
+  }else{
+    for(const [cardUid,card] of Object.entries(cards)){
+      if(card?.userId===userId&&card.active===true){
+        updates["cabinets/"+cabinetId+"/rfidCards/"+cardUid+"/active"]=false;
+        updates["cabinets/"+cabinetId+"/rfidCards/"+cardUid+"/revokedAt"]=now;
+        updates["cabinets/"+cabinetId+"/rfidCards/"+cardUid+"/revokedBy"]=request.auth.uid;
+        changed++;
+      }
+    }
+  }
+  updates["cabinets/"+cabinetId+"/rfidHistory/"+historyId]={action,userId,tagUid:action==="assignPending"?uid:null,
+    changedCount:changed,changedBy:request.auth.uid,changedAt:now};
+  const auditId=db.ref("skc/audit/rfidChanges").push().key;
+  updates["skc/audit/rfidChanges/"+auditId]={cabinetId,orgId,action,userId,tagLast6:action==="assignPending"?uid.slice(-6):null,
+    changedCount:changed,changedBy:request.auth.uid,changedAt:now};
+  await db.ref().update(updates);
+  return {success:true,action,userId,changedCount:changed,historyId};
+});
+
+
+// ניהול שבבי OneWire המוצמדים למפתחות: רישום חדש, החלפת שבב או שינוי שם.
+exports.skcAdminManageKey = onCall(async (request) => {
+  if(!request.auth) throw new HttpsError("unauthenticated","נדרשת התחברות למערכת");
+  if(process.env.FUNCTIONS_EMULATOR!=="true") throw new HttpsError("failed-precondition","ניהול שבבי מפתחות זמין כרגע באמולטור בלבד");
+  const cabinetId=String(request.data?.cabinetId||"").trim(),action=request.data?.action;
+  const keyId=String(request.data?.keyId||"").trim(),name=String(request.data?.name||"").trim();
+  if(!/^SKC-[A-Z0-9]{6}$/.test(cabinetId)||!["register","rename","replace"].includes(action)||
+     (action!=="register"&&!/^[A-Za-z0-9_-]{1,128}$/.test(keyId))||!name||name.length>100)
+    throw new HttpsError("invalid-argument","פרטי המפתח אינם תקינים");
+  const {orgId,cabinet}=await skcGetAuthorizedCabinetContext(request.auth.uid,cabinetId);
+  const nowEpoch=Math.floor(Date.now()/1000),last=Number(cabinet.lastSeenEpoch)||0;
+  if(last<=0||nowEpoch<last||nowEpoch-last>25) throw new HttpsError("failed-precondition","הארון חייב להיות מחובר כדי לנהל שבבי מפתחות");
+  const keys=cabinet.keys&&typeof cabinet.keys==="object"?cabinet.keys:{};
+  const detected=cabinet.unregisteredKey&&typeof cabinet.unregisteredKey==="object"?cabinet.unregisteredKey:null;
+  const updates={},now=new Date().toISOString(),historyId=db.ref("cabinets/"+cabinetId+"/keyChipHistory").push().key;
+  let effectiveKeyId=keyId,romId="";
+  if(action==="register"||action==="replace"){
+    romId=String(detected?.romId||"").trim().toUpperCase();
+    if(!/^[0-9A-F]{16}$/.test(romId)||!(Number(detected?.slot)>=1&&Number(detected?.slot)<=36))
+      throw new HttpsError("failed-precondition","לא זוהה כרגע שבב OneWire חדש בארון");
+    if(Object.entries(keys).some(([id,key])=>id!==keyId&&String(key?.romId||key?.id||id).toUpperCase()===romId))
+      throw new HttpsError("already-exists","שבב זה כבר משויך למפתח אחר");
+  }
+  if(action==="register"){
+    effectiveKeyId=db.ref("cabinets/"+cabinetId+"/keys").push().key;
+    updates["cabinets/"+cabinetId+"/keys/"+effectiveKeyId]={romId,name,accessMode:"admin",allowedUsers:"",
+      holderName:"",status:"in",slot:Number(detected.slot),present:true,createdAt:now,createdBy:request.auth.uid};
+    updates["cabinets/"+cabinetId+"/unregisteredKey"]=null;
+  }else if(action==="rename"){
+    if(!keys[keyId]) throw new HttpsError("not-found","המפתח לא נמצא בארון");
+    updates["cabinets/"+cabinetId+"/keys/"+keyId+"/name"]=name;
+  }else{
+    if(!keys[keyId]) throw new HttpsError("not-found","המפתח שאותו רוצים להחליף לא נמצא");
+    if(keys[keyId].present===true) throw new HttpsError("failed-precondition","יש להוציא את המפתח הישן מהארון לפני החלפת השבב");
+    const oldRom=String(keys[keyId].romId||keys[keyId].id||keyId).toUpperCase();
+    if(oldRom===romId) throw new HttpsError("invalid-argument","השבב החדש זהה לשבב הקיים");
+    updates["cabinets/"+cabinetId+"/keys/"+keyId+"/romId"]=romId;
+    updates["cabinets/"+cabinetId+"/keys/"+keyId+"/name"]=name;
+    updates["cabinets/"+cabinetId+"/keys/"+keyId+"/status"]="in";
+    updates["cabinets/"+cabinetId+"/keys/"+keyId+"/slot"]=Number(detected.slot);
+    updates["cabinets/"+cabinetId+"/keys/"+keyId+"/present"]=true;
+    updates["cabinets/"+cabinetId+"/keys/"+keyId+"/holderName"]="";
+    updates["cabinets/"+cabinetId+"/unregisteredKey"]=null;
+  }
+  updates["cabinets/"+cabinetId+"/keyChipHistory/"+historyId]={action,keyId:effectiveKeyId,name,romId:romId||String(keys[keyId]?.romId||""),
+    slot:action==="register"||action==="replace"?Number(detected.slot):Number(keys[keyId]?.slot)||0,
+    changedBy:request.auth.uid,changedAt:now};
+  const auditId=db.ref("skc/audit/keyChipChanges").push().key;
+  updates["skc/audit/keyChipChanges/"+auditId]={cabinetId,orgId,action,keyId:effectiveKeyId,
+    romIdSuffix:(romId||String(keys[keyId]?.romId||"")).slice(-6),changedBy:request.auth.uid,changedAt:now};
+  await db.ref().update(updates);
+  return {success:true,action,keyId:effectiveKeyId,romIdSuffix:romId.slice(-6),historyId};
+});
 
 // עדכון פרטי עובד והרשאות מפתחות או ביטול עובד תוך שמירת היסטוריה.
 exports.skcAdminUpdateCabinetUser = onCall(async (request) => {
