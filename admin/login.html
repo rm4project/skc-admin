@@ -25,10 +25,15 @@ button{height:47px;width:100%;border:0;border-radius:9px;background:var(--navy);
 </section></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,signInWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import {getAuth,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFunctions,httpsCallable,connectFunctionsEmulator} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import {firebaseConfig} from "../manufacturer/firebase-config.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app,"europe-west1");
+const isLocal=["localhost","127.0.0.1"].includes(location.hostname);
+if(isLocal){
+  connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});
+  connectFunctionsEmulator(functions,"127.0.0.1",5001);
+}
 const checkPrimary=httpsCallable(functions,"skcPrimaryAdminCheck");
 const checkSystem=httpsCallable(functions,"skcSystemAdminCheck");
 const $=id=>document.getElementById(id);
