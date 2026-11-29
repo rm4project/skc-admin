@@ -29,10 +29,15 @@
 </section></main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, getMultiFactorResolver, multiFactor, TotpMultiFactorGenerator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import { getAuth, signInWithEmailAndPassword, signOut, getMultiFactorResolver, multiFactor, TotpMultiFactorGenerator, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig } from "./firebase-config.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app,"europe-west1");
+const isLocal=["localhost","127.0.0.1"].includes(location.hostname);
+if(isLocal){
+  connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});
+  connectFunctionsEmulator(functions,"127.0.0.1",5001);
+}
 const verifyManufacturer=httpsCallable(functions,"skcManufacturerCheck");
 const checkManufacturerEligibility=httpsCallable(functions,"skcManufacturerEligibility");
 const $=id=>document.getElementById(id);
