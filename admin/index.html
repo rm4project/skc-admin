@@ -13,6 +13,16 @@
     <select id="employeeCabinetSelect" style="min-width:220px;padding:10px;border:1px solid var(--l);border-radius:8px"><option value="">בחר ארון…</option></select>
     <button class="action" type="button" id="loadCabinetEmployees">טען עובדים</button>
   </div>
+  <div id="newEmployeeForm" style="display:grid;gap:9px;border:1px solid var(--l);border-radius:10px;padding:12px;margin:12px 0">
+    <strong>הוספת עובד חדש</strong>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px">
+      <input id="newEmployeeId" placeholder="מספר עובד / מזהה" maxlength="100" style="padding:10px;border:1px solid var(--l);border-radius:8px">
+      <input id="newEmployeeName" placeholder="שם מלא" maxlength="100" style="padding:10px;border:1px solid var(--l);border-radius:8px">
+      <input id="newEmployeeEmail" type="email" placeholder="דוא״ל (לא חובה)" maxlength="150" style="padding:10px;border:1px solid var(--l);border-radius:8px">
+      <select id="newEmployeeRole" style="padding:10px;border:1px solid var(--l);border-radius:8px"><option value="user">עובד</option><option value="admin">מנהל ארון</option></select>
+    </div>
+    <button class="action" type="button" id="createEmployeeButton">הוספת עובד</button>
+  </div>
   <div id="cabinetEmployeesList" style="display:grid;gap:10px"><div class="notice">בחר ארון כדי לטעון עובדים.</div></div>
   <div id="employeeEditPanel" class="notice" style="display:none;margin-top:14px">
     <strong id="employeeEditTitle">עריכת עובד</strong>
@@ -125,6 +135,20 @@ currentRole=role;
     }catch(e){console.error(e);employeeMessage.textContent=e.code==="functions/failed-precondition"?"הארון אינו מחובר או שהפעולה עדיין אינה זמינה בייצור. לא בוצע שינוי.":e.code==="functions/permission-denied"?"הפעולה נדחתה עקב הרשאות.":"שמירת השינויים נכשלה. לא ניתן לאשר שהעדכון בוצע.";}
     finally{btn.disabled=false;}
   }
+  $("createEmployeeButton").addEventListener("click",async()=>{
+    const cabinetId=cabinetSelect.value,id=$("newEmployeeId").value.trim(),name=$("newEmployeeName").value.trim();
+    const email=$("newEmployeeEmail").value.trim(),role=$("newEmployeeRole").value;
+    if(!cabinetId||!id||!name){employeeMessage.style.display="block";employeeMessage.textContent="יש לבחור ארון ולהזין מזהה ושם מלא.";return;}
+    const button=$("createEmployeeButton");button.disabled=true;employeeMessage.style.display="block";employeeMessage.textContent="מוסיף עובד…";
+    try{
+      await updateCabinetUser({cabinetId,userId:id,action:"create",name,email,role,keyIds:[]});
+      $("newEmployeeId").value="";$("newEmployeeName").value="";$("newEmployeeEmail").value="";
+      employeeMessage.textContent="העובד נוסף בהצלחה. ניתן לערוך את הרשאות המפתחות שלו.";
+      await loadCabinetEmployees();
+      const row=employeeData?.employees.find(x=>x.id===id);if(row)openEmployeeEditor(id);
+    }catch(e){console.error(e);employeeMessage.textContent=e.code==="functions/already-exists"?"כבר קיים עובד עם מזהה זה.":e.code==="functions/failed-precondition"?"הארון אינו מחובר כרגע או שהפעולה אינה זמינה בייצור.":"הוספת העובד נכשלה. בדוק את הפרטים ונסה שוב.";}
+    finally{button.disabled=false;}
+  });
   $("loadCabinetEmployees").addEventListener("click",loadCabinetEmployees);
   $("saveEmployeeEdit").addEventListener("click",()=>saveEmployee("update"));
   $("deactivateEmployee").addEventListener("click",()=>{if(confirm("לבטל את העובד? תגי ה-RFID שלו יושבתו והגישה למפתחות תוסר."))saveEmployee("deactivate");});
