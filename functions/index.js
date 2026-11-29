@@ -1397,11 +1397,12 @@ exports.skcAdminGetOrganizationHistory = onCall(async (request) => {
     for(const id of Object.keys(assigned)) if(assigned[id]!==true||memberAssignments[id]!==true)
       throw new HttpsError("permission-denied","רשימת הארונות שהוקצתה אינה תקינה");
   }
-  const all=(await db.ref("cabinets").get()).val()||{};
-  const cabinets=Object.entries(all).filter(([id,c])=>c&&c.orgId===orgId&&c.suspended!==true&&c.active!==false&&
-    (role==="primaryAdmin"||assigned?.[id]===true)).slice(0,500);
+  const all=(await db.ref("cabinets").orderByChild("orgId").equalTo(orgId).get()).val()||{};
+  const cabinetEntries=Object.entries(all).filter(([id,c])=>c&&c.suspended!==true&&c.active!==false&&
+    (role==="primaryAdmin"||assigned?.[id]===true));
+  const cabinets=cabinetEntries.slice(0,500);
   const events=[];
-  let truncated=false;
+  let truncated=cabinetEntries.length>500;
   const limits={logs:30,usersHistory:15,rfidHistory:15,keyChipHistory:15,ownershipHistory:10};
   const batches=[];
   for(let i=0;i<cabinets.length;i+=8) batches.push(cabinets.slice(i,i+8));
@@ -1414,7 +1415,7 @@ exports.skcAdminGetOrganizationHistory = onCall(async (request) => {
       const add=(id,type,item)=>{
         if(!item||typeof item!=="object") return;
         const epoch=Number(item.epoch)||0;
-        const dateValue=item.timestamp||item.changedAt||item.transferredAt||"";
+        const dateValue=item.timestamp||item.changedAt||item.transferredAt||(item.date?String(item.date)+(item.time?"T"+String(item.time):"T00:00:00"):"");
         const parsed=dateValue?Date.parse(dateValue):0;
         const when=epoch>0?epoch*1000:(Number.isFinite(parsed)?parsed:0);
         if(!when||when<fromMs||when>toMs) return;
