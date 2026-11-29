@@ -104,6 +104,7 @@ if(role==="primaryAdmin"){
         "\nארונות שהוקצו: "+Object.keys(d.assignedCabinets||{}).join(", ")+
         "\nקישור להגדרת סיסמה: "+(d.setupLink||"לא התקבל קישור");
       $("createSystemAdminForm").reset();
+      await loadSystemAdmins();
     }catch(error){
       console.error("Create system admin failed",error);
       message.textContent=error.code==="functions/failed-precondition"
