@@ -100,7 +100,14 @@ This decision removes the need to store or retrieve a per-controller setup AP pa
 2. **Cabinet ID:** the v3.4 firmware derives it from the last three bytes of the ESP32-S3 Wi-Fi station MAC in format `SKC-XXXXXX`. Confirm whether this exact format remains the permanent identifier.
 3. **Cabinet name:** should the manufacturer enter a display name at creation, or should it be edited later?
 4. **Organization selection:** should the form list all active organizations, or only organizations assigned to this manufacturer if that relationship exists in the current security records?
-5. **Setup-mode activation:** confirm whether setup mode should start automatically after missing/failed saved Wi-Fi credentials (current v3.4 behavior) or require a deliberate technician action.
+5. **Setup-mode activation:** agreed — start setup mode automatically when saved router Wi-Fi credentials are missing or repeated connection attempts fail. Do not open the setup AP after a single transient failure. Proposed recovery sequence:
+   - Try the saved router credentials for a bounded retry period (for example, 3 attempts with a short delay between attempts).
+   - If all attempts fail, start `SKC_Setup` with password `10203040` and allow the customer/technician to enter updated router credentials.
+   - Keep the existing 300-second setup portal timeout from v3.4 for each setup window.
+   - If no new credentials are entered before the portal times out, retry the saved credentials; if they still fail, reopen setup mode. This provides another opportunity to recover without requiring a physical reset.
+   - After new credentials are saved, attempt connection and stop the setup AP/portal only after a successful router connection.
+   - A Wi-Fi recovery cycle must not erase cabinet configuration, users, key assignments, RFID data, or other stored application data.
+   - Exact retry count/delay and timeout/retry behavior must be verified against the WiFiManager library and on hardware before firmware implementation.
 
 ## Cost and deployment boundary
 All implementation and verification should first run locally with Firebase Emulator Suite. Do not enable Identity Platform, upgrade Firebase billing, deploy Functions, or deploy the website without explicit approval.
