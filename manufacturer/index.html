@@ -68,7 +68,21 @@ html:not([data-authorized='true']) body{visibility:hidden}
         <div class="notice"><span style="font-size:20px">ⓘ</span><div><b>ההרשאות ייבדקו בצד השרת בלבד.</b><br>לכל ארון נבדוק את מזהה הארון, שיוכו לארגון ומצבו הפעיל. יצירה, שינוי שיוך, השבתה או מחיקה לא יופעלו מהממשק לפני שנגדיר פעולות שרת ייעודיות ונבדוק שהן אינן פוגעות בהרשאות מנהלי הארגונים.</div></div>
       </section>
     </section>
-    <section class="page" id="page-organizations"><div class="heading"><div><div class="eyebrow">CUSTOMER MANAGEMENT</div><h1>ארגונים ולקוחות</h1><div class="sub">רשימת ארגונים ונתוני שיוך בסיסיים</div></div></div><section class="panel"><div class="panel-head"><div><h2>רשימת ארגונים</h2><span class="panel-note" id="organizationCountNote">טוען נתונים מאובטחים…</span></div><input id="organizationSearch" class="search" placeholder="חיפוש לפי שם או מזהה ארגון" aria-label="חיפוש ארגונים"></div><div class="table-wrap"><table><thead><tr><th>שם הארגון</th><th>מזהה ארגון</th><th>מצב</th><th>מספר ארונות</th></tr></thead><tbody id="organizationRows"><tr><td colspan="4" class="empty">טוען נתונים…</td></tr></tbody></table></div></section></section>
+    <section class="page" id="page-organizations">
+      <div class="heading"><div><div class="eyebrow">CUSTOMER MANAGEMENT</div><h1>ארגונים ולקוחות</h1><div class="sub">הקמת ארגון חדש וניהול רשימת הארגונים</div></div></div>
+      <section class="panel">
+        <div class="panel-head"><h2>הקמת ארגון ומנהל ראשי</h2><span class="panel-note">הפעולה מתבצעת באמצעות Cloud Function מאובטחת</span></div>
+        <form id="createOrganizationForm" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end">
+          <label style="font-size:12px;color:var(--muted)">שם הארגון<input id="newOrgName" class="search" style="display:block;width:100%;margin-top:7px" maxlength="100" required></label>
+          <label style="font-size:12px;color:var(--muted)">שם המנהל הראשי<input id="newAdminName" class="search" style="display:block;width:100%;margin-top:7px" maxlength="100" required></label>
+          <label style="font-size:12px;color:var(--muted)">דוא״ל המנהל הראשי<input id="newAdminEmail" type="email" class="search" style="display:block;width:100%;margin-top:7px" required></label>
+          <button class="btn" id="createOrganizationBtn" type="submit">＋ יצירת ארגון ומנהל</button>
+        </form>
+        <div id="createOrganizationMessage" class="notice" style="display:none;margin-top:14px;white-space:pre-wrap;word-break:break-word"></div>
+        <div class="panel-note" style="margin-top:12px">בשלב הנוכחי יצירת החשבון זמינה באמולטור בלבד. לא נוצר חשבון או נשלח קישור בסביבת הייצור.</div>
+      </section>
+      <section class="panel"><div class="panel-head"><div><h2>רשימת ארגונים</h2><span class="panel-note" id="organizationCountNote">טוען נתונים מאובטחים…</span></div><input id="organizationSearch" class="search" placeholder="חיפוש לפי שם או מזהה ארגון" aria-label="חיפוש ארגונים"></div><div class="table-wrap"><table><thead><tr><th>שם הארגון</th><th>מזהה ארגון</th><th>מצב</th><th>מספר ארונות</th></tr></thead><tbody id="organizationRows"><tr><td colspan="4" class="empty">טוען נתונים…</td></tr></tbody></table></div></section>
+    </section>
     <section class="page" id="page-technicians"><div class="heading"><div><div class="eyebrow">TEAM ACCESS</div><h1>ניהול טכנאים</h1><div class="sub">חשבונות אישיים, אימות דו-שלבי והרשאות</div></div></div><section class="panel"><div class="empty">ניהול חשבונות יופעל לאחר חיבור Firebase Authentication ואימות הרשאות בצד השרת.</div></section></section>
     <section class="page" id="page-incidents"><div class="heading"><div><div class="eyebrow">SERVICE DESK</div><h1>תקלות ותחזוקה</h1><div class="sub">מסך פנימי לפורטל היצרן בלבד</div></div></div><section class="panel"><div class="empty">תקלות יוצגו כאן לאחר חיבור שירות הדיווח וההתראות.</div></section></section>
     <section class="page" id="page-monitoring"><div class="heading"><div><div class="eyebrow">SYSTEM HEALTH</div><h1>ניטור מערכת</h1><div class="sub">תקשורת, גרסאות ודיווחי חומרה</div></div></div><section class="panel"><div class="empty">נתוני ניטור יוצגו לאחר חיבור הבקרים ושירותי הענן.</div></section></section>
@@ -102,6 +116,7 @@ if(isLocal){
 }
 const checkManufacturer=httpsCallable(functions,"skcManufacturerCheck");
 const getOverview=httpsCallable(functions,"skcManufacturerGetOverview");
+const createPrimaryAdmin=httpsCallable(functions,"skcCreatePrimaryAdmin");
 const $=id=>document.getElementById(id);
 let overview={cabinets:[],organizations:[]};
 
@@ -156,6 +171,32 @@ async function loadOverview(){
 $("cabinetSearch").addEventListener("input",e=>renderCabinets(e.target.value));
 $("refreshOverview").addEventListener("click",loadOverview);
 $("organizationSearch").addEventListener("input",e=>renderOrganizations(e.target.value));
+$("createOrganizationForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=$("createOrganizationBtn"),message=$("createOrganizationMessage");
+  button.disabled=true;message.style.display="block";message.textContent="יוצר ארגון ומנהל ראשי…";
+  try{
+    const result=await createPrimaryAdmin({
+      orgName:$("newOrgName").value.trim(),
+      adminName:$("newAdminName").value.trim(),
+      email:$("newAdminEmail").value.trim()
+    });
+    const data=result.data||{};
+    message.textContent="הארגון נוצר בהצלחה.\nמזהה ארגון: "+data.orgId+
+      "\nמזהה מנהל: "+data.adminUid+
+      "\nקישור להגדרת סיסמה: "+(data.setupLink||"לא התקבל קישור");
+    $("createOrganizationForm").reset();
+    await loadOverview();
+  }catch(error){
+    console.error("Create organization failed",error);
+    message.textContent=error.code==="functions/failed-precondition"
+      ?"יצירת ארגון זמינה כרגע באמולטור בלבד. לא בוצע שינוי בסביבת הייצור."
+      :error.code==="functions/permission-denied"
+        ?"הפעולה נדחתה: נדרשת הרשאת מנהל יצרן תקפה ואימות דו-שלבי."
+        :"יצירת הארגון נכשלה. בדוק את חיבור השרת והנתונים ונסה שוב.";
+  }finally{button.disabled=false;}
+});
+
 
 onAuthStateChanged(auth,async user=>{
   if(!user){location.replace("./login.html");return;}
