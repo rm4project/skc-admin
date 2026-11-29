@@ -192,6 +192,110 @@ exports.skcManufacturerGetOverview = onCall(async (request) => {
 });
 
 
+// איתור בקרים שדיווחו לנתיב הקיים אך עדיין לא שויכו לארגון.
+exports.skcManufacturerGetUnassignedCabinets = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  requireManufacturerTotp(request);
+  await getActiveManufacturer(request.auth.uid);
+
+  const snapshot = await db.ref("cabinets").get();
+  const all = snapshot.val() || {};
+  const cabinets = Object.entries(all)
+    .filter(([cabinetId, cabinet]) => {
+      const validId = /^SKC-[0-9A-F]{6}$/.test(cabinetId);
+      const discovered = cabinet && (
+        cabinet.online === true ||
+        (typeof cabinet.firmware === "string" && cabinet.firmware.length > 0) ||
+        (typeof cabinet.ipAddress === "string" && cabinet.ipAddress.length > 0)
+      );
+      return validId && discovered &&
+        (!cabinet.orgId || String(cabinet.orgId).trim() === "") &&
+        cabinet.suspended !== true;
+    })
+    .slice(0, 200)
+    .map(([cabinetId, cabinet]) => ({
+      cabinetId,
+      firmware: typeof cabinet.firmware === "string" ? cabinet.firmware : "",
+      ipAddress: typeof cabinet.ipAddress === "string" ? cabinet.ipAddress : "",
+      lastSeen: typeof cabinet.lastSeen === "string" ? cabinet.lastSeen : "",
+      lastSeenEpoch: Number(cabinet.lastSeenEpoch) || 0,
+      online: cabinet.online === true
+    }))
+    .sort((a, b) => a.cabinetId.localeCompare(b.cabinetId));
+
+  return { success: true, cabinets };
+});
+
+
+// שיוך בקר שזוהה בפועל לארגון קיים. אין יצירת מזהה ארון ידני.
+exports.skcManufacturerRegisterCabinet = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  if (process.env.FUNCTIONS_EMULATOR !== "true") {
+    throw new HttpsError("failed-precondition", "רישום ארונות זמין כרגע באמולטור בלבד");
+  }
+
+  requireManufacturerTotp(request);
+  await getActiveManufacturer(request.auth.uid);
+
+  const cabinetId = String(request.data?.cabinetId || "").trim().toUpperCase();
+  const orgId = String(request.data?.orgId || "").trim();
+  const cabinetName = String(request.data?.cabinetName || "").trim();
+
+  if (
+    !/^SKC-[0-9A-F]{6}$/.test(cabinetId) ||
+    !/^[A-Za-z0-9_-]{1,128}$/.test(orgId) ||
+    !cabinetName || cabinetName.length > 100
+  ) {
+    throw new HttpsError("invalid-argument", "פרטי הארון או הארגון אינם תקינים");
+  }
+
+  const orgSnapshot = await db.ref(`skc/organizations/${orgId}`).get();
+  const org = orgSnapshot.val();
+  if (!org || org.active !== true) {
+    throw new HttpsError("failed-precondition", "הארגון אינו קיים או אינו פעיל");
+  }
+
+  const cabinetRef = db.ref(`cabinets/${cabinetId}`);
+  const transaction = await cabinetRef.transaction((current) => {
+    if (!current) return;
+    const alreadyLinked = typeof current.orgId === "string" && current.orgId.trim() !== "";
+    const discovered = current.online === true ||
+      (typeof current.firmware === "string" && current.firmware.length > 0) ||
+      (typeof current.ipAddress === "string" && current.ipAddress.length > 0);
+
+    if (
+      alreadyLinked ||
+      current.suspended === true ||
+      !discovered
+    ) return;
+
+    current.orgId = orgId;
+    current.cabinetName = cabinetName;
+    return current;
+  }, undefined, false);
+
+  if (!transaction.committed) {
+    throw new HttpsError(
+      "failed-precondition",
+      "הבקר לא נמצא, כבר משויך לארגון, מושבת או טרם דיווח למערכת"
+    );
+  }
+
+  logger.info("Manufacturer registered cabinet", {
+    manufacturerUid: request.auth.uid,
+    cabinetId,
+    orgId
+  });
+
+  return {
+    success: true,
+    cabinetId,
+    orgId,
+    cabinetName
+  };
+});
+
+
 // יצירת מנהל ראשי על ידי מנהל יצרן בלבד
 exports.skcCreatePrimaryAdmin = onCall(async (request) => {
   if (!request.auth) {
