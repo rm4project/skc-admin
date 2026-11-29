@@ -461,6 +461,7 @@ const orgReportState={events:[],loaded:false,truncated:false,total:0};
 const cabinetStatusMeta={online:["מחובר","#16845b"],delayed:["תקשורת מתעכבת","#a16207"],offline:["לא מקוון","#b42318"],unknown:["לא התקבל דיווח","#64748b"]};
 function cabinetStatus(c){return cabinetStatusMeta[c.connectionStatus]||cabinetStatusMeta.unknown;}
 function renderCabinetMonitoring(){
+ renderDashboardCards();
  const counts={online:0,delayed:0,offline:0,unknown:0};
  authorizedCabinets.forEach(c=>{const k=Object.prototype.hasOwnProperty.call(counts,c.connectionStatus)?c.connectionStatus:"unknown";counts[k]++;});
  $("monitoringSummary").innerHTML=Object.keys(counts).map(k=>'<article class="card"><div class="card-label">'+cabinetStatusMeta[k][0]+'</div><div class="card-value">'+counts[k]+'</div></article>').join("");
@@ -550,9 +551,17 @@ renderCabinetAccessTable();
 renderCabinetMonitoring();
 setInterval(refreshCabinetMonitoring,30000);
 
-const cards=role==="primaryAdmin"?[['סטטוס ארגון','פעיל','ההרשאה אומתה בשרת'],['תפקיד','מנהל ראשי','ניהול משתמשים וארונות הארגון']]:[['ארונות שהוקצו לך',String(count),'לפי בדיקת הרשאות השרת'],['תפקיד','מנהל מערכת','גישה מוגבלת להקצאות שלך']];
-cards.push(['אבטחת חשבון','מאומת','ההרשאה נבדקה מחדש בעת טעינת העמוד']);
-$("cards").innerHTML=cards.map(c=>'<article class="card"><div class="card-label">'+c[0]+'</div><div class="card-value">'+c[1]+'</div><div class="card-note">'+c[2]+'</div></article>').join("");
+function renderDashboardCards(){
+ const online=authorizedCabinets.filter(c=>c.connectionStatus==="online").length;
+ const attention=authorizedCabinets.filter(c=>c.connectionStatus!=="online").length;
+ const cards=[
+  [role==="primaryAdmin"?"ארונות בארגון":"ארונות שהוקצו לך",String(authorizedCabinets.length),"לפי נתוני ההרשאות מהשרת"],
+  ["מחוברים כעת",String(online),"דיווח שהתקבל ב-25 השניות האחרונות"],
+  ["דורשים בדיקה",String(attention),"תקשורת מתעכבת, לא מקוון או טרם דווח"],
+  ["הרשאה","מאומתת",role==="primaryAdmin"?"מנהל ארגון":"מנהל מערכת"]
+ ];
+ $("cards").innerHTML=cards.map(c=>'<article class="card"><div class="card-label">'+c[0]+'</div><div class="card-value">'+c[1]+'</div><div class="card-note">'+c[2]+'</div></article>').join("");
+}
 $("notice").textContent=role==="primaryAdmin"?"התחברות והרשאת מנהל ראשי אומתו. נתוני הארונות, העובדים, המפתחות והפעילות נטענים משירותי הניהול המאובטחים.":"התחברות והרשאת מנהל מערכת אומתו. הגישה מוגבלת לארונות שהוקצו לחשבון ונבדקת בשרת בכל פעולה.";
 }catch(e){await signOut(auth);location.replace("./login.html")}});
 </script></body></html>
