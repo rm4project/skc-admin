@@ -70,5 +70,23 @@ function showPage(key){if(!labels[key])return;document.querySelectorAll(".page")
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
 </script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import { firebaseConfig } from "./firebase-config.js";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app,"europe-west1");
+const checkManufacturer=httpsCallable(functions,"skcManufacturerCheck");
+onAuthStateChanged(auth,async user=>{
+ if(!user){location.replace("./login.html");return;}
+ try{
+  const token=await user.getIdTokenResult(true);
+  if(token.claims.firebase?.sign_in_second_factor!=="totp")throw new Error("MFA required");
+  await checkManufacturer();
+  document.documentElement.dataset.authorized="true";
+ }catch(error){await signOut(auth);location.replace("./login.html");}
+});
+</script>
 </body>
 </html>
