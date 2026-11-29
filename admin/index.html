@@ -6,7 +6,18 @@
 <main class="main"><header class="top"><div class="crumb">SKC / <span id="crumb">לוח בקרה</span></div><div><span class="role" id="roleLabel">בודק הרשאות</span><button class="action" id="logout">יציאה</button></div></header><div class="content">
 <section class="page active" id="page-home"><div class="eyebrow">SECURE ADMIN AREA</div><h1 id="welcome">בודק הרשאות…</h1><p class="sub" id="intro">המערכת מאמתת את ההרשאות מול השרת.</p><div class="cards" id="cards"></div><section class="panel"><h2>סטטוס סביבת הניהול</h2><div class="notice" id="notice">טוען פרטי הרשאה…</div></section></section>
 <section class="page" id="page-cabinets"><div class="eyebrow">CABINET ACCESS</div><h1 id="cabTitle">הארונות שלי</h1><p class="sub">הארונות יוצגו לפי שיוך הארגון וההרשאות שהשרת אישר לחשבון זה.</p><section class="panel"><h2>רשימת ארונות מורשים</h2><p class="sub" id="cabinetAccessNote">טוען נתונים מאובטחים…</p><div class="table-wrap"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:12px">מזהה ארון</th><th style="text-align:right;padding:12px">שם הארון</th><th style="text-align:right;padding:12px">גרסת קושחה</th><th style="text-align:right;padding:12px">תקשורת אחרונה</th><th style="text-align:right;padding:12px">מצב</th></tr></thead><tbody id="assignedCabinetRows"><tr><td colspan="5" style="padding:18px;text-align:center">טוען…</td></tr></tbody></table></div></section></section>
-<section class="page" id="page-users"><div class="eyebrow">USER MANAGEMENT</div><h1>מנהלי מערכת</h1><p class="sub">ניהול משתמשים והרשאות בארגון.</p><section class="panel"><div class="notice">מסך זה טרם חובר לפעולות יצירה, עדכון או השבתה. לא ניתן לבצע בו שינויים כרגע.</div></section></section>
+<section class="page" id="page-users"><div class="eyebrow">USER MANAGEMENT</div><h1>מנהלי מערכת</h1><p class="sub">ניהול משתמשים והרשאות בארגון.</p><section class="panel">
+  <h2>יצירת מנהל מערכת חדש</h2>
+  <p class="sub">החשבון יקבל גישה רק לארונות שתבחר. ההרשאה תיבדק ותישמר בצד השרת.</p>
+  <form id="createSystemAdminForm" style="display:grid;gap:12px;max-width:620px">
+    <label style="font-size:13px">שם מלא<input id="systemAdminName" required maxlength="100" style="display:block;width:100%;margin-top:6px;padding:11px;border:1px solid var(--l);border-radius:8px"></label>
+    <label style="font-size:13px">כתובת דוא״ל<input id="systemAdminEmail" type="email" required style="display:block;width:100%;margin-top:6px;padding:11px;border:1px solid var(--l);border-radius:8px"></label>
+    <div><strong style="font-size:13px">בחירת ארונות מורשים</strong><p class="sub" id="systemAdminCabinetHint">טוען את רשימת הארונות המאושרים…</p><div id="systemAdminCabinetChoices" style="display:grid;gap:8px"></div></div>
+    <button class="action" id="createSystemAdminBtn" type="submit">יצירת מנהל מערכת</button>
+  </form>
+  <div id="createSystemAdminMessage" class="notice" style="display:none;margin-top:14px;white-space:pre-wrap;word-break:break-word"></div>
+  <p class="sub" style="margin-top:12px">יצירת חשבונות זמינה כרגע באמולטור בלבד. לא יבוצע שינוי בסביבת הייצור.</p>
+</section></section>
 <section class="page" id="page-settings"><div class="eyebrow">ORGANIZATION SETTINGS</div><h1>הגדרות ארגון</h1><p class="sub">פרטי הארגון והגדרות סביבת העבודה.</p><section class="panel"><div class="notice">ההגדרות יוצגו לאחר הגדרת פעולות שרת ייעודיות והרשאות מתאימות.</div></section></section>
 </div></main></div>
 <script type="module">
@@ -22,6 +33,7 @@ if(isLocal){
 }
 const checkPrimary=httpsCallable(functions,"skcPrimaryAdminCheck"),checkSystem=httpsCallable(functions,"skcSystemAdminCheck"),$=id=>document.getElementById(id);
 const getCabinetOverview=httpsCallable(functions,"skcAdminGetCabinetOverview");
+const createSystemAdmin=httpsCallable(functions,"skcCreateSystemAdmin");
 const menus={primaryAdmin:[["home","לוח בקרה"],["cabinets","ארונות הארגון"],["users","מנהלי מערכת"],["settings","הגדרות ארגון"]],systemAdmin:[["home","לוח בקרה"],["cabinets","הארונות שלי"]]};
 function page(id,label){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+id));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("crumb").textContent=label}
 $("logout").addEventListener("click",async()=>{await signOut(auth);sessionStorage.removeItem("skcAdminRole");location.replace("./login.html")});
@@ -29,8 +41,49 @@ onAuthStateChanged(auth,async user=>{if(!user){location.replace("./login.html");
 const role=d.role,items=menus[role];if(!items)throw Error("ROLE_MISMATCH");sessionStorage.setItem("skcAdminRole",role);$("welcome").textContent=role==="primaryAdmin"?"שלום, מנהל הארגון":"שלום, מנהל מערכת";$("intro").textContent=role==="primaryAdmin"?"כאן ניתן יהיה לנהל את הארגון, הארונות והמשתמשים המורשים.":"כאן יוצגו הארונות שהוקצו לך והפעולות המותרות במסגרת ההרשאה שלך.";$("roleLabel").textContent=role==="primaryAdmin"?"מנהל ארגון":"מנהל מערכת";
 $("nav").innerHTML=items.map((v,i)=>'<button type="button" data-page="'+v[0]+'" class="'+(i===0?"active":"")+'">'+v[1]+"</button>").join("");$("nav").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>page(b.dataset.page,b.textContent)));
 const assigned=d.assignedCabinets||{};const assignedIds=Array.isArray(assigned)?assigned:Object.keys(assigned).filter(id=>assigned[id]!==false);const count=role==="systemAdmin"?assignedIds.length:null;
+if(role==="primaryAdmin"){
+  $("createSystemAdminForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const button=$("createSystemAdminBtn"),message=$("createSystemAdminMessage");
+    const cabinetIds=[...document.querySelectorAll('input[name="systemCabinet"]:checked')].map(x=>x.value);
+    if(!cabinetIds.length){message.style.display="block";message.textContent="יש לבחור לפחות ארון אחד.";return;}
+    button.disabled=true;message.style.display="block";message.textContent="יוצר חשבון מנהל מערכת…";
+    try{
+      const result=await createSystemAdmin({
+        adminName:$("systemAdminName").value.trim(),
+        email:$("systemAdminEmail").value.trim(),
+        cabinetIds
+      });
+      const d=result.data||{};
+      message.textContent="מנהל המערכת נוצר בהצלחה.\nמזהה משתמש: "+d.adminUid+
+        "\nארונות שהוקצו: "+Object.keys(d.assignedCabinets||{}).join(", ")+
+        "\nקישור להגדרת סיסמה: "+(d.setupLink||"לא התקבל קישור");
+      $("createSystemAdminForm").reset();
+    }catch(error){
+      console.error("Create system admin failed",error);
+      message.textContent=error.code==="functions/failed-precondition"
+        ?"יצירת מנהל מערכת זמינה כרגע באמולטור בלבד. לא בוצע שינוי בסביבת הייצור."
+        :error.code==="functions/permission-denied"
+          ?"הפעולה נדחתה: בדוק את הרשאת מנהל הארגון ואת שיוך הארונות."
+          :"יצירת מנהל המערכת נכשלה. בדוק את חיבור השרת ונסה שוב.";
+    }finally{button.disabled=false;}
+  });
+}
+
 const cabinetOverview=(await getCabinetOverview()).data;
 const authorizedCabinets=cabinetOverview.cabinets||[];
+if(role==="primaryAdmin"){
+  $("systemAdminCabinetHint").textContent=authorizedCabinets.length
+    ? "בחר ארון אחד או יותר. ניתן לשנות את ההקצאות בהמשך דרך תהליך ניהול ייעודי."
+    : "אין כרגע ארונות פעילים המשויכים לארגון.";
+  $("systemAdminCabinetChoices").innerHTML=authorizedCabinets.map(c=>{
+    const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    return '<label style="display:flex;gap:9px;align-items:center;padding:10px;border:1px solid var(--l);border-radius:8px;font-size:13px">'+
+      '<input type="checkbox" name="systemCabinet" value="'+esc(c.cabinetId)+'">'+
+      '<span><strong>'+esc(c.cabinetId)+'</strong> · '+esc(c.cabinetName||"ללא שם")+'</span></label>';
+  }).join("")||'<span class="sub">לא נמצאו ארונות לבחירה.</span>';
+}
+
 $("cabinetAccessNote").textContent=role==="primaryAdmin"
   ? "השרת אישר "+authorizedCabinets.length+" ארונות המשויכים לארגון."
   : "השרת אישר "+authorizedCabinets.length+" ארונות מתוך ההקצאות לחשבון זה.";
