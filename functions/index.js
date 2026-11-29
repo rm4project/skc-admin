@@ -200,11 +200,12 @@ exports.skcManufacturerGetUnassignedCabinets = onCall(async (request) => {
 
   const snapshot = await db.ref("cabinets").get();
   const all = snapshot.val() || {};
+  const nowEpoch = Math.floor(Date.now() / 1000);
   const cabinets = Object.entries(all)
     .filter(([cabinetId, cabinet]) => {
       const validId = /^SKC-[0-9A-F]{6}$/.test(cabinetId);
       const discovered = cabinet && (
-        cabinet.online === true ||
+        Number(cabinet.lastSeenEpoch) > 0 ||
         (typeof cabinet.firmware === "string" && cabinet.firmware.length > 0) ||
         (typeof cabinet.ipAddress === "string" && cabinet.ipAddress.length > 0)
       );
@@ -213,14 +214,17 @@ exports.skcManufacturerGetUnassignedCabinets = onCall(async (request) => {
         cabinet.suspended !== true;
     })
     .slice(0, 200)
-    .map(([cabinetId, cabinet]) => ({
-      cabinetId,
-      firmware: typeof cabinet.firmware === "string" ? cabinet.firmware : "",
-      ipAddress: typeof cabinet.ipAddress === "string" ? cabinet.ipAddress : "",
-      lastSeen: typeof cabinet.lastSeen === "string" ? cabinet.lastSeen : "",
-      lastSeenEpoch: Number(cabinet.lastSeenEpoch) || 0,
-      online: cabinet.online === true
-    }))
+    .map(([cabinetId, cabinet]) => {
+      const lastSeenEpoch = Number(cabinet.lastSeenEpoch) || 0;
+      return {
+        cabinetId,
+        firmware: typeof cabinet.firmware === "string" ? cabinet.firmware : "",
+        ipAddress: typeof cabinet.ipAddress === "string" ? cabinet.ipAddress : "",
+        lastSeen: typeof cabinet.lastSeen === "string" ? cabinet.lastSeen : "",
+        lastSeenEpoch,
+        online: lastSeenEpoch > 0 && nowEpoch - lastSeenEpoch <= 25
+      };
+    })
     .sort((a, b) => a.cabinetId.localeCompare(b.cabinetId));
 
   return { success: true, cabinets };
