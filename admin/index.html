@@ -7,6 +7,24 @@
 <section class="page active" id="page-home"><div class="eyebrow">SECURE ADMIN AREA</div><h1 id="welcome">בודק הרשאות…</h1><p class="sub" id="intro">המערכת מאמתת את ההרשאות מול השרת.</p><div class="cards" id="cards"></div><section class="panel"><h2>סטטוס סביבת הניהול</h2><div class="notice" id="notice">טוען פרטי הרשאה…</div></section></section>
 <section class="page" id="page-cabinets"><div class="eyebrow">CABINET ACCESS</div><h1 id="cabTitle">הארונות שלי</h1><p class="sub">הארונות יוצגו לפי שיוך הארגון וההרשאות שהשרת אישר לחשבון זה.</p><section class="panel"><h2>רשימת ארונות מורשים</h2><p class="sub" id="cabinetAccessNote">טוען נתונים מאובטחים…</p><div class="table-wrap"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:12px">מזהה ארון</th><th style="text-align:right;padding:12px">שם הארון</th><th style="text-align:right;padding:12px">גרסת קושחה</th><th style="text-align:right;padding:12px">תקשורת אחרונה</th><th style="text-align:right;padding:12px">מצב</th></tr></thead><tbody id="assignedCabinetRows"><tr><td colspan="5" style="padding:18px;text-align:center">טוען…</td></tr></tbody></table></div></section></section>
 <section class="page" id="page-users"><div class="eyebrow">USER MANAGEMENT</div><h1>מנהלי מערכת</h1><p class="sub">ניהול משתמשים והרשאות בארגון.</p><section class="panel">
+  <h2>ניהול עובדים והרשאות מפתחות</h2>
+  <p class="sub">בחר ארון מחובר כדי לצפות בעובדים, לערוך תפקיד והרשאות מפתחות או לבטל עובד. ביטול עובד משבית את התג ומסיר הרשאות, תוך שמירת היסטוריה.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+    <select id="employeeCabinetSelect" style="min-width:220px;padding:10px;border:1px solid var(--l);border-radius:8px"><option value="">בחר ארון…</option></select>
+    <button class="action" type="button" id="loadCabinetEmployees">טען עובדים</button>
+  </div>
+  <div id="cabinetEmployeesList" style="display:grid;gap:10px"><div class="notice">בחר ארון כדי לטעון עובדים.</div></div>
+  <div id="employeeEditPanel" class="notice" style="display:none;margin-top:14px">
+    <strong id="employeeEditTitle">עריכת עובד</strong>
+    <div style="display:grid;gap:10px;margin-top:12px">
+      <label>שם מלא<input id="employeeEditName" maxlength="100" style="display:block;width:100%;padding:10px;border:1px solid var(--l);border-radius:8px"></label>
+      <label>דוא״ל (לא חובה)<input id="employeeEditEmail" type="email" maxlength="150" style="display:block;width:100%;padding:10px;border:1px solid var(--l);border-radius:8px"></label>
+      <label>תפקיד<select id="employeeEditRole" style="display:block;width:100%;padding:10px;border:1px solid var(--l);border-radius:8px"><option value="user">עובד</option><option value="admin">מנהל ארון</option></select></label>
+      <div><strong>מפתחות מורשים</strong><div id="employeeEditKeys" style="display:grid;gap:7px;margin-top:8px"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="action" type="button" id="saveEmployeeEdit">שמירת שינויים</button><button class="action" type="button" id="deactivateEmployee" style="background:#b45309">ביטול עובד והרשאות</button><button class="action" type="button" id="cancelEmployeeEdit" style="background:#64748b">ביטול</button></div>
+    </div>
+  </div>
+  <div id="employeeManageMessage" class="notice" style="display:none;margin-top:12px;white-space:pre-wrap"></div>
   <h2>ניהול מנהלי מערכת קיימים</h2>
   <p class="sub">עדכון הקצאות ארונות והפעלה או השבתה של חשבונות קיימים.</p>
   <button class="action" type="button" id="refreshSystemAdmins">רענון רשימה</button>
@@ -45,15 +63,75 @@ const getCabinetOverview=httpsCallable(functions,"skcAdminGetCabinetOverview");
 const createSystemAdmin=httpsCallable(functions,"skcCreateSystemAdmin");
 const listSystemAdmins=httpsCallable(functions,"skcPrimaryAdminListSystemAdmins");
 const updateSystemAdmin=httpsCallable(functions,"skcPrimaryAdminUpdateSystemAdmin");
+const getCabinetUsers=httpsCallable(functions,"skcAdminGetCabinetUsers");
+const updateCabinetUser=httpsCallable(functions,"skcAdminUpdateCabinetUser");
+let employeeData=null,editingEmployee=null,currentRole=null;
+
 let managedSystemAdmins=[],managedCabinets=[],editingSystemAdmin=null;
 
-const menus={primaryAdmin:[["home","לוח בקרה"],["cabinets","ארונות הארגון"],["users","מנהלי מערכת"],["settings","הגדרות ארגון"]],systemAdmin:[["home","לוח בקרה"],["cabinets","הארונות שלי"]]};
+const menus={primaryAdmin:[["home","לוח בקרה"],["cabinets","ארונות הארגון"],["users","מנהלי מערכת"],["settings","הגדרות ארגון"]],systemAdmin:[["home","לוח בקרה"],["cabinets","הארונות שלי"],["users","עובדים והרשאות"]]};
 function page(id,label){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+id));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("crumb").textContent=label}
 $("logout").addEventListener("click",async()=>{await signOut(auth);sessionStorage.removeItem("skcAdminRole");location.replace("./login.html")});
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("./login.html");return}try{let d;try{d=(await checkPrimary()).data;if(d.role!=="primaryAdmin")throw Error("ROLE_MISMATCH")}catch(e){if(e.code!=="functions/permission-denied"&&e.message!=="ROLE_MISMATCH")throw e;d=(await checkSystem()).data;if(d.role!=="systemAdmin")throw Error("ROLE_MISMATCH")}
 const role=d.role,items=menus[role];if(!items)throw Error("ROLE_MISMATCH");sessionStorage.setItem("skcAdminRole",role);$("welcome").textContent=role==="primaryAdmin"?"שלום, מנהל הארגון":"שלום, מנהל מערכת";$("intro").textContent=role==="primaryAdmin"?"כאן ניתן יהיה לנהל את הארגון, הארונות והמשתמשים המורשים.":"כאן יוצגו הארונות שהוקצו לך והפעולות המותרות במסגרת ההרשאה שלך.";$("roleLabel").textContent=role==="primaryAdmin"?"מנהל ארגון":"מנהל מערכת";
 $("nav").innerHTML=items.map((v,i)=>'<button type="button" data-page="'+v[0]+'" class="'+(i===0?"active":"")+'">'+v[1]+"</button>").join("");$("nav").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>page(b.dataset.page,b.textContent)));
 const assigned=d.assignedCabinets||{};const assignedIds=Array.isArray(assigned)?assigned:Object.keys(assigned).filter(id=>assigned[id]!==false);const count=role==="systemAdmin"?assignedIds.length:null;
+currentRole=role;
+{
+  const escEmployee=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const employeeMessage=$("employeeManageMessage");
+  const cabinetSelect=$("employeeCabinetSelect");
+  const employeeList=$("cabinetEmployeesList");
+  const employeeKeys=$("employeeEditKeys");
+  function closeEmployeeEditor(){$("employeeEditPanel").style.display="none";editingEmployee=null;}
+  async function loadEmployeeCabinetList(){
+    try{
+      const result=await getCabinetOverview(),cabinetList=result.data.cabinets||[];
+      cabinetSelect.innerHTML='<option value="">בחר ארון…</option>'+cabinetList.map(c=>'<option value="'+escEmployee(c.cabinetId)+'">'+escEmployee(c.cabinetId)+' · '+escEmployee(c.cabinetName||"ללא שם")+'</option>').join("");
+      if(cabinetList.length===1)cabinetSelect.value=cabinetList[0].cabinetId;
+    }catch(e){console.error(e);employeeList.innerHTML='<div class="notice">לא ניתן לטעון ארונות מורשים.</div>';}
+  }
+  async function loadCabinetEmployees(){
+    const cabinetId=cabinetSelect.value;if(!cabinetId){employeeList.innerHTML='<div class="notice">יש לבחור ארון.</div>';return;}
+    employeeList.innerHTML='<div class="notice">טוען עובדים…</div>';closeEmployeeEditor();
+    try{
+      const result=await getCabinetUsers({cabinetId});employeeData=result.data;
+      employeeList.innerHTML=employeeData.employees.length?employeeData.employees.map(emp=>
+        '<article style="border:1px solid var(--l);border-radius:10px;padding:12px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div><strong>'+escEmployee(emp.name)+'</strong><div class="sub">'+escEmployee(emp.id)+' · '+(emp.role==="admin"?"מנהל ארון":"עובד")+' · '+(emp.rfidCards.some(c=>c.active)?"תג פעיל":"ללא תג פעיל")+'</div></div><button class="action" type="button" data-edit-employee="'+escEmployee(emp.id)+'">עריכת הרשאות</button></article>'
+      ).join(""):'<div class="notice">לא נמצאו עובדים בארון זה.</div>';
+      employeeList.querySelectorAll("[data-edit-employee]").forEach(b=>b.addEventListener("click",()=>openEmployeeEditor(b.dataset.editEmployee)));
+      employeeMessage.style.display="none";
+    }catch(e){console.error(e);employeeList.innerHTML='<div class="notice">'+(e.code==="functions/failed-precondition"?"הארון אינו מחובר כרגע. חבר אותו לרשת ונסה שוב.":"טעינת העובדים נכשלה.")+'</div>';}
+  }
+  function openEmployeeEditor(id){
+    editingEmployee=employeeData?.employees.find(x=>x.id===id);if(!editingEmployee)return;
+    $("employeeEditTitle").textContent="עריכת עובד: "+editingEmployee.name;
+    $("employeeEditName").value=editingEmployee.name;$("employeeEditEmail").value=editingEmployee.email;$("employeeEditRole").value=editingEmployee.role;
+    const assigned=new Set(employeeData.keys.filter(k=>k.accessMode==="all"||(k.accessMode==="specific"&&k.allowedUsers.split(",").map(x=>x.trim()).includes(id))).map(k=>k.id));
+    employeeKeys.innerHTML=employeeData.keys.map(k=>'<label style="display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--l);border-radius:8px"><input type="checkbox" name="employeeKey" value="'+escEmployee(k.id)+'" '+(assigned.has(k.id)?"checked":"")+'><span>'+escEmployee(k.name)+' '+(k.present?"":"(לא מוחזר)")+'</span></label>').join("")||'<span class="sub">אין מפתחות בארון.</span>';
+    $("employeeEditPanel").style.display="block";employeeMessage.style.display="none";
+  }
+  async function saveEmployee(action){
+    if(!editingEmployee)return;
+    const btn=action==="deactivate"?$("deactivateEmployee"):$("saveEmployeeEdit");
+    const keyIds=[...document.querySelectorAll('input[name="employeeKey"]:checked')].map(x=>x.value);
+    btn.disabled=true;employeeMessage.style.display="block";employeeMessage.textContent=action==="deactivate"?"מבטל את העובד ומסיר הרשאות…":"שומר פרטי עובד והרשאות…";
+    try{
+      await updateCabinetUser({cabinetId:cabinetSelect.value,userId:editingEmployee.id,action,
+        name:$("employeeEditName").value.trim(),email:$("employeeEditEmail").value.trim(),
+        role:$("employeeEditRole").value,keyIds});
+      employeeMessage.textContent=action==="deactivate"?"העובד בוטל, התגים הושבתו וההרשאות הוסרו. ההיסטוריה נשמרה.":"פרטי העובד והרשאות המפתחות עודכנו.";
+      closeEmployeeEditor();await loadCabinetEmployees();
+    }catch(e){console.error(e);employeeMessage.textContent=e.code==="functions/failed-precondition"?"הארון אינו מחובר או שהפעולה עדיין אינה זמינה בייצור. לא בוצע שינוי.":e.code==="functions/permission-denied"?"הפעולה נדחתה עקב הרשאות.":"שמירת השינויים נכשלה. לא ניתן לאשר שהעדכון בוצע.";}
+    finally{btn.disabled=false;}
+  }
+  $("loadCabinetEmployees").addEventListener("click",loadCabinetEmployees);
+  $("saveEmployeeEdit").addEventListener("click",()=>saveEmployee("update"));
+  $("deactivateEmployee").addEventListener("click",()=>{if(confirm("לבטל את העובד? תגי ה-RFID שלו יושבתו והגישה למפתחות תוסר."))saveEmployee("deactivate");});
+  $("cancelEmployeeEdit").addEventListener("click",closeEmployeeEditor);
+  await loadEmployeeCabinetList();
+  cabinetSelect.addEventListener("change",loadCabinetEmployees);
+}
 if(role==="primaryAdmin"){
   const escHtml=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const manageMessage=$("manageSystemAdminMessage");
