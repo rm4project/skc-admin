@@ -1196,7 +1196,7 @@ exports.skcAdminGetCabinetUsers = onCall(async (request) => {
       rfidCards:cardEntries.map(card=>({last6:String(card.last6||"").slice(-6),active:card.active===true}))};
   }).sort((x,y)=>x.name.localeCompare(y.name,"he"));
   const keyList=Object.entries(keys).map(([id,key])=>({id,name:String(key?.name||id),romId:String(key?.romId||key?.id||id),
-    accessMode:String(key?.accessMode||"all"),allowedUsers:String(key?.allowedUsers||""),present:key?.present===true,
+    accessMode:String(key?.accessMode||"all"),allowedUsers:String(key?.allowedUsers||""),present:String(key?.status||"")==="in"||Number(key?.slot)>0,
     slot:Number(key?.slot)||0,status:String(key?.status||"")}));
   const pending=cabinet.rfidPending&&typeof cabinet.rfidPending==="object"?cabinet.rfidPending:{};
   const pendingCards=Object.entries(pending).map(([uid,item])=>({uid,last6:String(item?.last6||uid.slice(-6)).slice(-6),
@@ -1298,7 +1298,7 @@ exports.skcAdminManageKey = onCall(async (request) => {
     updates["cabinets/"+cabinetId+"/keys/"+keyId+"/name"]=name;
   }else{
     if(!keys[keyId]) throw new HttpsError("not-found","המפתח שאותו רוצים להחליף לא נמצא");
-    if(keys[keyId].present===true) throw new HttpsError("failed-precondition","יש להוציא את המפתח הישן מהארון לפני החלפת השבב");
+    if(String(keys[keyId].status||"")!=="out"||Number(keys[keyId].slot||0)!==0) throw new HttpsError("failed-precondition","יש להוציא את המפתח הישן מהארון ולאמת שהסטטוס שלו out לפני החלפת השבב");
     const oldRom=String(keys[keyId].romId||keys[keyId].id||keyId).toUpperCase();
     if(oldRom===romId) throw new HttpsError("invalid-argument","השבב החדש זהה לשבב הקיים");
     updates["cabinets/"+cabinetId+"/keys/"+keyId+"/romId"]=romId;
