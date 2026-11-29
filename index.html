@@ -999,7 +999,7 @@ const body=document.getElementById("mfgServiceRecordsBody");const list=Object.en
 if(!list.length){body.innerHTML='<tr><td colspan="6" class="mfg-empty">אין עדיין קריאות שירות או טיפולים.</td></tr>';return;}body.innerHTML="";
 list.forEach(r=>{const tr=document.createElement("tr");const priority={normal:"רגילה",high:"גבוהה",urgent:"דחופה"}[r.priority]||"רגילה";const status=r.status==="closed"?"טופלה":"פתוחה";
 tr.innerHTML='<td>'+escapeMfgHtml(r.date||"-")+'</td><td><strong>'+escapeMfgHtml(r.title||"-")+'</strong></td><td>'+escapeMfgHtml(r.description||"-")+'</td><td>'+priority+'</td><td><span class="status-pill '+(r.status==="closed"?"status-in":"status-out")+'">'+status+'</span></td><td></td>';
-if(r.status!=="closed"){const btn=document.createElement("button");btn.className="btn-success";btn.textContent="סמן כטופל";btn.style.padding="5px 8px";btn.addEventListener("click",()=>mfgCloseServiceTicket(r.id));tr.lastElementChild.appendChild(btn);}else{const note=document.createElement("span");note.style.fontSize=".8rem";note.textContent=r.resolution||"נסגר";tr.lastElementChild.appendChild(note);}body.appendChild(tr);});}
+const btn=document.createElement("button");btn.className="btn-manufacturer";btn.textContent="ניהול טיפול";btn.style.padding="5px 8px";btn.addEventListener("click",()=>mfgOpenTicketManager(activeMfgServiceCabinetId,r.id));tr.lastElementChild.appendChild(btn);body.appendChild(tr);});}
 async function mfgSaveWarranty(){
 const cabId=activeMfgServiceCabinetId;if(!cabId)return;const startDate=document.getElementById("mfgWarrantyStart").value;const endDate=document.getElementById("mfgWarrantyEnd").value;
 if(startDate&&endDate&&endDate<startDate)return alert("תאריך סיום האחריות לא יכול להיות לפני תאריך ההתחלה.");
@@ -1012,6 +1012,67 @@ try{const ref=mfgServicePath(cabId).child("records").push();await ref.set(record
 async function mfgCloseServiceTicket(recordId){
 const cabId=activeMfgServiceCabinetId;if(!cabId||!recordId)return;const resolution=prompt("הזן סיכום טיפול (אפשר להשאיר ריק):","התקלה טופלה");if(resolution===null)return;
 try{await mfgServicePath(cabId).child("records").child(recordId).update({status:"closed",resolution,closedAt:Date.now(),closedBy:(currentUser&&currentUser.email)||"manufacturer"});const snap=await mfgServicePath(cabId).child("records").once("value");activeMfgServiceData.records=snap.val()||{};mfgRenderServiceRecords(activeMfgServiceData.records);mfgSetServiceStatus("הטיפול עודכן");}catch(err){alert("עדכון הטיפול נכשל: "+err.message);}}
+let activeMfgTicketRecordId="";
+let activeMfgTicketRecord={};
+function mfgTicketRef(cabId,recordId){return mfgServicePath(cabId).child("records").child(recordId);}
+function mfgTicketManageStatus(message,isError){const el=document.getElementById("mfgTicketManageStatus");if(el){el.textContent=message||"";el.style.color=isError?"var(--danger)":"var(--muted)";}}
+async function mfgOpenTicketManager(cabId,recordId){
+if(!cabId||!recordId)return;
+activeMfgServiceCabinetId=cabId;activeMfgTicketRecordId=recordId;
+document.getElementById("mfgTicketManageModal").classList.remove("hidden");
+document.getElementById("mfgTicketManageSubtitle").textContent="ארון: "+cabId;
+mfgTicketManageStatus("טוען פרטי קריאה והיסטוריה...");
+try{
+const snap=await mfgTicketRef(cabId,recordId).once("value");
+if(!snap.exists())throw new Error("הקריאה לא נמצאה");
+if(activeMfgTicketRecordId!==recordId||activeMfgServiceCabinetId!==cabId)return;
+activeMfgTicketRecord=snap.val()||{};
+document.getElementById("mfgManageTicketTitle").textContent=activeMfgTicketRecord.title||"ללא נושא";
+document.getElementById("mfgManageTicketDescription").textContent=activeMfgTicketRecord.description||"לא נמסר תיאור";
+document.getElementById("mfgManageTicketStatus").value=activeMfgTicketRecord.status==="closed"?"closed":"open";
+document.getElementById("mfgManageResolution").value=activeMfgTicketRecord.resolution||"";
+mfgRenderTicketTimeline(activeMfgTicketRecord);
+mfgTicketManageStatus("פרטי הקריאה נטענו.");
+}catch(err){mfgTicketManageStatus("טעינת הקריאה נכשלה: "+err.message,true);}
+}
+function mfgCloseTicketManager(){document.getElementById("mfgTicketManageModal").classList.add("hidden");activeMfgTicketRecordId="";activeMfgTicketRecord={};}
+function mfgRenderTicketTimeline(record){
+const host=document.getElementById("mfgTicketTimeline");host.innerHTML="";
+const items=[];
+Object.entries(record.updates||{}).forEach(([id,x])=>items.push({kind:"note",id,...(x||{})}));
+Object.entries(record.parts||{}).forEach(([id,x])=>items.push({kind:"part",id,...(x||{})}));
+if(record.closedAt)items.push({kind:"closed",createdAt:record.closedAt,text:record.resolution||"הקריאה נסגרה"});
+items.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+if(!items.length){host.innerHTML='<div class="mfg-empty">עדיין לא תועדו פעולות טיפול.</div>';return;}
+items.forEach(item=>{
+const card=document.createElement("div");card.style.cssText="padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:#f8fafc";
+const heading=document.createElement("strong");heading.textContent=item.kind==="part"?"חלק שהוחלף":item.kind==="closed"?"סגירת קריאה":"הערת טיפול";
+const detail=document.createElement("div");detail.style.marginTop="4px";
+if(item.kind==="part")detail.textContent=(item.name||"חלק")+" | כמות: "+(item.quantity||1)+(item.note?" | "+item.note:"");
+else detail.textContent=item.text||"";
+const meta=document.createElement("div");meta.style.cssText="font-size:.76rem;color:var(--muted);margin-top:5px";meta.textContent=(item.createdAt?new Date(item.createdAt).toLocaleString("he-IL"):"")+" "+(item.createdBy||"");
+card.append(heading,detail,meta);host.appendChild(card);
+});
+}
+async function mfgAddTicketUpdate(){
+const textValue=document.getElementById("mfgManageNote").value.trim();if(!textValue)return alert("יש להזין הערת טיפול.");
+try{const ref=mfgTicketRef(activeMfgServiceCabinetId,activeMfgTicketRecordId).child("updates").push();const item={text:textValue,createdAt:Date.now(),createdBy:(currentUser&&currentUser.email)||"manufacturer"};await ref.set(item);activeMfgTicketRecord.updates=activeMfgTicketRecord.updates||{};activeMfgTicketRecord.updates[ref.key]=item;document.getElementById("mfgManageNote").value="";mfgRenderTicketTimeline(activeMfgTicketRecord);mfgTicketManageStatus("הערת הטיפול נשמרה.");}
+catch(err){mfgTicketManageStatus("שמירת ההערה נכשלה: "+err.message,true);}
+}
+async function mfgAddTicketPart(){
+const name=document.getElementById("mfgManagePartName").value.trim();const quantity=Number(document.getElementById("mfgManagePartQty").value);const note=document.getElementById("mfgManagePartNote").value.trim();
+if(!name)return alert("יש להזין שם חלק או מק״ט.");if(!Number.isInteger(quantity)||quantity<1)return alert("הכמות חייבת להיות מספר שלם וחיובי.");
+try{const ref=mfgTicketRef(activeMfgServiceCabinetId,activeMfgTicketRecordId).child("parts").push();const item={name,quantity,note,createdAt:Date.now(),createdBy:(currentUser&&currentUser.email)||"manufacturer"};await ref.set(item);activeMfgTicketRecord.parts=activeMfgTicketRecord.parts||{};activeMfgTicketRecord.parts[ref.key]=item;document.getElementById("mfgManagePartName").value="";document.getElementById("mfgManagePartQty").value="1";document.getElementById("mfgManagePartNote").value="";mfgRenderTicketTimeline(activeMfgTicketRecord);mfgTicketManageStatus("החלק שנרשם נוסף להיסטוריה.");}
+catch(err){mfgTicketManageStatus("שמירת החלק נכשלה: "+err.message,true);}
+}
+async function mfgSaveTicketStatus(){
+const status=document.getElementById("mfgManageTicketStatus").value;const resolution=document.getElementById("mfgManageResolution").value.trim();const now=Date.now();
+const update={status,resolution,updatedAt:now,updatedBy:(currentUser&&currentUser.email)||"manufacturer"};
+if(status==="closed"){update.closedAt=activeMfgTicketRecord.closedAt||now;update.closedBy=activeMfgTicketRecord.closedBy||(currentUser&&currentUser.email)||"manufacturer";}
+else{update.reopenedAt=now;update.reopenedBy=(currentUser&&currentUser.email)||"manufacturer";update.closedAt=null;update.closedBy=null;}
+try{await mfgTicketRef(activeMfgServiceCabinetId,activeMfgTicketRecordId).update(update);Object.assign(activeMfgTicketRecord,update);mfgRenderTicketTimeline(activeMfgTicketRecord);mfgTicketManageStatus(status==="closed"?"הקריאה סומנה כטופלה ונשמרה.":"הקריאה נפתחה מחדש ונשמרה.");const snap=await mfgServicePath(activeMfgServiceCabinetId).child("records").once("value");activeMfgServiceData.records=snap.val()||{};mfgRenderServiceRecords(activeMfgServiceData.records);renderMfgServiceDashboard();}
+catch(err){mfgTicketManageStatus("עדכון הסטטוס נכשל: "+err.message,true);}
+}
 function mfgCollectServiceTickets(){
 const rows=[];
 Object.entries(manufacturerCabinetsCache||{}).forEach(([cabId,c])=>{
@@ -1058,7 +1119,7 @@ tr.innerHTML='<td>'+escapeMfgHtml(t.date|| (t.createdAt?new Date(t.createdAt).to
 '<td><strong>'+escapeMfgHtml(t.title)+'</strong><div style="font-size:.82rem;color:var(--muted);max-width:360px;white-space:normal">'+escapeMfgHtml(t.description)+'</div></td>'+
 '<td>'+priorities[t.priority]+'</td>'+
 '<td><span class="status-pill '+(opened?"status-out":"status-in")+'">'+(opened?"פתוחה":"טופלה")+'</span></td><td></td>';
-const btn=document.createElement("button");btn.className="btn-secondary";btn.textContent="פתח פרטי ארון";btn.style.padding="5px 9px";btn.addEventListener("click",()=>mfgOpenTicketCabinet(t.cabId));
+const btn=document.createElement("button");btn.className="btn-secondary";btn.textContent="פתח פרטי ארון";btn.style.padding="5px 9px";btn.textContent="ניהול קריאה";btn.addEventListener("click",()=>mfgOpenTicketManager(t.cabId,t.recordId));
 tr.lastElementChild.appendChild(btn);body.appendChild(tr);
 });
 }
@@ -1198,6 +1259,29 @@ alert("פרטי ה-Wi-Fi החדשים נשלחו לענן!");
 }
 </script>
 
+<div id="mfgTicketManageModal" class="modal-backdrop hidden">
+<div class="modal" style="max-width:820px;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:12px;">
+<div><h2 style="margin:0;color:#5b21b6;">ניהול טיפול בקריאת שירות</h2><div id="mfgTicketManageSubtitle" style="color:var(--muted);font-size:.86rem;"></div></div>
+<button class="btn-secondary" onclick="mfgCloseTicketManager()">סגור</button>
+</div>
+<div class="grid-2" style="margin-top:14px;">
+<div><div style="font-size:.82rem;color:var(--muted)">נושא</div><strong id="mfgManageTicketTitle"></strong></div>
+<div><div style="font-size:.82rem;color:var(--muted)">תיאור התקלה</div><div id="mfgManageTicketDescription"></div></div>
+</div>
+<div class="form-row" style="align-items:flex-end;">
+<div class="form-group"><label for="mfgManageTicketStatus">סטטוס</label><select id="mfgManageTicketStatus"><option value="open">פתוחה</option><option value="closed">טופלה / נסגרה</option></select></div>
+<button class="btn-manufacturer" onclick="mfgSaveTicketStatus()">שמור סטטוס</button>
+</div>
+<div class="grid-2" style="margin-top:14px;">
+<div class="mfg-stat"><h4 style="margin:0 0 8px">הוספת הערת טיפול</h4><textarea id="mfgManageNote" rows="3" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:9px" placeholder="עדכון, בדיקות שבוצעו או ממצאים"></textarea><button class="btn-success" style="margin-top:8px" onclick="mfgAddTicketUpdate()">הוסף הערה ליומן</button></div>
+<div class="mfg-stat"><h4 style="margin:0 0 8px">תיעוד חלק שהוחלף</h4><input id="mfgManagePartName" style="width:100%" placeholder="שם החלק / מק״ט"><input id="mfgManagePartQty" type="number" min="1" step="1" value="1" style="width:100%;margin-top:8px" placeholder="כמות"><textarea id="mfgManagePartNote" rows="2" style="width:100%;margin-top:8px;border:1px solid var(--border);border-radius:6px;padding:9px" placeholder="הערה (לא חובה)"></textarea><button class="btn-success" style="margin-top:8px" onclick="mfgAddTicketPart()">תעד חלק שהוחלף</button></div>
+</div>
+<div class="mfg-stat" style="margin-top:14px"><h4 style="margin:0 0 8px">סיכום טיפול / סיבת סגירה</h4><textarea id="mfgManageResolution" rows="3" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:9px" placeholder="סיכום העבודה שבוצעה והתוצאה"></textarea><div style="font-size:.8rem;color:var(--muted);margin-top:5px">סיכום זה נשמר עם סגירת הקריאה.</div></div>
+<h4 style="margin:18px 0 6px">יומן טיפול וחלקים</h4>
+<div id="mfgTicketTimeline" style="display:grid;gap:8px"><div class="mfg-empty">טוען היסטוריה...</div></div>
+<div id="mfgTicketManageStatus" style="font-size:.85rem;color:var(--muted);margin-top:12px"></div>
+</div></div>
 <div id="rfidAssignModal" class="modal-backdrop hidden">
   <div class="modal" style="max-width:620px;">
     <h3 style="margin-top:0;">תג RFID חדש זוהה</h3>
