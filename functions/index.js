@@ -1319,6 +1319,52 @@ exports.skcAdminManageKey = onCall(async (request) => {
   return {success:true,action,keyId:effectiveKeyId,romIdSuffix:romId.slice(-6),historyId};
 });
 
+// היסטוריית פעולות מאוחדת לארון: תנועות מפתחות, עובדים, תגי RFID ושבבי OneWire.
+exports.skcAdminGetCabinetHistory = onCall(async (request) => {
+  if(!request.auth) throw new HttpsError("unauthenticated","נדרשת התחברות למערכת");
+  if(process.env.FUNCTIONS_EMULATOR!=="true") throw new HttpsError("failed-precondition","היסטוריית פעולות זמינה כרגע באמולטור בלבד");
+  const cabinetId=String(request.data?.cabinetId||"").trim();
+  if(!/^SKC-[A-Z0-9]{6}$/.test(cabinetId)) throw new HttpsError("invalid-argument","מזהה הארון אינו תקין");
+  const {cabinet}=await skcGetAuthorizedCabinetContext(request.auth.uid,cabinetId);
+  const base="cabinets/"+cabinetId+"/";
+  const [logsSnap,usersSnap,rfidSnap,keySnap,ownershipSnap]=await Promise.all([
+    db.ref(base+"logs").orderByKey().limitToLast(500).get(),
+    db.ref(base+"usersHistory").orderByKey().limitToLast(200).get(),
+    db.ref(base+"rfidHistory").orderByKey().limitToLast(200).get(),
+    db.ref(base+"keyChipHistory").orderByKey().limitToLast(200).get(),
+    db.ref(base+"ownershipHistory").orderByKey().limitToLast(100).get()
+  ]);
+  const events=[];
+  const add=(id,type,item)=>{
+    if(!item||typeof item!=="object") return;
+    const epoch=Number(item.epoch)||0;
+    const dateValue=item.timestamp||item.changedAt||item.transferredAt||"";
+    const parsed=dateValue?Date.parse(dateValue):0;
+    const when=epoch>0?epoch*1000:(Number.isFinite(parsed)?parsed:0);
+    events.push({
+      id:String(id),type,action:String(item.action||""),when,
+      date:String(item.date||""),time:String(item.time||""),
+      userName:String(item.userName||item.name||item.fromOrgName||""),
+      userId:String(item.userId||""),
+      keyName:String(item.keyName||item.name||""),
+      keyId:String(item.keyId||""),
+      slot:Number(item.slot)||0,
+      tagLast6:String(item.tagLast6||item.tagUid||item.romId||"").slice(-6),
+      fromOrgName:String(item.fromOrgName||""),toOrgName:String(item.toOrgName||""),
+      changedBy:String(item.changedBy||item.transferredBy||""),
+      details:type==="user"?String(item.newRole||item.oldRole||""):
+        type==="rfid"?"":type==="keyChip"?"":type==="ownership"?"":String(item.romId||"")
+    });
+  };
+  for(const [id,item] of Object.entries(logsSnap.val()||{})) add(id,"movement",item);
+  for(const [id,item] of Object.entries(usersSnap.val()||{})) add(id,"user",item);
+  for(const [id,item] of Object.entries(rfidSnap.val()||{})) add(id,"rfid",item);
+  for(const [id,item] of Object.entries(keySnap.val()||{})) add(id,"keyChip",item);
+  for(const [id,item] of Object.entries(ownershipSnap.val()||{})) add(id,"ownership",item);
+  events.sort((a,b)=>b.when-a.when);
+  return {success:true,cabinetId,total:events.length,events:events.slice(0,1000)};
+});
+
 // עדכון פרטי עובד והרשאות מפתחות או ביטול עובד תוך שמירת היסטוריה.
 exports.skcAdminUpdateCabinetUser = onCall(async (request) => {
   if(!request.auth) throw new HttpsError("unauthenticated","נדרשת התחברות למערכת");
