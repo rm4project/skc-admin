@@ -332,8 +332,6 @@ $("createOrganizationForm").addEventListener("submit",async e=>{
 onAuthStateChanged(auth,async user=>{
   if(!user){location.replace("./login.html");return;}
   try{
-    const token=await user.getIdTokenResult(true);
-    if(token.claims.firebase?.sign_in_second_factor!=="totp")throw new Error("MFA required");
     await checkManufacturer();
     document.documentElement.dataset.authorized="true";
     await loadOverview();
