@@ -119,7 +119,8 @@ currentRole=role;
     $("employeeEditName").value=editingEmployee.name;$("employeeEditEmail").value=editingEmployee.email;$("employeeEditRole").value=editingEmployee.role;
     const assigned=new Set(employeeData.keys.filter(k=>editingEmployee.role==="admin"||k.accessMode==="all"||(k.accessMode==="specific"&&k.allowedUsers.split(",").map(x=>x.trim()).includes(id))).map(k=>k.id));
     employeeKeys.innerHTML=employeeData.keys.map(k=>'<label style="display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--l);border-radius:8px"><input type="checkbox" name="employeeKey" value="'+escEmployee(k.id)+'" '+(assigned.has(k.id)?"checked":"")+'><span>'+escEmployee(k.name)+' '+(k.present?"":"(לא מוחזר)")+'</span></label>').join("")||'<span class="sub">אין מפתחות בארון.</span>';
-    $("employeeEditPanel").style.display="block";employeeMessage.style.display="none";\n    $("employeeEditRole").onchange=()=>{const isAdmin=$("employeeEditRole").value==="admin";employeeKeys.querySelectorAll('input[name="employeeKey"]').forEach(x=>{x.disabled=isAdmin;if(isAdmin)x.checked=true;});};\n    $("employeeEditRole").dispatchEvent(new Event("change"));
+    $("employeeEditPanel").style.display="block";employeeMessage.style.display="none";
+    $("employeeEditRole").onchange=()=>{const isAdmin=$("employeeEditRole").value==="admin";employeeKeys.querySelectorAll('input[name="employeeKey"]').forEach(x=>{x.disabled=isAdmin;if(isAdmin)x.checked=true;});};\n    $("employeeEditRole").dispatchEvent(new Event("change"));
   }
   async function saveEmployee(action){
     if(!editingEmployee)return;
