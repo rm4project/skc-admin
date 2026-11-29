@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SKC | אזור מנהלים</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#172638;font-family:Arial,"Segoe UI",sans-serif}.top{height:76px;background:#10243a;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 5vw}.brand{font-size:22px;font-weight:900}.brand small{display:block;font-size:11px;color:#b8ccdc;font-weight:400;margin-top:4px}.wrap{max-width:1050px;margin:48px auto;padding:0 22px}.panel{background:white;border:1px solid #dfe7ef;border-radius:16px;padding:30px;box-shadow:0 12px 35px #142b430d}.eyebrow{color:#2878bd;font-size:11px;font-weight:bold;letter-spacing:1px}h1{margin:10px 0;font-size:28px}.muted{color:#718096;line-height:1.8}.meta{margin-top:22px;padding:16px;background:#f5f8fb;border-radius:10px;line-height:2}button{border:0;background:#10243a;color:white;border-radius:8px;padding:12px 20px;font-weight:bold;cursor:pointer}
+</style></head><body><header class="top"><div class="brand">SKC<small>אזור מנהלי ארגון</small></div><button id="logout">יציאה</button></header><main class="wrap"><section class="panel"><div class="eyebrow">SECURE ADMIN AREA</div><h1 id="welcome">בודק הרשאות…</h1><p class="muted">הכניסה אושרה מול שירות ההרשאות בשרת. המידע שיוצג בהמשך יוגבל לפי תפקיד המשתמש, הארגון והארונות שהוקצו לו.</p><div id="details" class="meta">טוען פרטי הרשאה…</div></section></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import {firebaseConfig} from "../manufacturer/firebase-config.js";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app,"europe-west1");
+const checkPrimary=httpsCallable(functions,"skcPrimaryAdminCheck"),checkSystem=httpsCallable(functions,"skcSystemAdminCheck");
+$("logout");
+function $(id){return document.getElementById(id)}
+$("logout").addEventListener("click",async()=>{await signOut(auth);sessionStorage.removeItem("skcAdminRole");location.replace("./login.html")});
+onAuthStateChanged(auth,async user=>{
+ if(!user){location.replace("./login.html");return}
+ try{
+  let d;
+  try{d=(await checkPrimary()).data;if(d.role!=="primaryAdmin")throw Error("ROLE_MISMATCH")}
+  catch(e){if(e.code!=="functions/permission-denied"&&e.message!=="ROLE_MISMATCH")throw e;d=(await checkSystem()).data;if(d.role!=="systemAdmin")throw Error("ROLE_MISMATCH")}
+  $("welcome").textContent=d.role==="primaryAdmin"?"שלום, מנהל הארגון":"שלום, מנהל מערכת";
+  $("details").textContent="ארגון: "+(d.organizationName||"—")+(d.role==="systemAdmin"?" | מספר ארונות מורשים: "+Object.keys(d.assignedCabinets||{}).length:"");
+ }catch(e){await signOut(auth);location.replace("./login.html")}
+});
+</script></body></html>
