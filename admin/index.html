@@ -86,6 +86,81 @@ tbody tr:last-child td{border-bottom:0}
  .panel{padding:15px}
 }
 
+
+/* SKC legacy portal visual language — layout and styling only */
+:root{
+  --n:#203f8c;--b:#244a9b;--bg:#eef3f9;--t:#14243a;--m:#71839a;--l:#dce5f0;
+  --green:#16a34a;--amber:#d97706;--red:#dc2626;--surface:#fff;
+  --shadow:0 2px 8px rgba(25,55,95,.08);
+}
+html{scroll-behavior:smooth}
+body{background:#eef3f9;color:var(--t);font-family:Arial,"Segoe UI",sans-serif}
+.layout{display:block;min-height:100vh}
+.side{
+  position:relative;top:auto;height:auto;overflow:visible;
+  display:grid;grid-template-columns:1fr;gap:13px;
+  padding:14px clamp(16px,3vw,34px) 12px;
+  background:#203f8c;color:#fff;box-shadow:none;
+}
+.brand{order:0;text-align:right;font-size:23px;letter-spacing:0;padding:0 8px;color:#fff}
+.brand:before{display:none}
+.brand small{display:none}
+.nav-label,.side-note{display:none}
+.nav{display:flex;align-items:center;justify-content:flex-start;gap:8px;overflow-x:auto;padding:0 2px 2px;scrollbar-width:thin}
+.nav button{
+  flex:0 0 auto;min-height:42px;padding:10px 17px;border:0;border-radius:9px;
+  background:#e2e8f0;color:#14243a;font-size:13px;font-weight:700;
+  transition:background .15s,transform .15s;
+}
+.nav button:hover{background:#d3deed;transform:translateY(-1px)}
+.nav button.active{background:#fff;color:#203f8c;border:0;box-shadow:0 2px 5px rgba(0,0,0,.12)}
+.nav button.active:before{display:none}
+.main{min-width:0}
+.top{
+  position:relative;top:auto;z-index:2;height:56px;padding:0 clamp(16px,3vw,34px);
+  background:#fff;border-bottom:1px solid var(--l);box-shadow:0 1px 4px rgba(25,55,95,.04);
+  backdrop-filter:none;
+}
+.crumb{font-size:12px;color:#71839a}
+.identity{gap:9px}
+.user-name{font-size:13px;color:#203f8c}
+.role{font-size:11px;border:1px solid #d7e2f2;background:#edf3fb;color:#203f8c;padding:7px 12px;border-radius:20px}
+.action{border:0;background:#4b5b72;color:#fff;border-radius:8px;padding:9px 15px;font-size:12px;box-shadow:none}
+.action:hover{background:#35465f;transform:none;box-shadow:none}
+.content{max-width:1320px;padding:26px clamp(14px,3vw,30px) 42px}
+.eyebrow{font-size:10px;letter-spacing:1px;color:#5276b8}
+h1{font-size:27px;color:#14243a;letter-spacing:0;margin:8px 0}
+.sub{font-size:13px;color:#71839a;line-height:1.8}
+.cards{gap:14px;margin:20px 0}
+.card,.panel{background:#fff;border:1px solid #dfe7f1;border-radius:11px;box-shadow:0 2px 8px rgba(25,55,95,.06)}
+.card{padding:18px;transition:none}
+.card:hover{transform:none;box-shadow:0 2px 8px rgba(25,55,95,.06)}
+.card-label{font-size:12px;color:#71839a}
+.card-value{font-size:25px;color:#203f8c;margin:10px 0 4px}
+.card-note{font-size:11px;color:#8291a5}
+.panel{padding:20px;margin-bottom:16px}
+.panel h2{font-size:16px;color:#14243a;margin:0 0 13px}
+.notice{background:#f7f9fc;border:1px solid #e0e8f2;border-radius:9px;padding:15px 17px;color:#52677f;font-size:13px;line-height:1.8}
+.table-wrap{border:1px solid #e2e9f2;border-radius:9px;overflow:auto}
+thead th{background:#f5f8fc;color:#60748d;font-size:12px}
+th,td{padding:12px 13px;border-bottom:1px solid #e7edf4}
+tbody tr:hover{background:#f8fbff}
+input,select,textarea{border-color:#dce5f0!important;border-radius:8px}
+input:focus,select:focus,textarea:focus{border-color:#83a6d7!important;box-shadow:0 0 0 3px rgba(45,91,160,.1)}
+.cabinet-context{background:#fff;border-color:#dfe7f1}
+@media(max-width:700px){
+  .side{padding:12px 12px 10px;gap:10px}
+  .brand{font-size:20px}
+  .nav{justify-content:flex-start}
+  .nav button{min-height:38px;padding:8px 12px;font-size:11px}
+  .top{height:auto;min-height:54px;padding:9px 12px;gap:8px;flex-wrap:wrap}
+  .content{padding:17px 12px 30px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .card{padding:13px}
+  .card-value{font-size:21px}
+  .panel{padding:14px}
+}
+
 </style></head><body><div class="layout"><aside class="side"><div class="brand">SKC<small>אזור מנהלי ארגון</small></div><div><div class="nav-label">תפריט ראשי</div><nav class="nav" id="nav"></nav></div><div class="side-note">הגישה לנתונים ולפעולות תוגבל לפי הרשאות המשתמש כפי שנבדקות בשרת.</div></aside>
 <main class="main"><header class="top"><div class="crumb">SKC / <span id="crumb">לוח בקרה</span></div><div class="identity"><span class="user-name" id="userName">טוען משתמש…</span><span class="role" id="roleLabel">בודק הרשאות</span><button class="action" id="logout">יציאה</button></div></header><div class="content">
 <section class="panel cabinet-context" id="cabinetContext" style="display:none">
