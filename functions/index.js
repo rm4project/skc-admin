@@ -190,6 +190,27 @@ exports.skcManufacturerGetOverview = onCall(async (request) => {
 });
 
 
+// עדכון שם וסטטוס של ארגון קיים על ידי מנהל יצרן מורשה.
+exports.skcManufacturerUpdateOrganization = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  const uid = request.auth.uid;
+  await getActiveManufacturer(uid);
+  const orgId = String(request.data?.orgId || "").trim();
+  const source = String(request.data?.source || "").trim();
+  const name = String(request.data?.name || "").trim();
+  const active = request.data?.active;
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(orgId) || !["legacy", "skc"].includes(source) || !name || name.length > 100 || typeof active !== "boolean") {
+    throw new HttpsError("invalid-argument", "פרטי הארגון אינם תקינים");
+  }
+  const orgPath = source === "skc" ? "skc/organizations/" + orgId : "organizations/" + orgId;
+  const orgRef = db.ref(orgPath);
+  const snapshot = await orgRef.get();
+  if (!snapshot.exists()) throw new HttpsError("not-found", "הארגון לא נמצא");
+  await orgRef.update({ name, active });
+  logger.info("Manufacturer updated organization", { uid, orgId, source, active });
+  return { success: true, orgId, name, active };
+});
+
 // איתור בקרים שדיווחו לנתיב הקיים אך עדיין לא שויכו לארגון.
 exports.skcManufacturerGetUnassignedCabinets = onCall(async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
