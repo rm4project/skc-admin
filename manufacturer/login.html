@@ -34,6 +34,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 import { firebaseConfig } from "./firebase-config.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app,"europe-west1");
 const verifyManufacturer=httpsCallable(functions,"skcManufacturerCheck");
+const checkManufacturerEligibility=httpsCallable(functions,"skcManufacturerEligibility");
 const $=id=>document.getElementById(id);
 let resolver=null,totpSecret=null;
 function showStep(id){document.querySelectorAll(".step").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");}
@@ -51,6 +52,7 @@ $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();clearMessage();$("loginBtn").disabled=true;
  try{
   const cred=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+  await checkManufacturerEligibility();
   const factors=multiFactor(cred.user).enrolledFactors;
   if(!factors.length){const session=await multiFactor(cred.user).getSession();totpSecret=await TotpMultiFactorGenerator.generateSecret(session);showStep("enrollStep");$("qr").innerHTML="";$("secretText").textContent=totpSecret.secretKey;const uri=totpSecret.generateQrCodeUrl(cred.user.email,"SKC Manufacturer Portal");if(window.QRCode)new QRCode($("qr"),{text:uri,width:180,height:180});else $("qr").textContent="לא ניתן להציג QR בדפדפן זה";message("יש להשלים הגדרת אימות דו־שלבי לפני הכניסה.","info");}
   else {await signOut(auth);message("החשבון דורש אימות דו־שלבי. יש להתחבר שוב כדי להזין קוד.","info");}
