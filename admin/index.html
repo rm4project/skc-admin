@@ -57,6 +57,7 @@
   <div id="createSystemAdminMessage" class="notice" style="display:none;margin-top:14px;white-space:pre-wrap;word-break:break-word"></div>
   <p class="sub" style="margin-top:12px">יצירת חשבונות זמינה כרגע באמולטור בלבד. לא יבוצע שינוי בסביבת הייצור.</p>
 </section></section>
+<section class="page" id="page-reports"><div class="eyebrow">ORGANIZATION ACTIVITY REPORTS</div><h1>דוח פעילות ארגוני</h1><p class="sub">דוח מאוחד של תנועות מפתחות, עובדים והרשאות, תגי RFID, שבבי OneWire והעברות בעלות בכל הארונות שהוקצו לך. הנתונים נשלפים בהתאם להרשאות שנבדקות בשרת.</p><section class="panel"><h2>הגדרת הדוח</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end"><label style="font-size:12px">מתאריך<input id="orgReportFrom" type="date" style="display:block;width:100%;padding:10px;margin-top:5px;border:1px solid var(--l);border-radius:8px"></label><label style="font-size:12px">עד תאריך<input id="orgReportTo" type="date" style="display:block;width:100%;padding:10px;margin-top:5px;border:1px solid var(--l);border-radius:8px"></label><label style="font-size:12px">ארון<select id="orgReportCabinet" style="display:block;width:100%;padding:10px;margin-top:5px;border:1px solid var(--l);border-radius:8px"><option value="all">כל הארונות המורשים</option></select></label><label style="font-size:12px">סוג פעולה<select id="orgReportType" style="display:block;width:100%;padding:10px;margin-top:5px;border:1px solid var(--l);border-radius:8px"><option value="all">כל סוגי הפעולות</option><option value="movement">תנועות מפתחות</option><option value="user">עובדים והרשאות</option><option value="rfid">תגי RFID</option><option value="keyChip">שבבי מפתחות</option><option value="ownership">העברות בעלות</option></select></label><label style="font-size:12px;grid-column:span 2">חיפוש עובד / מפתח / מזהה<input id="orgReportSearch" placeholder="הקלד שם עובד, מפתח או מזהה" style="display:block;width:100%;padding:10px;margin-top:5px;border:1px solid var(--l);border-radius:8px"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="action" id="loadOrgReport" type="button">הפקת דוח</button><button class="action" id="exportOrgReport" type="button" style="background:#16845b" disabled>ייצוא ל‑Excel</button></div></div><div id="orgReportSummary" class="sub" style="margin-top:14px">בחר טווח תאריכים ולחץ על הפקת דוח. ניתן לבחור עד שנה אחת.</div><div id="orgReportNotice" class="notice" style="display:none;margin-top:10px"></div></section><section class="panel"><h2>תוצאות הדוח</h2><div id="orgReportTable" style="overflow:auto"><div class="notice">עדיין לא הופק דוח.</div></div></section></section>
 <section class="page" id="page-settings"><div class="eyebrow">ORGANIZATION SETTINGS</div><h1>הגדרות ארגון</h1><p class="sub">פרטי הארגון והגדרות סביבת העבודה.</p><section class="panel"><div class="notice">ההגדרות יוצגו לאחר הגדרת פעולות שרת ייעודיות והרשאות מתאימות.</div></section></section>
 </div></main></div>
 <script type="module">
@@ -79,12 +80,12 @@ const getCabinetUsers=httpsCallable(functions,"skcAdminGetCabinetUsers");
 const updateCabinetUser=httpsCallable(functions,"skcAdminUpdateCabinetUser");
 const manageRfidCard=httpsCallable(functions,"skcAdminManageRfidCard");
 const manageKey=httpsCallable(functions,"skcAdminManageKey");
-const getCabinetHistory=httpsCallable(functions,"skcAdminGetCabinetHistory");
+const getCabinetHistory=httpsCallable(functions,"skcAdminGetCabinetHistory");\nconst getOrganizationHistory=httpsCallable(functions,"skcAdminGetOrganizationHistory");
 let employeeData=null,editingEmployee=null,currentRole=null;
 
 let managedSystemAdmins=[],managedCabinets=[],editingSystemAdmin=null;
 
-const menus={primaryAdmin:[["home","לוח בקרה"],["cabinets","ארונות הארגון"],["users","מנהלי מערכת"],["settings","הגדרות ארגון"]],systemAdmin:[["home","לוח בקרה"],["cabinets","הארונות שלי"],["users","עובדים והרשאות"]]};
+const menus={primaryAdmin:[["home","לוח בקרה"],["cabinets","ארונות הארגון"],["reports","דוחות פעילות"],["users","מנהלי מערכת"],["settings","הגדרות ארגון"]],systemAdmin:[["home","לוח בקרה"],["cabinets","הארונות שלי"],["reports","דוחות פעילות"],["users","עובדים והרשאות"]]};
 function page(id,label){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+id));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("crumb").textContent=label}
 $("logout").addEventListener("click",async()=>{await signOut(auth);sessionStorage.removeItem("skcAdminRole");location.replace("./login.html")});
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("./login.html");return}try{let d;try{d=(await checkPrimary()).data;if(d.role!=="primaryAdmin")throw Error("ROLE_MISMATCH")}catch(e){if(e.code!=="functions/permission-denied"&&e.message!=="ROLE_MISMATCH")throw e;d=(await checkSystem()).data;if(d.role!=="systemAdmin")throw Error("ROLE_MISMATCH")}
@@ -350,6 +351,61 @@ if(role==="primaryAdmin"){
 
 const cabinetOverview=(await getCabinetOverview()).data;
 const authorizedCabinets=cabinetOverview.cabinets||[];
+const orgReportState={events:[],loaded:false,truncated:false,total:0};
+const reportEsc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const reportLabels={movement:{take:"הוצאת מפתח",return:"החזרת מפתח"},user:{create:"יצירת עובד",update:"עדכון עובד והרשאות",deactivate:"ביטול עובד"},rfid:{assignPending:"שיוך תג RFID",revokeUser:"ביטול תג RFID"},keyChip:{register:"רישום שבב חדש",replace:"החלפת שבב",rename:"שינוי שם מפתח"},ownership:{transfer:"העברת בעלות"}};
+const reportAction=e=>reportLabels[e.type]?.[e.action]||e.action||"פעולה";
+const localDateString=date=>{const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;};
+const reportToday=new Date(),reportStart=new Date(reportToday);reportStart.setDate(reportStart.getDate()-29);
+$("orgReportFrom").value=localDateString(reportStart);$("orgReportTo").value=localDateString(reportToday);
+$("orgReportCabinet").innerHTML='<option value="all">כל הארונות המורשים</option>'+authorizedCabinets.map(c=>'<option value="'+reportEsc(c.cabinetId)+'">'+reportEsc(c.cabinetId)+(c.cabinetName?" · "+reportEsc(c.cabinetName):"")+'</option>').join("");
+function getFilteredOrgReport(){
+  const type=$("orgReportType").value,cabinet=$("orgReportCabinet").value,term=$("orgReportSearch").value.trim().toLocaleLowerCase("he");
+  return orgReportState.events.filter(e=>(type==="all"||e.type===type)&&(cabinet==="all"||e.cabinetId===cabinet)&&
+    (!term||[e.userName,e.userId,e.keyName,e.keyId,e.action,e.tagLast6,e.changedBy,e.cabinetId,e.cabinetName,e.fromOrgName,e.toOrgName].join(" ").toLocaleLowerCase("he").includes(term)));
+}
+function renderOrgReport(){
+  const list=getFilteredOrgReport();
+  $("orgReportSummary").textContent="מוצגות "+list.length+" פעולות מתוך "+orgReportState.total+" פעולות בטווח שנשלפו ב-"+authorizedCabinets.length+" ארונות מורשים.";
+  $("exportOrgReport").disabled=!list.length;
+  if(orgReportState.truncated){$("orgReportNotice").style.display="block";$("orgReportNotice").textContent="הדוח עשוי להיות חלקי: הגעת למגבלת הרשומות שנשלפות מכל ארון או למגבלת 10,000 תוצאות. צמצם את טווח התאריכים כדי לקבל דוח ממוקד יותר.";}
+  else $("orgReportNotice").style.display="none";
+  $("orgReportTable").innerHTML=list.length?'<table style="width:100%;border-collapse:collapse;min-width:980px"><thead><tr>'+["תאריך ושעה","ארון","סוג פעולה","עובד / מבצע","מפתח / פרטים","תא","מזהה נוסף"].map(h=>'<th style="text-align:right;padding:10px;border-bottom:1px solid var(--l)">'+h+'</th>').join("")+'</tr></thead><tbody>'+list.map(e=>{
+    const dt=e.when?new Date(e.when):null,date=dt?dt.toLocaleDateString("he-IL"):"תאריך לא ידוע",time=dt?dt.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"";
+    const person=e.userName||e.userId||e.changedBy||"—",subject=e.keyName||e.fromOrgName||e.details||"—";
+    const extra=e.type==="rfid"||e.type==="keyChip"?"מסתיים ב-"+(e.tagLast6||"—"):e.type==="ownership"?"לארגון "+(e.toOrgName||"—"):e.tagLast6||"—";
+    return '<tr>'+[date+" "+time,e.cabinetId+(e.cabinetName?" · "+e.cabinetName:""),reportAction(e),person,subject,e.slot||"—",extra].map(v=>'<td style="padding:10px;border-bottom:1px solid var(--l)">'+reportEsc(v)+'</td>').join("")+'</tr>';
+  }).join("")+'</tbody></table>':'<div class="notice">לא נמצאו פעולות התואמות לסינון שבחרת.</div>';
+}
+async function loadOrgReport(){
+  const from=$("orgReportFrom").value,to=$("orgReportTo").value,button=$("loadOrgReport");
+  if(!from||!to||from>to){$("orgReportNotice").style.display="block";$("orgReportNotice").textContent="יש לבחור טווח תאריכים תקין.";return;}
+  if(new Date(to+"T00:00:00")-new Date(from+"T00:00:00")>366*24*60*60*1000){$("orgReportNotice").style.display="block";$("orgReportNotice").textContent="ניתן להפיק דוח לטווח של עד שנה אחת.";return;}
+  button.disabled=true;$("orgReportTable").innerHTML='<div class="notice">מפיק דוח מכל הארונות המורשים…</div>';$("orgReportNotice").style.display="none";
+  try{
+    const result=await getOrganizationHistory({from,to}),data=result.data||{};
+    orgReportState.events=Array.isArray(data.events)?data.events:[];orgReportState.total=Number(data.total)||orgReportState.events.length;orgReportState.truncated=data.truncated===true;orgReportState.loaded=true;
+    renderOrgReport();
+  }catch(e){
+    console.error(e);orgReportState.events=[];orgReportState.loaded=false;$("orgReportTable").innerHTML='<div class="notice">הפקת הדוח נכשלה. בדוק הרשאות וזמינות האמולטור.</div>';
+    $("orgReportNotice").style.display="block";$("orgReportNotice").textContent=e.code==="functions/failed-precondition"?"דוחות פעילות ארגוניים זמינים כרגע באמולטור בלבד.":"אין אפשרות להפיק את הדוח כרגע. בדוק הרשאות או את טווח התאריכים.";
+    $("orgReportSummary").textContent="";
+  }finally{button.disabled=false;}
+}
+function exportOrgReport(){
+  const list=getFilteredOrgReport();if(!list.length)return;
+  const rows=[["תאריך","שעה","מזהה ארון","שם ארון","סוג פעולה","פעולה","עובד / מבצע","מזהה עובד","מפתח / פרטים","מזהה מפתח","תא","סיומת תג / שבב","ארגון קודם","ארגון יעד","מזהה מבצע"]];
+  for(const e of list){const dt=e.when?new Date(e.when):null;rows.push([dt?dt.toLocaleDateString("he-IL"):"",dt?dt.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"",e.cabinetId,e.cabinetName,e.type,reportAction(e),e.userName||e.userId||e.changedBy||"",e.userId||"",e.keyName||e.fromOrgName||e.details||"",e.keyId||"",e.slot||"",e.tagLast6||"",e.fromOrgName||"",e.toOrgName||"",e.changedBy||""]);}
+  const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="SKC-organization-activity-"+$("orgReportFrom").value+"-to-"+$("orgReportTo").value+".csv";
+  document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
+$("loadOrgReport").addEventListener("click",loadOrgReport);
+$("exportOrgReport").addEventListener("click",exportOrgReport);
+["orgReportCabinet","orgReportType"].forEach(id=>$(id).addEventListener("change",()=>{if(orgReportState.loaded)renderOrgReport();}));
+$("orgReportSearch").addEventListener("input",()=>{if(orgReportState.loaded)renderOrgReport();});
+
 if(role==="primaryAdmin"){
   $("systemAdminCabinetHint").textContent=authorizedCabinets.length
     ? "בחר ארון אחד או יותר. ניתן לשנות את ההקצאות בהמשך דרך תהליך ניהול ייעודי."
