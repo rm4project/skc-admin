@@ -6,7 +6,7 @@
 <main class="main"><header class="top"><div class="crumb">SKC / <span id="crumb">לוח בקרה</span></div><div><span class="role" id="roleLabel">בודק הרשאות</span><button class="action" id="logout">יציאה</button></div></header><div class="content">
 <section class="page active" id="page-home"><div class="eyebrow">SECURE ADMIN AREA</div><h1 id="welcome">בודק הרשאות…</h1><p class="sub" id="intro">המערכת מאמתת את ההרשאות מול השרת.</p><div class="cards" id="cards"></div><section class="panel"><h2>סטטוס סביבת הניהול</h2><div class="notice" id="notice">טוען פרטי הרשאה…</div></section></section>
 <section class="page" id="page-cabinets"><div class="eyebrow">CABINET ACCESS</div><h1 id="cabTitle">הארונות שלי</h1><p class="sub">הארונות יוצגו לפי שיוך הארגון וההרשאות שהשרת אישר לחשבון זה.</p><section class="panel"><h2>רשימת ארונות מורשים</h2><p class="sub" id="cabinetAccessNote">טוען נתונים מאובטחים…</p><div class="table-wrap"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:12px">מזהה ארון</th><th style="text-align:right;padding:12px">שם הארון</th><th style="text-align:right;padding:12px">גרסת קושחה</th><th style="text-align:right;padding:12px">תקשורת אחרונה</th><th style="text-align:right;padding:12px">מצב</th></tr></thead><tbody id="assignedCabinetRows"><tr><td colspan="5" style="padding:18px;text-align:center">טוען…</td></tr></tbody></table></div></section></section>
-<section class="page" id="page-users"><div class="eyebrow">USER MANAGEMENT</div><h1>מנהלי מערכת</h1><p class="sub">ניהול משתמשים והרשאות בארגון.</p><section class="panel">
+<section class="page" id="page-users"><div class="eyebrow">USER MANAGEMENT</div><h1>ניהול משתמשים והרשאות</h1><p class="sub">ניהול מנהלי מערכת, עובדי הארגון והרשאות הגישה לארונות.</p><section class="panel">
   <h2>ניהול עובדים והרשאות מפתחות</h2>
   <p class="sub">בחר ארון מחובר כדי לצפות בעובדים, לערוך תפקיד והרשאות מפתחות או לבטל עובד. ביטול עובד משבית את התג ומסיר הרשאות, תוך שמירת היסטוריה.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
@@ -29,7 +29,7 @@
     <div style="display:grid;gap:10px;margin-top:12px">
       <label>שם מלא<input id="employeeEditName" maxlength="100" style="display:block;width:100%;padding:10px;border:1px solid var(--l);border-radius:8px"></label>
       <label>דוא״ל (לא חובה)<input id="employeeEditEmail" type="email" maxlength="150" style="display:block;width:100%;padding:10px;border:1px solid var(--l);border-radius:8px"></label>
-      <label>תפקיד<select id="employeeEditRole" style="display:block;width:100%;padding:10px;border:1px solid var(--l);border-radius:8px"><option value="user">עובד</option><option value="admin">מנהל ארון</option></select></label>
+      <label>תפקיד<select id="employeeEditRole" style="display:block;width:100%;padding:10px;border:1px solid var(--l);border-radius:8px"><option value="user">עובד</option><option value="admin">מנהל ארון</option></select></label><p class="sub">חשוב: מנהל ארון מקבל גישה לכל המפתחות. הרשאות פרטניות לפי מפתח חלות על עובד רגיל.</p>
       <div><strong>מפתחות מורשים</strong><div id="employeeEditKeys" style="display:grid;gap:7px;margin-top:8px"></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="action" type="button" id="saveEmployeeEdit">שמירת שינויים</button><button class="action" type="button" id="deactivateEmployee" style="background:#b45309">ביטול עובד והרשאות</button><button class="action" type="button" id="cancelEmployeeEdit" style="background:#64748b">ביטול</button></div>
     </div>
@@ -117,9 +117,9 @@ currentRole=role;
     editingEmployee=employeeData?.employees.find(x=>x.id===id);if(!editingEmployee)return;
     $("employeeEditTitle").textContent="עריכת עובד: "+editingEmployee.name;
     $("employeeEditName").value=editingEmployee.name;$("employeeEditEmail").value=editingEmployee.email;$("employeeEditRole").value=editingEmployee.role;
-    const assigned=new Set(employeeData.keys.filter(k=>k.accessMode==="all"||(k.accessMode==="specific"&&k.allowedUsers.split(",").map(x=>x.trim()).includes(id))).map(k=>k.id));
+    const assigned=new Set(employeeData.keys.filter(k=>editingEmployee.role==="admin"||k.accessMode==="all"||(k.accessMode==="specific"&&k.allowedUsers.split(",").map(x=>x.trim()).includes(id))).map(k=>k.id));
     employeeKeys.innerHTML=employeeData.keys.map(k=>'<label style="display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--l);border-radius:8px"><input type="checkbox" name="employeeKey" value="'+escEmployee(k.id)+'" '+(assigned.has(k.id)?"checked":"")+'><span>'+escEmployee(k.name)+' '+(k.present?"":"(לא מוחזר)")+'</span></label>').join("")||'<span class="sub">אין מפתחות בארון.</span>';
-    $("employeeEditPanel").style.display="block";employeeMessage.style.display="none";
+    $("employeeEditPanel").style.display="block";employeeMessage.style.display="none";\n    $("employeeEditRole").onchange=()=>{const isAdmin=$("employeeEditRole").value==="admin";employeeKeys.querySelectorAll('input[name="employeeKey"]').forEach(x=>{x.disabled=isAdmin;if(isAdmin)x.checked=true;});};\n    $("employeeEditRole").dispatchEvent(new Event("change"));
   }
   async function saveEmployee(action){
     if(!editingEmployee)return;
