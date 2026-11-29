@@ -80,7 +80,7 @@ html:not([data-authorized='true']) body{visibility:hidden}
         <div id="createOrganizationMessage" class="notice" style="display:none;margin-top:14px;white-space:pre-wrap;word-break:break-word"></div>
         <div class="panel-note" style="margin-top:12px">בשלב הנוכחי יצירת החשבון זמינה באמולטור בלבד. לא נוצר חשבון או נשלח קישור בסביבת הייצור.</div>
       </section>
-      <section class="panel"><div class="panel-head"><div><h2>רשימת ארגונים</h2><span class="panel-note" id="organizationCountNote">טוען נתונים מאובטחים…</span></div><input id="organizationSearch" class="search" placeholder="חיפוש לפי שם או מזהה ארגון" aria-label="חיפוש ארגונים"></div><div class="table-wrap"><table><thead><tr><th>שם הארגון</th><th>מזהה ארגון</th><th>מצב</th><th>מספר ארונות</th></tr></thead><tbody id="organizationRows"><tr><td colspan="4" class="empty">טוען נתונים…</td></tr></tbody></table></div></section>
+      <section class="panel"><div class="panel-head"><div><h2>רשימת ארגונים</h2><span class="panel-note" id="organizationCountNote">טוען נתונים מאובטחים…</span></div><input id="organizationSearch" class="search" placeholder="חיפוש לפי שם או מזהה ארגון" aria-label="חיפוש ארגונים"></div><div class="table-wrap"><table><thead><tr><th>שם הארגון</th><th>מזהה ארגון</th><th>מצב</th><th>מספר ארונות</th><th>פעולות</th></tr></thead><tbody id="organizationRows"><tr><td colspan="4" class="empty">טוען נתונים…</td></tr></tbody></table></div></section>
     </section>
     <section class="page" id="page-technicians"><div class="heading"><div><div class="eyebrow">TEAM ACCESS</div><h1>ניהול טכנאים</h1><div class="sub">חשבונות אישיים, אימות דו-שלבי והרשאות</div></div></div><section class="panel"><div class="empty">ניהול חשבונות יופעל לאחר חיבור Firebase Authentication ואימות הרשאות בצד השרת.</div></section></section>
     <section class="page" id="page-incidents"><div class="heading"><div><div class="eyebrow">SERVICE DESK</div><h1>תקלות ותחזוקה</h1><div class="sub">מסך פנימי לפורטל היצרן בלבד</div></div></div><section class="panel"><div class="empty">תקלות יוצגו כאן לאחר חיבור שירות הדיווח וההתראות.</div></section></section>
@@ -115,6 +115,7 @@ if(isLocal){
 }
 const checkManufacturer=httpsCallable(functions,"skcManufacturerCheck");
 const getOverview=httpsCallable(functions,"skcManufacturerGetOverview");
+const updateOrganization=httpsCallable(functions,"skcManufacturerUpdateOrganization");
 const createPrimaryAdmin=httpsCallable(functions,"skcCreatePrimaryAdmin");
 const getUnassignedCabinets=httpsCallable(functions,"skcManufacturerGetUnassignedCabinets");
 const registerCabinet=httpsCallable(functions,"skcManufacturerRegisterCabinet");
@@ -199,7 +200,7 @@ function renderOrganizations(query=""){
   const counts=new Map();
   overview.cabinets.forEach(c=>{if(c.orgId)counts.set(c.orgId,(counts.get(c.orgId)||0)+1);});
   const items=overview.organizations.filter(o=>!q||o.orgId.toLowerCase().includes(q)||o.name.toLowerCase().includes(q));
-  $("organizationRows").innerHTML=items.length?items.map(o=>`<tr><td><strong>${escapeHtml(o.name||"ללא שם")}</strong></td><td>${escapeHtml(o.orgId)}</td><td>${o.active?'<span style="color:var(--green);font-weight:700">פעיל</span>':'<span style="color:var(--red);font-weight:700">לא פעיל</span>'}</td><td>${counts.get(o.orgId)||0}</td></tr>`).join(""):'<tr><td colspan="4" class="empty">לא נמצאו ארגונים מתאימים.</td></tr>';
+  $("organizationRows").innerHTML=items.length?items.map(o=>`<tr><td><strong>${escapeHtml(o.name||"ללא שם")}</strong></td><td>${escapeHtml(o.orgId)}</td><td>${o.active?'<span style="color:var(--green);font-weight:700">פעיל</span>':'<span style="color:var(--red);font-weight:700">לא פעיל</span>'}</td><td>${counts.get(o.orgId)||0}</td><td><button class="btn secondary" type="button" data-edit-org="${escapeHtml(o.orgId)}">עריכה</button></td></tr>`).join(""):'<tr><td colspan="5" class="empty">לא נמצאו ארגונים מתאימים.</td></tr>';
   $("organizationCountNote").textContent=`מוצגים ${items.length} מתוך ${overview.organizations.length} ארגונים`;
 }
 async function loadOverview(){
@@ -301,6 +302,27 @@ function openCabinetRegistration(cabinetId){
 $("cabinetSearch").addEventListener("input",e=>renderCabinets(e.target.value));
 $("refreshUnassigned").addEventListener("click",loadUnassignedCabinets);
 
+$("organizationRows").addEventListener("click",async event=>{
+  const button=event.target.closest("[data-edit-org]");
+  if(!button)return;
+  const org=overview.organizations.find(item=>item.orgId===button.dataset.editOrg);
+  if(!org)return;
+  const name=prompt("שם הארגון:",org.name||"");
+  if(name===null)return;
+  const cleanName=name.trim();
+  if(!cleanName||cleanName.length>100){alert("יש להזין שם ארגון באורך 1 עד 100 תווים.");return;}
+  const active=confirm("לחץ אישור כדי להשאיר את הארגון פעיל. לחץ ביטול כדי להשבית אותו.");
+  button.disabled=true;
+  try{
+    await updateOrganization({orgId:org.orgId,source:org.source,name:cleanName,active});
+    await loadOverview();
+    alert("פרטי הארגון עודכנו בהצלחה.");
+  }catch(error){
+    console.error("Update organization failed",error);
+    alert(error.code==="functions/permission-denied"?"אין הרשאה לבצע את הפעולה.":"עדכון הארגון נכשל. לא בוצע שינוי.");
+    button.disabled=false;
+  }
+});
 $("organizationSearch").addEventListener("input",e=>renderOrganizations(e.target.value));
 $("createOrganizationForm").addEventListener("submit",async e=>{
   e.preventDefault();
