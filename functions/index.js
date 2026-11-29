@@ -300,6 +300,182 @@ exports.skcManufacturerRegisterCabinet = onCall(async (request) => {
 });
 
 
+// העברת ארון בין ארגונים דרך פורטל היצרן בלבד.
+exports.skcManufacturerTransferCabinet = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  if (process.env.FUNCTIONS_EMULATOR !== "true") {
+    throw new HttpsError("failed-precondition", "העברת ארונות זמינה כרגע באמולטור בלבד");
+  }
+
+  requireManufacturerTotp(request);
+  await getActiveManufacturer(request.auth.uid);
+
+  const cabinetId = String(request.data?.cabinetId || "").trim().toUpperCase();
+  const expectedOldOrgId = String(request.data?.fromOrgId || "").trim();
+  const newOrgId = String(request.data?.toOrgId || "").trim();
+  const confirmation = String(request.data?.confirmation || "").trim();
+
+  if (
+    !/^SKC-[0-9A-F]{6}$/.test(cabinetId) ||
+    !expectedOldOrgId ||
+    !/^[A-Za-z0-9_-]{1,128}$/.test(newOrgId) ||
+    confirmation !== cabinetId ||
+    expectedOldOrgId === newOrgId
+  ) {
+    throw new HttpsError("invalid-argument", "פרטי ההעברה או אישור ההעברה אינם תקינים");
+  }
+
+  const newOrgSnapshot = await db.ref(`skc/organizations/${newOrgId}`).get();
+  const newOrg = newOrgSnapshot.val();
+  if (!newOrg || newOrg.active !== true) {
+    throw new HttpsError("failed-precondition", "ארגון היעד אינו קיים או אינו פעיל");
+  }
+
+  const cabinetRef = db.ref(`cabinets/${cabinetId}`);
+  const transferId = db.ref("skc/audit/cabinetTransfers").push().key;
+  const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const lockRef = cabinetRef.child("_transferLock");
+
+  const lockResult = await lockRef.transaction((current) => {
+    if (current && Number(current.startedAt) > 0 &&
+        nowMs - Number(current.startedAt) < 10 * 60 * 1000) return;
+    return { id: transferId, startedAt: nowMs };
+  }, undefined, false);
+
+  if (!lockResult.committed) {
+    throw new HttpsError("aborted", "מתבצעת כרגע פעולה אחרת בארון זה. נסה שוב מאוחר יותר");
+  }
+
+  try {
+    const [cabinetSnapshot, systemAdminsSnapshot, oldSkcOrgSnapshot, oldLegacyOrgSnapshot] =
+      await Promise.all([
+        cabinetRef.get(),
+        db.ref("skc/security/systemAdmins").get(),
+        db.ref(`skc/organizations/${expectedOldOrgId}`).get(),
+        db.ref(`organizations/${expectedOldOrgId}`).get()
+      ]);
+
+    const cabinet = cabinetSnapshot.val();
+    if (!cabinet) throw new HttpsError("not-found", "הארון לא נמצא");
+    if (cabinet.orgId !== expectedOldOrgId) {
+      throw new HttpsError("failed-precondition", "שיוך הארון השתנה מאז פתיחת מסך ההעברה");
+    }
+    if (cabinet.suspended === true || cabinet.active === false) {
+      throw new HttpsError("failed-precondition", "לא ניתן להעביר ארון מושבת או לא פעיל");
+    }
+
+    const users = cabinet.users && typeof cabinet.users === "object" ? cabinet.users : {};
+    const cards = cabinet.rfidCards && typeof cabinet.rfidCards === "object" ? cabinet.rfidCards : {};
+    const keys = cabinet.keys && typeof cabinet.keys === "object" ? cabinet.keys : {};
+    const systemAdmins = systemAdminsSnapshot.val() || {};
+    const oldSkcOrg = oldSkcOrgSnapshot.val() || {};
+    const oldLegacyOrg = oldLegacyOrgSnapshot.val() || {};
+    const updates = {};
+
+    // הסרת הרשאות הארון מכל מנהלי המערכת שהוקצו אליו.
+    for (const [adminUid, systemAdmin] of Object.entries(systemAdmins)) {
+      if (systemAdmin?.assignedCabinets?.[cabinetId] === true) {
+        updates[`skc/security/systemAdmins/${adminUid}/assignedCabinets/${cabinetId}`] = null;
+        const adminOrgId = String(systemAdmin.orgId || expectedOldOrgId);
+        updates[`skc/organizations/${adminOrgId}/admins/${adminUid}/assignedCabinets/${cabinetId}`] = null;
+      }
+    }
+
+    // ניקוי שיוך ישן באתר הלקוחות הוותיק, אם קיים.
+    if (oldLegacyOrg.cabinets && oldLegacyOrg.cabinets[cabinetId]) {
+      updates[`organizations/${expectedOldOrgId}/cabinets/${cabinetId}`] = null;
+    }
+
+    // העברת בעלות ושמירת תיעוד גם מתחת לארון וגם ביומן הביקורת המרכזי.
+    const primaryAdmin = Object.values(newOrg.admins || {})
+      .find(member => member?.active === true && member.role === "primaryAdmin");
+    updates[`cabinets/${cabinetId}/orgId`] = newOrgId;
+    updates[`cabinets/${cabinetId}/clientEmail`] = primaryAdmin?.email || null;
+    updates[`cabinets/${cabinetId}/_transferLock`] = null;
+
+    // נתוני עובדים ותגים שייכים לארגון הישן ולכן אינם עוברים לבעלים החדש.
+    updates[`cabinets/${cabinetId}/users`] = null;
+    updates[`cabinets/${cabinetId}/rfidCards`] = null;
+    updates[`cabinets/${cabinetId}/rfidPending`] = null;
+
+    // שמות/מיפוי המפתחות והמצב הפיזי נשמרים; הרשאות עובדים והמחזיק מתאפסים.
+    for (const keyId of Object.keys(keys)) {
+      updates[`cabinets/${cabinetId}/keys/${keyId}/accessMode`] = "admin";
+      updates[`cabinets/${cabinetId}/keys/${keyId}/allowedUsers`] = "";
+      updates[`cabinets/${cabinetId}/keys/${keyId}/holderName`] = "";
+      updates[`cabinets/${cabinetId}/keys/${keyId}/takenDate`] = "";
+      updates[`cabinets/${cabinetId}/keys/${keyId}/takenTime`] = "";
+    }
+
+    // ביטול פקודות ממתינות והגדרות התראות של הארגון הקודם.
+    updates[`cabinets/${cabinetId}/remoteUnlock`] = false;
+    updates[`cabinets/${cabinetId}/guestName`] = null;
+    updates[`cabinets/${cabinetId}/remoteWifi`] = null;
+    updates[`cabinets/${cabinetId}/alertSettings`] = null;
+    updates[`cabinets/${cabinetId}/emailJsConfig`] = null;
+
+    const historyEntry = {
+      transferId,
+      fromOrgId: expectedOldOrgId,
+      fromOrgName: String(oldSkcOrg.name || oldLegacyOrg.name || oldLegacyOrg.displayName || ""),
+      toOrgId: newOrgId,
+      toOrgName: String(newOrg.name || ""),
+      transferredAt: now,
+      transferredBy: request.auth.uid,
+      usersRevoked: Object.keys(users).length,
+      rfidCardsRevoked: Object.keys(cards).length,
+      keyPermissionsReset: Object.keys(keys).length
+    };
+    updates[`cabinets/${cabinetId}/ownershipHistory/${transferId}`] = historyEntry;
+    updates[`skc/audit/cabinetTransfers/${transferId}`] = {
+      ...historyEntry,
+      cabinetId,
+      manufacturerUid: request.auth.uid
+    };
+
+    await db.ref().update(updates);
+
+    logger.info("Manufacturer transferred cabinet", {
+      manufacturerUid: request.auth.uid,
+      cabinetId,
+      fromOrgId: expectedOldOrgId,
+      toOrgId: newOrgId,
+      transferId
+    });
+
+    return {
+      success: true,
+      transferId,
+      cabinetId,
+      fromOrgId: expectedOldOrgId,
+      toOrgId: newOrgId,
+      revokedUsers: Object.keys(users).length,
+      revokedRfidCards: Object.keys(cards).length,
+      resetKeyPermissions: Object.keys(keys).length
+    };
+  } catch (error) {
+    try {
+      await lockRef.transaction(current =>
+        current?.id === transferId ? null : current,
+      undefined, false);
+    } catch (unlockError) {
+      logger.error("Cabinet transfer lock cleanup failed", {
+        cabinetId,
+        transferId,
+        message: unlockError.message
+      });
+    }
+    if (error instanceof HttpsError) throw error;
+    logger.error("Cabinet transfer failed", {
+      cabinetId,
+      transferId,
+      message: error.message
+    });
+    throw new HttpsError("internal", "העברת הארון נכשלה. לא הושלם שינוי בעלות");
+  }
+});
+
 // יצירת מנהל ראשי על ידי מנהל יצרן בלבד
 exports.skcCreatePrimaryAdmin = onCall(async (request) => {
   if (!request.auth) {
