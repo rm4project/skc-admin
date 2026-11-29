@@ -28,6 +28,17 @@ button.btn-danger { background: var(--danger); }
 button.btn-warning { background: var(--warning); } #guestUnlockButton:disabled { background:#9ca3af !important; color:#fff; cursor:not-allowed; opacity:1; }
 button.btn-secondary { background: #475569; }
 button.btn-manufacturer { background: #7c3aed; }
+
+/* Manufacturer portal dashboard */
+.mfg-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:12px; margin:18px 0; }
+.mfg-stat { background:#fff; border:1px solid var(--border); border-radius:10px; padding:15px 17px; }
+.mfg-stat .value { font-size:1.65rem; font-weight:800; color:#5b21b6; margin-top:5px; }
+.mfg-toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; background:#f8fafc; padding:13px; border:1px solid var(--border); border-radius:10px; margin:14px 0; }
+.mfg-toolbar input { flex:1; min-width:220px; }
+.mfg-table-wrap { overflow-x:auto; }
+#mfgCabinetsTableBody tr:hover { background:#f8fafc; }
+.mfg-empty { text-align:center; color:var(--muted); padding:28px !important; }
+
 .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
 .card {
 background: var(--card); border-radius: 10px; padding: 20px; margin-bottom: 20px;
@@ -303,12 +314,27 @@ body { background: #fff; }
 <button onclick="mfgCreateCustomerAndCabinet()" class="btn-manufacturer">הקם לקוח וארון</button>
 </div>
 </div>
+<div class="mfg-stats">
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.88rem;">סה״כ ארונות</div><div class="value" id="mfgTotalCount">0</div></div>
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.88rem;">מחוברים כרגע</div><div class="value" id="mfgOnlineCount">0</div></div>
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.88rem;">מנותקים</div><div class="value" id="mfgOfflineCount">0</div></div>
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.88rem;">שירות מוקפא</div><div class="value" id="mfgSuspendedCount">0</div></div>
+</div>
+<div class="mfg-toolbar">
+<input id="mfgCabinetSearch" type="search" placeholder="חיפוש לפי קוד ארון, שם לקוח או אימייל..." oninput="renderManufacturerTable(manufacturerCabinetsCache)" />
+<select id="mfgStatusFilter" onchange="renderManufacturerTable(manufacturerCabinetsCache)">
+<option value="all">כל הארונות</option><option value="online">מחוברים</option><option value="offline">מנותקים</option><option value="suspended">מוקפאים</option><option value="active">פעילים</option>
+</select>
+<button class="btn-secondary" onclick="document.getElementById('mfgCabinetSearch').value='';document.getElementById('mfgStatusFilter').value='all';renderManufacturerTable(manufacturerCabinetsCache)">נקה סינון</button>
+</div>
+<div class="mfg-table-wrap">
 <table>
 <thead>
 <tr><th>קוד ארון</th><th>שם הארון / לקוח</th><th>חיבור חי</th><th>IP / קושחה</th><th>אימייל / UID לקוח</th><th>שירות</th><th>פעולות יצרן</th></tr>
 </thead>
 <tbody id="mfgCabinetsTableBody"></tbody>
 </table>
+</div>
 </div>
 </div>
 <script>
@@ -860,31 +886,64 @@ if (prompt("הזן קוד יצרן SKC:") !== SUPER_ADMIN_PIN) return alert("ק�
 document.getElementById("manufacturerModal").classList.remove("hidden");
 db.ref("cabinets").on("value", snap => renderManufacturerTable(snap.val() || {}));
 }
+let manufacturerCabinetsCache = {};
+function escapeMfgHtml(value) {
+return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+}
 function renderManufacturerTable(allCabs) {
+manufacturerCabinetsCache = allCabs || {};
 const tbody = document.getElementById("mfgCabinetsTableBody");
+if (!tbody) return;
 tbody.innerHTML = "";
 const nowSec = Math.floor(Date.now() / 1000);
-Object.keys(allCabs).forEach(cabId => {
-const c = allCabs[cabId];
-const isOnline = (nowSec - (c.lastSeenEpoch || 0)) <= 25 && (c.lastSeenEpoch || 0) > 0;
-const isSuspended = !!c.suspended;
+const entries = Object.keys(manufacturerCabinetsCache).map(cabId => {
+const c = manufacturerCabinetsCache[cabId] || {};
+const online = (nowSec - (c.lastSeenEpoch || 0)) <= 25 && (c.lastSeenEpoch || 0) > 0;
+return { cabId, c, online, suspended: !!c.suspended };
+});
+const counts = {
+total: entries.length,
+online: entries.filter(x => x.online).length,
+offline: entries.filter(x => !x.online).length,
+suspended: entries.filter(x => x.suspended).length
+};
+document.getElementById("mfgTotalCount").textContent = counts.total;
+document.getElementById("mfgOnlineCount").textContent = counts.online;
+document.getElementById("mfgOfflineCount").textContent = counts.offline;
+document.getElementById("mfgSuspendedCount").textContent = counts.suspended;
+const query = (document.getElementById("mfgCabinetSearch")?.value || "").trim().toLowerCase();
+const filter = document.getElementById("mfgStatusFilter")?.value || "all";
+const visible = entries.filter(({cabId,c,online,suspended}) => {
+const haystack = [cabId,c.cabinetName,c.clientEmail,c.orgId].join(" ").toLowerCase();
+if (query && !haystack.includes(query)) return false;
+if (filter === "online" && !online) return false;
+if (filter === "offline" && online) return false;
+if (filter === "suspended" && !suspended) return false;
+if (filter === "active" && suspended) return false;
+return true;
+}).sort((a,b) => a.cabId.localeCompare(b.cabId));
+if (!visible.length) {
+tbody.innerHTML = '<tr><td colspan="7" class="mfg-empty">לא נמצאו ארונות התואמים לחיפוש.</td></tr>';
+return;
+}
+visible.forEach(({cabId,c,online,suspended}) => {
 const tr = document.createElement("tr");
-tr.innerHTML = `<td><strong>${cabId}</strong></td>
-<td>${c.cabinetName || "-"}</td>
-<td><span class="status-pill ${isOnline ? "status-online" : "status-offline"}">${isOnline ? "מחובר" : "מנותק"}</span><div style="font-size:0.75rem;color:var(--muted);">${c.lastSeen || ""}</div></td>
-<td><div>${c.ipAddress || "-"}</div><div style="font-size:0.75rem;">${c.firmware || "v3.2"}</div></td>
-<td><div>${c.clientEmail || "-"}</div><code style="font-size:0.72rem;">${c.orgId || "לא משויך"}</code></td>
-<td>${isSuspended ? "<strong style='color:var(--danger)'>מוקפא</strong>" : "<strong style='color:var(--success)'>פעיל</strong>"}</td>
+tr.innerHTML = `<td><strong>${escapeMfgHtml(cabId)}</strong></td>
+<td>${escapeMfgHtml(c.cabinetName || "-")}</td>
+<td><span class="status-pill ${online ? "status-online" : "status-offline"}">${online ? "מחובר" : "מנותק"}</span><div style="font-size:.75rem;color:var(--muted);">${escapeMfgHtml(c.lastSeen || "")}</div></td>
+<td><div dir="ltr">${escapeMfgHtml(c.ipAddress || "-")}</div><div style="font-size:.75rem;">${escapeMfgHtml(c.firmware || "לא ידוע")}</div></td>
+<td><div>${escapeMfgHtml(c.clientEmail || "-")}</div><code style="font-size:.72rem;">${escapeMfgHtml(c.orgId || "לא משויך")}</code></td>
+<td>${suspended ? '<strong style="color:var(--danger)">מוקפא</strong>' : '<strong style="color:var(--success)">פעיל</strong>'}</td>
 <td><div style="display:flex;gap:5px;flex-wrap:wrap;">
-<button data-action="unlock" class="btn-warning" style="padding:4px 7px;font-size:0.8rem;">🔓 פתיחה</button>
-<button data-action="suspend" class="btn-secondary" style="padding:4px 7px;font-size:0.8rem;">${isSuspended ? "הפעל" : "הקפא"}</button>
-<button data-action="wifi" class="btn-manufacturer" style="padding:4px 7px;font-size:0.8rem;">📶 WiFi</button>
-<button data-action="reset" class="btn-secondary" style="padding:4px 7px;font-size:0.8rem;">🔑 איפוס סיסמה</button>
-<button data-action="owner" class="btn-secondary" style="padding:4px 7px;font-size:0.8rem;">📧 החלף מייל</button>
-<button data-action="delete" class="btn-danger" style="padding:4px 7px;font-size:0.8rem;">🗑️ מחק</button>
+<button data-action="unlock" class="btn-warning" style="padding:4px 7px;font-size:.8rem;">🔓 פתיחה</button>
+<button data-action="suspend" class="btn-secondary" style="padding:4px 7px;font-size:.8rem;">${suspended ? "הפעל" : "הקפא"}</button>
+<button data-action="wifi" class="btn-manufacturer" style="padding:4px 7px;font-size:.8rem;">📶 WiFi</button>
+<button data-action="reset" class="btn-secondary" style="padding:4px 7px;font-size:.8rem;">🔑 איפוס סיסמה</button>
+<button data-action="owner" class="btn-secondary" style="padding:4px 7px;font-size:.8rem;">📧 החלף מייל</button>
+<button data-action="delete" class="btn-danger" style="padding:4px 7px;font-size:.8rem;">🗑️ מחק</button>
 </div></td>`;
 tr.querySelector('[data-action="unlock"]').addEventListener("click", () => mfgTechUnlock(cabId));
-tr.querySelector('[data-action="suspend"]').addEventListener("click", () => mfgToggleSuspend(cabId, !isSuspended));
+tr.querySelector('[data-action="suspend"]').addEventListener("click", () => mfgToggleSuspend(cabId, !suspended));
 tr.querySelector('[data-action="wifi"]').addEventListener("click", () => mfgRemoteWifi(cabId));
 tr.querySelector('[data-action="reset"]').addEventListener("click", () => mfgResetClientPass(c.clientEmail || ""));
 tr.querySelector('[data-action="owner"]').addEventListener("click", () => mfgChangeClientOwner(cabId, c.cabinetName || cabId, c.orgId || ""));
