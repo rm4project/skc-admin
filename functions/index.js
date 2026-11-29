@@ -365,9 +365,25 @@ exports.skcManufacturerTransferCabinet = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "לא ניתן להעביר ארון מושבת או לא פעיל");
     }
 
+    const lastSeenEpoch = Number(cabinet.lastSeenEpoch) || 0;
+    const nowEpoch = Math.floor(Date.now() / 1000);
+    if (lastSeenEpoch <= 0 || nowEpoch < lastSeenEpoch || nowEpoch - lastSeenEpoch > 25) {
+      throw new HttpsError("failed-precondition", "יש לחבר את הארון לרשת ולהמתין לדיווח עדכני לפני העברת בעלות");
+    }
+
     const users = cabinet.users && typeof cabinet.users === "object" ? cabinet.users : {};
     const cards = cabinet.rfidCards && typeof cabinet.rfidCards === "object" ? cabinet.rfidCards : {};
     const keys = cabinet.keys && typeof cabinet.keys === "object" ? cabinet.keys : {};
+    const keysNotReturned = Object.entries(keys)
+      .filter(([, key]) => !key || key.present !== true)
+      .map(([keyId]) => keyId);
+    if (keysNotReturned.length > 0) {
+      throw new HttpsError(
+        "failed-precondition",
+        "לא ניתן להעביר ארון לפני שכל המפתחות מוחזרים ומצבם מאומת. מפתחות לבדיקה: " +
+          keysNotReturned.slice(0, 10).join(", ")
+      );
+    }
     const systemAdmins = systemAdminsSnapshot.val() || {};
     const oldSkcOrg = oldSkcOrgSnapshot.val() || {};
     const oldLegacyOrg = oldLegacyOrgSnapshot.val() || {};
