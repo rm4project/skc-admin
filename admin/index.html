@@ -36,7 +36,7 @@
   </div>
   <div id="employeeManageMessage" class="notice" style="display:none;margin-top:12px;white-space:pre-wrap"></div>
   <div class="panel" id="rfidManagementPanel" style="margin-top:18px"><h2>ניהול תגי זיהוי לעובדים (RFID)</h2><p class="sub">תג חדש מזוהה בבקר ומופיע כאן לשיוך. שיוך תג חדש לעובד מחליף אוטומטית את התג הפעיל הקודם שלו. המערכת מציגה רק 6 ספרות אחרונות.</p><div id="pendingRfidList" class="notice">טוען תגי RFID שזוהו…</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-top:12px"><select id="pendingRfidSelect" style="padding:10px;border:1px solid var(--l);border-radius:8px"><option value="">בחר תג חדש…</option></select><select id="pendingRfidEmployee" style="padding:10px;border:1px solid var(--l);border-radius:8px"><option value="">בחר עובד לשיוך…</option></select><button class="action" type="button" id="assignPendingRfid">שיוך התג לעובד</button></div><div id="rfidManageMessage" class="notice" style="display:none;margin-top:10px"></div></div><div class="panel" id="keyChipManagementPanel" style="margin-top:18px"><h2>ניהול שבבי זיהוי למפתחות (OneWire)</h2><p class="sub">הבקר מזהה את השבב הפיזי שמוצמד למפתח באמצעות מזהה OneWire בן 16 ספרות הקסדצימליות. כאן ניתן לרשום מפתח חדש או להחליף שבב במפתח קיים.</p><div id="unregisteredKeyNotice" class="notice">בודק אם זוהה שבב מפתח חדש…</div><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:10px"><input id="detectedKeyName" placeholder="שם המפתח החדש" maxlength="100" style="flex:1;min-width:180px;padding:10px;border:1px solid var(--l);border-radius:8px"><button class="action" type="button" id="registerDetectedKey" disabled>רישום מפתח חדש</button></div><h3 style="font-size:14px;margin:18px 0 8px">המפתחות והשבבים המשויכים</h3><div id="keyChipList" style="display:grid;gap:9px"><div class="notice">בחר ארון כדי לטעון מפתחות.</div></div><div id="keyChipManageMessage" class="notice" style="display:none;margin-top:10px"></div></div>
-<div class="panel" id="cabinetHistoryPanel" style="margin-top:18px"><h2>היסטוריית פעילות הארון</h2><p class="sub">תנועות הוצאת והחזרת מפתחות, שינויים בעובדים ובהרשאות, שיוכי תגי RFID, החלפות שבבים והעברות בעלות. הנתונים מוצגים לפי הרשאות הארון שלך.</p><div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:12px 0"><button class="action" type="button" id="loadCabinetHistory">טעינת היסטוריה</button><select id="historyTypeFilter" style="padding:10px;border:1px solid var(--l);border-radius:8px"><option value="all">כל סוגי הפעולות</option><option value="movement">תנועות מפתחות</option><option value="user">עובדים והרשאות</option><option value="rfid">תגי RFID</option><option value="keyChip">שבבי מפתחות</option><option value="ownership">העברות בעלות</option></select><input id="historySearch" placeholder="חיפוש לפי עובד או מפתח" style="flex:1;min-width:180px;padding:10px;border:1px solid var(--l);border-radius:8px"></div><div id="historySummary" class="sub">בחר ארון ולחץ על טעינת היסטוריה.</div><div id="cabinetHistoryList" style="overflow:auto;margin-top:10px"><div class="notice">ההיסטוריה עדיין לא נטענה.</div></div><div id="historyMessage" class="notice" style="display:none;margin-top:10px"></div></div>
+<div class="panel" id="cabinetHistoryPanel" style="margin-top:18px"><h2>היסטוריית פעילות הארון</h2><p class="sub">תנועות הוצאת והחזרת מפתחות, שינויים בעובדים ובהרשאות, שיוכי תגי RFID, החלפות שבבים והעברות בעלות. הנתונים מוצגים לפי הרשאות הארון שלך.</p><div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:12px 0"><button class="action" type="button" id="loadCabinetHistory">טעינת היסטוריה</button><button class="action" type="button" id="exportCabinetHistory" style="background:#16845b">ייצוא ל‑Excel</button><input id="historyDateFrom" type="date" title="מתאריך" aria-label="מתאריך" style="padding:10px;border:1px solid var(--l);border-radius:8px"><input id="historyDateTo" type="date" title="עד תאריך" aria-label="עד תאריך" style="padding:10px;border:1px solid var(--l);border-radius:8px"><select id="historyTypeFilter" style="padding:10px;border:1px solid var(--l);border-radius:8px"><option value="all">כל סוגי הפעולות</option><option value="movement">תנועות מפתחות</option><option value="user">עובדים והרשאות</option><option value="rfid">תגי RFID</option><option value="keyChip">שבבי מפתחות</option><option value="ownership">העברות בעלות</option></select><input id="historySearch" placeholder="חיפוש לפי עובד או מפתח" style="flex:1;min-width:180px;padding:10px;border:1px solid var(--l);border-radius:8px"></div><div id="historySummary" class="sub">בחר ארון ולחץ על טעינת היסטוריה.</div><div id="cabinetHistoryList" style="overflow:auto;margin-top:10px"><div class="notice">ההיסטוריה עדיין לא נטענה.</div></div><div id="historyMessage" class="notice" style="display:none;margin-top:10px"></div></div>
   <h2>ניהול מנהלי מערכת קיימים</h2>
   <p class="sub">עדכון הקצאות ארונות והפעלה או השבתה של חשבונות קיימים.</p>
   <button class="action" type="button" id="refreshSystemAdmins">רענון רשימה</button>
@@ -217,11 +217,20 @@ currentRole=role;
     };
     return labels[e.type]?.[e.action]||e.action||"פעולה";
   };
-  function renderCabinetHistory(){
+  function getFilteredCabinetHistory(){
     const type=$("historyTypeFilter").value,term=$("historySearch").value.trim().toLocaleLowerCase("he");
-    const list=cabinetHistoryEvents.filter(e=>(type==="all"||e.type===type)&&
-      (!term||[e.userName,e.userId,e.keyName,e.keyId,e.action,e.tagLast6].join(" ").toLocaleLowerCase("he").includes(term)));
-    $("historySummary").textContent="מוצגות "+list.length+" מתוך "+cabinetHistoryEvents.length+" פעולות שנשלפו. נשמרות עד 1,000 פעולות אחרונות מהמקורות הזמינים.";
+    const from=$("historyDateFrom").value,to=$("historyDateTo").value;
+    const fromTime=from?new Date(from+"T00:00:00").getTime():null;
+    const toTime=to?new Date(to+"T23:59:59.999").getTime():null;
+    return cabinetHistoryEvents.filter(e=>{
+      const searchable=[e.userName,e.userId,e.keyName,e.keyId,e.action,e.tagLast6,e.changedBy,e.fromOrgName,e.toOrgName].join(" ").toLocaleLowerCase("he");
+      return (type==="all"||e.type===type)&&(!term||searchable.includes(term))&&
+        (fromTime===null||(e.when&&e.when>=fromTime))&&(toTime===null||(e.when&&e.when<=toTime));
+    });
+  }
+  function renderCabinetHistory(){
+    const list=getFilteredCabinetHistory();
+    $("historySummary").textContent="מוצגות "+list.length+" מתוך "+cabinetHistoryEvents.length+" פעולות שנשלפו. ניתן לסנן לפי תאריך, סוג פעולה וטקסט. נשמרות עד 1,000 פעולות אחרונות מהמקורות הזמינים.";
     $("cabinetHistoryList").innerHTML=list.length?'<table style="width:100%;border-collapse:collapse;min-width:700px"><thead><tr><th style="text-align:right;padding:10px;border-bottom:1px solid var(--l)">תאריך ושעה</th><th style="text-align:right;padding:10px;border-bottom:1px solid var(--l)">סוג פעולה</th><th style="text-align:right;padding:10px;border-bottom:1px solid var(--l)">עובד / מבצע</th><th style="text-align:right;padding:10px;border-bottom:1px solid var(--l)">מפתח / פרטים</th><th style="text-align:right;padding:10px;border-bottom:1px solid var(--l)">מזהה נוסף</th></tr></thead><tbody>'+list.map(e=>{
       const date=e.date|| (e.when?new Date(e.when).toLocaleDateString("he-IL"):"תאריך לא ידוע");
       const time=e.time|| (e.when?new Date(e.when).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"");
@@ -230,6 +239,24 @@ currentRole=role;
       const extra=e.type==="movement"?"תא "+(e.slot||"—"):e.type==="rfid"||e.type==="keyChip"?"מסתיים ב-"+(e.tagLast6||"—"):e.type==="ownership"?"לארגון "+(e.toOrgName||"—"):e.details||"—";
       return '<tr><td style="padding:10px;border-bottom:1px solid var(--l);white-space:nowrap">'+escEmployee(date+" "+time)+'</td><td style="padding:10px;border-bottom:1px solid var(--l)">'+escEmployee(historyActionLabel(e))+'</td><td style="padding:10px;border-bottom:1px solid var(--l)">'+escEmployee(person)+'</td><td style="padding:10px;border-bottom:1px solid var(--l)">'+escEmployee(subject)+'</td><td style="padding:10px;border-bottom:1px solid var(--l)">'+escEmployee(extra)+'</td></tr>';
     }).join("")+'</tbody></table>':'<div class="notice">לא נמצאו פעולות התואמות לסינון שבחרת.</div>';
+  }
+  function exportCabinetHistory(){
+    const list=getFilteredCabinetHistory();
+    if(!list.length){$("historyMessage").style.display="block";$("historyMessage").textContent="אין פעולות לייצוא לפי הסינון הנוכחי.";return;}
+    const rows=[["תאריך","שעה","סוג פעולה","פעולה","עובד / מבצע","מזהה עובד","מפתח / פרטים","מזהה מפתח","תא","סיומת תג / שבב","ארגון קודם","ארגון יעד","מזהה מבצע"]];
+    for(const e of list){
+      const date=e.date||(e.when?new Date(e.when).toLocaleDateString("he-IL"):"");
+      const time=e.time||(e.when?new Date(e.when).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"");
+      rows.push([date,time,e.type,historyActionLabel(e),e.userName||e.userId||e.changedBy||"",e.userId||"",
+        e.keyName||e.fromOrgName||e.details||"",e.keyId||"",e.slot||"",e.tagLast6||"",e.fromOrgName||"",e.toOrgName||"",e.changedBy||""]);
+    }
+    const csv="\\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    const cabinetId=cabinetSelect.value||"cabinet";
+    link.href=url;link.download="SKC-"+cabinetId+"-history-"+new Date().toISOString().slice(0,10)+".csv";
+    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    $("historyMessage").style.display="block";$("historyMessage").textContent="קובץ תואם Excel נוצר להורדה ("+list.length+" פעולות).";
   }
   async function loadCabinetHistory(){
     const cabinetId=cabinetSelect.value;
@@ -251,6 +278,9 @@ currentRole=role;
   $("loadCabinetHistory").addEventListener("click",loadCabinetHistory);
   $("historyTypeFilter").addEventListener("change",renderCabinetHistory);
   $("historySearch").addEventListener("input",renderCabinetHistory);
+  $("historyDateFrom").addEventListener("change",renderCabinetHistory);
+  $("historyDateTo").addEventListener("change",renderCabinetHistory);
+  $("exportCabinetHistory").addEventListener("click",exportCabinetHistory);
   $("deactivateEmployee").addEventListener("click",()=>{if(confirm("לבטל את העובד? תגי ה-RFID שלו יושבתו והגישה למפתחות תוסר."))saveEmployee("deactivate");});
   $("cancelEmployeeEdit").addEventListener("click",closeEmployeeEditor);
   await loadEmployeeCabinetList();
