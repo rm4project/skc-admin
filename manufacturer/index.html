@@ -65,7 +65,7 @@ html:not([data-authorized='true']) body{visibility:hidden}
       </section>
       <section class="panel">
         <div class="panel-head"><div><h2>כל הארונות במערכת</h2><span class="panel-note" id="cabinetCountNote">טוען נתונים מאובטחים…</span></div><input id="cabinetSearch" class="search" placeholder="חיפוש לפי מזהה ארון או ארגון" aria-label="חיפוש ארונות"></div>
-        <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>שם הארון</th><th>ארגון משויך</th><th>מצב</th><th>תקשורת אחרונה</th><th>גרסה</th></tr></thead><tbody id="cabinetRows"><tr><td colspan="6" class="empty">טוען נתונים…</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>שם הארון</th><th>ארגון משויך</th><th>מצב</th><th>תקשורת אחרונה</th><th>גרסה</th><th>פעולות</th></tr></thead><tbody id="cabinetRows"><tr><td colspan="6" class="empty">טוען נתונים…</td></tr></tbody></table></div>
       </section>
     </section><section class="page" id="page-organizations">
       <div class="heading"><div><div class="eyebrow">CUSTOMER MANAGEMENT</div><h1>ארגונים ולקוחות</h1><div class="sub">הקמת ארגון חדש וניהול רשימת הארגונים</div></div></div>
@@ -118,6 +118,7 @@ const getOverview=httpsCallable(functions,"skcManufacturerGetOverview");
 const createPrimaryAdmin=httpsCallable(functions,"skcCreatePrimaryAdmin");
 const getUnassignedCabinets=httpsCallable(functions,"skcManufacturerGetUnassignedCabinets");
 const registerCabinet=httpsCallable(functions,"skcManufacturerRegisterCabinet");
+const transferCabinet=httpsCallable(functions,"skcManufacturerTransferCabinet");
 const $=id=>document.getElementById(id);
 let overview={cabinets:[],organizations:[]};
 
@@ -135,10 +136,62 @@ function renderCabinets(query=""){
     const org=orgNames.get(c.orgId)||c.orgId||"לא משויך";
     const seen=c.lastSeen?escapeHtml(c.lastSeen):"—";
     const status=c.suspended?'<span style="color:var(--red);font-weight:700">בהקפאה</span>':'<span style="color:var(--green);font-weight:700">פעיל</span>';
-    return `<tr><td><strong>${escapeHtml(c.cabinetId)}</strong></td><td>${escapeHtml(c.cabinetName||"—")}</td><td>${escapeHtml(org)}</td><td>${status}</td><td>${seen}</td><td>${escapeHtml(c.firmware||"—")}</td></tr>`;
-  }).join(""):'<tr><td colspan="6" class="empty">לא נמצאו ארונות מתאימים.</td></tr>';
+    const canTransfer=!!c.orgId && c.active;
+    const action=canTransfer?`<button class="btn secondary" type="button" data-transfer-cabinet="${escapeHtml(c.cabinetId)}">העברת בעלות</button>`:"—";
+    return `<tr><td><strong>${escapeHtml(c.cabinetId)}</strong></td><td>${escapeHtml(c.cabinetName||"—")}</td><td>${escapeHtml(org)}</td><td>${status}</td><td>${seen}</td><td>${escapeHtml(c.firmware||"—")}</td><td>${action}</td></tr>`;
+  }).join(""):'<tr><td colspan="7" class="empty">לא נמצאו ארונות מתאימים.</td></tr>';
   $("cabinetCountNote").textContent=`מוצגים ${items.length} מתוך ${overview.cabinets.length} ארונות`;
+  $("cabinetRows").querySelectorAll("[data-transfer-cabinet]").forEach(button=>{
+    button.addEventListener("click",()=>openCabinetTransfer(button.dataset.transferCabinet));
+  });
 }
+
+function openCabinetTransfer(cabinetId){
+  const cabinet=overview.cabinets.find(c=>c.cabinetId===cabinetId);
+  if(!cabinet||!cabinet.orgId)return;
+  const targets=overview.organizations.filter(o=>o.active&&o.orgId!==cabinet.orgId);
+  if(!targets.length){alert("אין ארגוני יעד פעילים להעברה.");return;}
+  const currentName=overview.organizations.find(o=>o.orgId===cabinet.orgId)?.name||cabinet.orgId;
+  const dialog=document.createElement("dialog");
+  dialog.style.cssText="border:1px solid var(--line);border-radius:14px;max-width:560px;width:calc(100% - 30px);padding:24px;box-shadow:0 20px 60px #142b4333";
+  const heading=document.createElement("h2");heading.textContent="העברת בעלות על ארון";
+  const warning=document.createElement("p");warning.style.cssText="color:#9b3d25;line-height:1.7";
+  warning.textContent="הפעולה תבטל את גישת הארגון הקודם: משתמשים ותגי RFID יוסרו, הרשאות המפתחות יאופסו והגדרות התראות ופקודות ממתינות יימחקו. היסטוריית הפעולות והלוגים של הארון יישמרו.";
+  const detail=document.createElement("p");detail.className="sub";detail.textContent="ארון: "+cabinetId+" · ארגון נוכחי: "+currentName;
+  const select=document.createElement("select");select.className="search";select.style.cssText="display:block;width:100%;margin:8px 0 16px";
+  select.innerHTML=targets.map(o=>'<option value="'+escapeHtml(o.orgId)+'">'+escapeHtml(o.name||o.orgId)+'</option>').join("");
+  const label=document.createElement("label");label.textContent="ארגון יעד";label.appendChild(select);
+  const confirmLabel=document.createElement("label");confirmLabel.textContent="לאישור, הקלד את מזהה הארון בדיוק: "+cabinetId;
+  const confirmInput=document.createElement("input");confirmInput.className="search";confirmInput.style.cssText="display:block;width:100%;margin-top:8px";confirmInput.autocomplete="off";
+  confirmLabel.appendChild(confirmInput);
+  const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px;margin-top:20px;justify-content:flex-start";
+  const cancel=document.createElement("button");cancel.className="btn secondary";cancel.type="button";cancel.textContent="ביטול";
+  const submit=document.createElement("button");submit.className="btn";submit.type="button";submit.textContent="בצע העברת בעלות";submit.disabled=true;
+  confirmInput.addEventListener("input",()=>submit.disabled=confirmInput.value.trim()!==cabinetId);
+  actions.append(cancel,submit);dialog.append(heading,warning,detail,label,confirmLabel,actions);document.body.appendChild(dialog);
+  cancel.addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("close",()=>dialog.remove());
+  submit.addEventListener("click",async()=>{
+    if(confirmInput.value.trim()!==cabinetId)return;
+    const target=select.value;
+    const targetName=targets.find(o=>o.orgId===target)?.name||target;
+    if(!confirm("אישור סופי: להעביר את "+cabinetId+" מ-"+currentName+" אל "+targetName+"?"))return;
+    submit.disabled=true;cancel.disabled=true;submit.textContent="מעביר בעלות…";
+    try{
+      const result=await transferCabinet({cabinetId,fromOrgId:cabinet.orgId,toOrgId:target,confirmation:confirmInput.value.trim()});
+      dialog.close();
+      const data=result.data||{};
+      alert("העברת הבעלות הושלמה.\nמשתמשים שבוטלו: "+(data.revokedUsers||0)+"\nתגי RFID שבוטלו: "+(data.revokedRfidCards||0)+"\nהרשאות מפתחות שאופסו: "+(data.resetKeyPermissions||0));
+      await loadOverview();
+    }catch(error){
+      console.error("Cabinet ownership transfer failed",error);
+      submit.disabled=false;cancel.disabled=false;submit.textContent="בצע העברת בעלות";
+      alert(error.code==="functions/failed-precondition"?"לא ניתן להשלים את ההעברה: הארון או ארגון היעד השתנו, אינם פעילים או שהפעולה זמינה באמולטור בלבד.":"העברת הבעלות נכשלה. לא התקבל אישור מהשרת.");
+    }
+  });
+  dialog.showModal();
+}
+
 function renderOrganizations(query=""){
   const q=query.trim().toLowerCase();
   const counts=new Map();
