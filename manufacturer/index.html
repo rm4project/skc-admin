@@ -61,7 +61,7 @@ html:not([data-authorized='true']) body{visibility:hidden}
       </div>
       <section class="panel">
         <div class="panel-head"><div><h2>בקרים שהתגלו וממתינים לשיוך</h2><span class="panel-note" id="unassignedCountNote">טוען נתונים…</span></div></div>
-        <div class="table-wrap"><table><thead><tr><th>מזהה בקר</th><th>קושחה</th><th>כתובת IP</th><th>דיווח אחרון</th><th>מצב</th><th>פעולה</th></tr></thead><tbody id="unassignedRows"><tr><td colspan="6" class="empty">טוען נתונים…</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>מזהה בקר</th><th>קושחה</th><th>כתובת IP</th><th>דיווח אחרון</th><th>מצב</th><th>פעולה</th></tr></thead><tbody id="unassignedRows"><tr><td colspan="7" class="empty">טוען נתונים…</td></tr></tbody></table></div>
       </section>
       <section class="panel">
         <div class="panel-head"><div><h2>כל הארונות במערכת</h2><span class="panel-note" id="cabinetCountNote">טוען נתונים מאובטחים…</span></div><input id="cabinetSearch" class="search" placeholder="חיפוש לפי מזהה ארון או ארגון" aria-label="חיפוש ארונות"></div>
@@ -136,8 +136,10 @@ function renderCabinets(query=""){
     const org=orgNames.get(c.orgId)||c.orgId||"לא משויך";
     const seen=c.lastSeen?escapeHtml(c.lastSeen):"—";
     const status=c.suspended?'<span style="color:var(--red);font-weight:700">בהקפאה</span>':'<span style="color:var(--green);font-weight:700">פעיל</span>';
-    const canTransfer=!!c.orgId && c.active;
-    const action=canTransfer?`<button class="btn secondary" type="button" data-transfer-cabinet="${escapeHtml(c.cabinetId)}">העברת בעלות</button>`:"—";
+    const nowEpoch=Math.floor(Date.now()/1000);
+    const online=Number(c.lastSeenEpoch)>0 && nowEpoch>=Number(c.lastSeenEpoch) && nowEpoch-Number(c.lastSeenEpoch)<=25;
+    const canTransfer=!!c.orgId && c.active && online;
+    const action=canTransfer?`<button class="btn secondary" type="button" data-transfer-cabinet="${escapeHtml(c.cabinetId)}">העברת בעלות</button>`:(c.orgId?"לאחר חיבור":"—");
     return `<tr><td><strong>${escapeHtml(c.cabinetId)}</strong></td><td>${escapeHtml(c.cabinetName||"—")}</td><td>${escapeHtml(org)}</td><td>${status}</td><td>${seen}</td><td>${escapeHtml(c.firmware||"—")}</td><td>${action}</td></tr>`;
   }).join(""):'<tr><td colspan="7" class="empty">לא נמצאו ארונות מתאימים.</td></tr>';
   $("cabinetCountNote").textContent=`מוצגים ${items.length} מתוך ${overview.cabinets.length} ארונות`;
@@ -219,7 +221,7 @@ async function loadOverview(){
   }catch(error){
     console.error("Manufacturer overview failed",error);
     const message=error.code==="functions/permission-denied"?"אין הרשאה להצגת הנתונים. יש לוודא שהמשתמש הוגדר כמנהל יצרן והשלים TOTP.":"לא ניתן לטעון נתונים מהשרת. בדוק שהאמולטור פעיל ושהפונקציה מעודכנת.";
-    $("cabinetRows").innerHTML=`<tr><td colspan="6" class="empty">${message}</td></tr>`;
+    $("cabinetRows").innerHTML=`<tr><td colspan="7" class="empty">${message}</td></tr>`;
     $("organizationRows").innerHTML=`<tr><td colspan="4" class="empty">${message}</td></tr>`;
     $("cabinetCountNote").textContent="טעינת הנתונים נכשלה";
     $("organizationCountNote").textContent="טעינת הנתונים נכשלה";
