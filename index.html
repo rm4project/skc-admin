@@ -329,6 +329,7 @@ body { background: #fff; }
 </div>
 <section id="mfgCustomerDirectory" class="card" style="margin:14px 0;border:1px solid #bfdbfe;">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><h3 style="margin:0;color:#1d4ed8;">👥 תיקי לקוחות והיסטוריית שירות</h3><div style="font-size:.85rem;color:var(--muted);">ריכוז ארונות, אחריות וטיפולים לפי לקוח</div></div></div>
+<div id="mfgWarrantyAlerts" class="mfg-stats" style="margin:12px 0;"></div>
 <div class="mfg-toolbar"><input id="mfgCustomerSearch" type="search" placeholder="חיפוש לפי שם לקוח, אימייל, UID או קוד ארון..." oninput="renderMfgCustomerDirectory()" /></div>
 <div class="mfg-table-wrap"><table><thead><tr><th>לקוח</th><th>אימייל / UID</th><th>ארונות</th><th>קריאות שירות</th><th>פתוחות</th><th>פעולה</th></tr></thead><tbody id="mfgCustomerDirectoryBody"><tr><td colspan="6" class="mfg-empty">טוען לקוחות...</td></tr></tbody></table></div>
 <div id="mfgCustomerProfile" class="mfg-stat hidden" style="margin-top:16px;border-color:#93c5fd;">
@@ -378,7 +379,12 @@ body { background: #fff; }
 <div class="form-group"><label>תחילת אחריות</label><input type="date" id="mfgWarrantyStart"></div>
 <div class="form-group" style="margin-top:8px;"><label>סיום אחריות</label><input type="date" id="mfgWarrantyEnd"></div>
 <div class="form-group" style="margin-top:8px;"><label>ספק / נותן אחריות</label><input id="mfgWarrantyProvider" type="text" placeholder="שם הספק או היצרן"></div>
-<div class="form-group" style="margin-top:8px;"><label>הערות אחריות</label><input id="mfgWarrantyNotes" type="text" placeholder="הערות"></div>
+<div class="form-group" style="margin-top:8px;"><label>משך אחריות (בחודשים)</label><input id="mfgWarrantyDurationMonths" type="number" min="1" max="240" step="1" placeholder="לדוגמה: 24"></div>
+<div class="form-group" style="margin-top:8px;"><label>איש קשר אצל הלקוח</label><input id="mfgCustomerContactName" type="text" placeholder="שם איש קשר"></div>
+<div class="form-group" style="margin-top:8px;"><label>טלפון ליצירת קשר</label><input id="mfgCustomerPhone" type="tel" placeholder="מספר טלפון" dir="ltr"></div>
+<div class="form-group" style="margin-top:8px;"><label>כתובת התקנה</label><input id="mfgInstallationAddress" type="text" placeholder="רחוב, מספר, עיר"></div>
+<div class="form-group" style="margin-top:8px;"><label>תאריך התקנה</label><input id="mfgInstallationDate" type="date"></div>
+<div class="form-group" style="margin-top:8px;"><label>הערות אחריות / התקנה</label><input id="mfgWarrantyNotes" type="text" placeholder="הערות"></div>
 <button class="btn-manufacturer" style="margin-top:12px;" onclick="mfgSaveWarranty()">שמור פרטי אחריות</button></div>
 <div class="mfg-stat"><h4 style="margin:0 0 10px;">פתיחת קריאת שירות</h4>
 <div class="form-group"><label>נושא התקלה</label><input id="mfgTicketTitle" type="text" placeholder="לדוגמה: קורא RFID לא מגיב"></div>
@@ -999,7 +1005,7 @@ function mfgSetServiceStatus(message,isError){const el=document.getElementById("
 async function mfgLoadServiceData(cabId){
 activeMfgServiceCabinetId=cabId;mfgSetServiceStatus("טוען נתוני שירות...");
 try{const snap=await mfgServicePath(cabId).once("value");activeMfgServiceData=snap.val()||{};const w=activeMfgServiceData.warranty||{};
-document.getElementById("mfgWarrantyStart").value=w.startDate||"";document.getElementById("mfgWarrantyEnd").value=w.endDate||"";document.getElementById("mfgWarrantyProvider").value=w.provider||"";document.getElementById("mfgWarrantyNotes").value=w.notes||"";
+document.getElementById("mfgWarrantyStart").value=w.startDate||"";document.getElementById("mfgWarrantyEnd").value=w.endDate||"";document.getElementById("mfgWarrantyProvider").value=w.provider||"";document.getElementById("mfgWarrantyDurationMonths").value=w.durationMonths||"";document.getElementById("mfgCustomerContactName").value=w.contactName||"";document.getElementById("mfgCustomerPhone").value=w.phone||"";document.getElementById("mfgInstallationAddress").value=w.installationAddress||"";document.getElementById("mfgInstallationDate").value=w.installationDate||"";document.getElementById("mfgWarrantyNotes").value=w.notes||"";
 mfgRenderServiceRecords(activeMfgServiceData.records||{});mfgSetServiceStatus("נתוני השירות נטענו");
 }catch(err){mfgSetServiceStatus("שגיאה בטעינת נתוני שירות: "+err.message,true);document.getElementById("mfgServiceRecordsBody").innerHTML='<tr><td colspan="6" class="mfg-empty">לא ניתן לטעון את הנתונים. בדוק הרשאות וחיבור.</td></tr>';}}
 function mfgRenderServiceRecords(records){
@@ -1011,7 +1017,8 @@ const btn=document.createElement("button");btn.className="btn-manufacturer";btn.
 async function mfgSaveWarranty(){
 const cabId=activeMfgServiceCabinetId;if(!cabId)return;const startDate=document.getElementById("mfgWarrantyStart").value;const endDate=document.getElementById("mfgWarrantyEnd").value;
 if(startDate&&endDate&&endDate<startDate)return alert("תאריך סיום האחריות לא יכול להיות לפני תאריך ההתחלה.");
-const warranty={startDate,endDate,provider:document.getElementById("mfgWarrantyProvider").value.trim(),notes:document.getElementById("mfgWarrantyNotes").value.trim(),updatedAt:Date.now()};
+const durationMonthsRaw=document.getElementById("mfgWarrantyDurationMonths").value;const durationMonths=durationMonthsRaw?Number(durationMonthsRaw):null;if(durationMonthsRaw&&(!Number.isInteger(durationMonths)||durationMonths<1||durationMonths>240))return alert("משך האחריות חייב להיות מספר חודשים שלם בין 1 ל־240.");
+const warranty={startDate,endDate,provider:document.getElementById("mfgWarrantyProvider").value.trim(),durationMonths,contactName:document.getElementById("mfgCustomerContactName").value.trim(),phone:document.getElementById("mfgCustomerPhone").value.trim(),installationAddress:document.getElementById("mfgInstallationAddress").value.trim(),installationDate:document.getElementById("mfgInstallationDate").value,notes:document.getElementById("mfgWarrantyNotes").value.trim(),updatedAt:Date.now()};
 try{await mfgServicePath(cabId).child("warranty").update(warranty);activeMfgServiceData.warranty=warranty;mfgSetServiceStatus("פרטי האחריות נשמרו");alert("פרטי האחריות נשמרו בהצלחה.");}catch(err){mfgSetServiceStatus("שמירת האחריות נכשלה: "+err.message,true);alert("לא ניתן לשמור אחריות: "+err.message);}}
 async function mfgAddServiceTicket(){
 const cabId=activeMfgServiceCabinetId;if(!cabId)return;const title=document.getElementById("mfgTicketTitle").value.trim();const description=document.getElementById("mfgTicketDescription").value.trim();const priority=document.getElementById("mfgTicketPriority").value;
@@ -1094,7 +1101,10 @@ g.cabinets.forEach(({cabId,c})=>Object.entries((c.service&&c.service.records)||{
 g.tickets.sort((a,b)=>b.createdAt-a.createdAt);g.openCount=g.tickets.filter(t=>t.status==="open").length;g.displayName=g.cabinets.map(x=>x.c.cabinetName).find(Boolean)||g.email||g.uid||g.cabinets[0]?.cabId;return g;
 }).sort((a,b)=>String(a.displayName).localeCompare(String(b.displayName),"he"));
 }
+function mfgWarrantyState(w){if(!w||!w.endDate)return "unknown";const today=new Date();today.setHours(0,0,0,0);const end=new Date(w.endDate+"T00:00:00");if(Number.isNaN(end.getTime()))return "unknown";const days=Math.ceil((end-today)/86400000);return days<0?"expired":days<=30?"soon":"valid";}
+function mfgRenderWarrantyAlerts(){const el=document.getElementById("mfgWarrantyAlerts");if(!el)return;const rows=Object.entries(manufacturerCabinetsCache||{}).map(([cabId,c])=>({cabId,c,w:(c.service&&c.service.warranty)||{}}));const expired=rows.filter(x=>mfgWarrantyState(x.w)==="expired");const soon=rows.filter(x=>mfgWarrantyState(x.w)==="soon");const unknown=rows.filter(x=>mfgWarrantyState(x.w)==="unknown");el.innerHTML='<div class="mfg-stat"><div style="color:var(--muted)">אחריות שפגה</div><div class="value" style="color:var(--danger)">'+expired.length+'</div></div><div class="mfg-stat"><div style="color:var(--muted)">מסתיימת בתוך 30 יום</div><div class="value" style="color:var(--warning)">'+soon.length+'</div></div><div class="mfg-stat"><div style="color:var(--muted)">ללא תאריך סיום</div><div class="value">'+unknown.length+'</div></div>';const urgent=[...expired,...soon];if(urgent.length){const items=urgent.sort((a,b)=>(a.w.endDate||"").localeCompare(b.w.endDate||"")).slice(0,8).map(x=>'<div style="padding:6px 0;border-bottom:1px solid var(--border)"><strong>'+escapeMfgHtml(x.c.cabinetName||x.cabId)+'</strong> · '+escapeMfgHtml(x.cabId)+' · '+(mfgWarrantyState(x.w)==="expired"?'<span style="color:var(--danger)">האחריות פגה</span>':'<span style="color:var(--warning)">מסתיימת בקרוב</span>')+' · '+escapeMfgHtml(x.w.endDate||"")+'</div>').join("");el.innerHTML+='<div class="mfg-stat" style="grid-column:1/-1"><strong>מעקב אחריות</strong>'+items+'</div>';}}
 function renderMfgCustomerDirectory(){
+mfgRenderWarrantyAlerts();
 const body=document.getElementById("mfgCustomerDirectoryBody");if(!body)return;const q=(document.getElementById("mfgCustomerSearch")?.value||"").trim().toLowerCase();
 const groups=mfgCustomerGroups().filter(g=>[g.displayName,g.email,g.uid,...g.cabinets.map(x=>x.cabId),...g.cabinets.map(x=>x.c.cabinetName||"")].join(" ").toLowerCase().includes(q));body.innerHTML="";
 if(!groups.length){body.innerHTML='<tr><td colspan="6" class="mfg-empty">לא נמצאו לקוחות.</td></tr>';return;}
