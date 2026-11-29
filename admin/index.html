@@ -7,6 +7,15 @@
 <section class="page active" id="page-home"><div class="eyebrow">SECURE ADMIN AREA</div><h1 id="welcome">בודק הרשאות…</h1><p class="sub" id="intro">המערכת מאמתת את ההרשאות מול השרת.</p><div class="cards" id="cards"></div><section class="panel"><h2>סטטוס סביבת הניהול</h2><div class="notice" id="notice">טוען פרטי הרשאה…</div></section></section>
 <section class="page" id="page-cabinets"><div class="eyebrow">CABINET ACCESS</div><h1 id="cabTitle">הארונות שלי</h1><p class="sub">הארונות יוצגו לפי שיוך הארגון וההרשאות שהשרת אישר לחשבון זה.</p><section class="panel"><h2>רשימת ארונות מורשים</h2><p class="sub" id="cabinetAccessNote">טוען נתונים מאובטחים…</p><div class="table-wrap"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:12px">מזהה ארון</th><th style="text-align:right;padding:12px">שם הארון</th><th style="text-align:right;padding:12px">גרסת קושחה</th><th style="text-align:right;padding:12px">תקשורת אחרונה</th><th style="text-align:right;padding:12px">מצב</th></tr></thead><tbody id="assignedCabinetRows"><tr><td colspan="5" style="padding:18px;text-align:center">טוען…</td></tr></tbody></table></div></section></section>
 <section class="page" id="page-users"><div class="eyebrow">USER MANAGEMENT</div><h1>מנהלי מערכת</h1><p class="sub">ניהול משתמשים והרשאות בארגון.</p><section class="panel">
+  <h2>ניהול מנהלי מערכת קיימים</h2>
+  <p class="sub">עדכון הקצאות ארונות והפעלה או השבתה של חשבונות קיימים.</p>
+  <button class="action" type="button" id="refreshSystemAdmins">רענון רשימה</button>
+  <div id="systemAdminsList" style="display:grid;gap:12px;margin-top:14px"><div class="notice">טוען מנהלים…</div></div>
+  <div id="editSystemAdminPanel" class="notice" style="display:none;margin-top:14px">
+    <strong id="editSystemAdminTitle">עדכון הרשאות</strong><div id="editSystemAdminCabinets" style="display:grid;gap:8px;margin:12px 0"></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="editSystemAdminActive"> החשבון פעיל</label>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="action" type="button" id="saveSystemAdminChanges">שמירת שינויים</button><button class="action" type="button" id="cancelSystemAdminEdit" style="background:#64748b">ביטול</button></div>
+  </div><div id="manageSystemAdminMessage" class="notice" style="display:none;margin-top:12px;white-space:pre-wrap"></div>
   <h2>יצירת מנהל מערכת חדש</h2>
   <p class="sub">החשבון יקבל גישה רק לארונות שתבחר. ההרשאה תיבדק ותישמר בצד השרת.</p>
   <form id="createSystemAdminForm" style="display:grid;gap:12px;max-width:620px">
@@ -34,6 +43,10 @@ if(isLocal){
 const checkPrimary=httpsCallable(functions,"skcPrimaryAdminCheck"),checkSystem=httpsCallable(functions,"skcSystemAdminCheck"),$=id=>document.getElementById(id);
 const getCabinetOverview=httpsCallable(functions,"skcAdminGetCabinetOverview");
 const createSystemAdmin=httpsCallable(functions,"skcCreateSystemAdmin");
+const listSystemAdmins=httpsCallable(functions,"skcPrimaryAdminListSystemAdmins");
+const updateSystemAdmin=httpsCallable(functions,"skcPrimaryAdminUpdateSystemAdmin");
+let managedSystemAdmins=[],managedCabinets=[],editingSystemAdmin=null;
+
 const menus={primaryAdmin:[["home","לוח בקרה"],["cabinets","ארונות הארגון"],["users","מנהלי מערכת"],["settings","הגדרות ארגון"]],systemAdmin:[["home","לוח בקרה"],["cabinets","הארונות שלי"]]};
 function page(id,label){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+id));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("crumb").textContent=label}
 $("logout").addEventListener("click",async()=>{await signOut(auth);sessionStorage.removeItem("skcAdminRole");location.replace("./login.html")});
@@ -42,6 +55,38 @@ const role=d.role,items=menus[role];if(!items)throw Error("ROLE_MISMATCH");sessi
 $("nav").innerHTML=items.map((v,i)=>'<button type="button" data-page="'+v[0]+'" class="'+(i===0?"active":"")+'">'+v[1]+"</button>").join("");$("nav").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>page(b.dataset.page,b.textContent)));
 const assigned=d.assignedCabinets||{};const assignedIds=Array.isArray(assigned)?assigned:Object.keys(assigned).filter(id=>assigned[id]!==false);const count=role==="systemAdmin"?assignedIds.length:null;
 if(role==="primaryAdmin"){
+  const escHtml=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const manageMessage=$("manageSystemAdminMessage");
+  async function loadSystemAdmins(){
+    $("systemAdminsList").innerHTML='<div class="notice">טוען רשימת מנהלים…</div>';
+    try{
+      const [lr,cr]=await Promise.all([listSystemAdmins(),getCabinetOverview()]);
+      managedSystemAdmins=lr.data.admins||[];managedCabinets=cr.data.cabinets||[];
+      $("systemAdminsList").innerHTML=managedSystemAdmins.length?managedSystemAdmins.map(x=>
+        '<article style="border:1px solid var(--l);border-radius:10px;padding:13px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><strong>'+escHtml(x.name||"ללא שם")+'</strong><div class="sub">'+escHtml(x.email)+' · '+(x.active?'<span style="color:#16845b">פעיל</span>':'<span style="color:#b45309">מושבת</span>')+'</div><div class="sub">ארונות מורשים: '+x.assignedCabinets.length+'</div></div><button class="action" type="button" data-edit-admin="'+escHtml(x.uid)+'">ניהול הרשאות</button></article>'
+      ).join(""):'<div class="notice">עדיין לא נוצרו מנהלי מערכת בארגון.</div>';
+      $("systemAdminsList").querySelectorAll("[data-edit-admin]").forEach(b=>b.addEventListener("click",()=>openSystemAdminEditor(b.dataset.editAdmin)));
+    }catch(e){console.error(e);$("systemAdminsList").innerHTML='<div class="notice">לא ניתן לטעון את רשימת המנהלים.</div>';}
+  }
+  function openSystemAdminEditor(uid){
+    editingSystemAdmin=managedSystemAdmins.find(x=>x.uid===uid);if(!editingSystemAdmin)return;
+    $("editSystemAdminTitle").textContent="עדכון הרשאות: "+(editingSystemAdmin.name||editingSystemAdmin.email);
+    const selected=new Set(editingSystemAdmin.assignedCabinets);
+    $("editSystemAdminCabinets").innerHTML=managedCabinets.map(c=>'<label style="display:flex;gap:9px;align-items:center;padding:9px;border:1px solid var(--l);border-radius:8px"><input type="checkbox" name="editSystemCabinet" value="'+escHtml(c.cabinetId)+'" '+(selected.has(c.cabinetId)?"checked":"")+'><span><strong>'+escHtml(c.cabinetId)+'</strong> · '+escHtml(c.cabinetName||"ללא שם")+'</span></label>').join("")||'<span class="sub">אין ארונות פעילים בארגון.</span>';
+    $("editSystemAdminActive").checked=editingSystemAdmin.active;$("editSystemAdminPanel").style.display="block";manageMessage.style.display="none";
+  }
+  $("refreshSystemAdmins").addEventListener("click",loadSystemAdmins);
+  $("cancelSystemAdminEdit").addEventListener("click",()=>{$("editSystemAdminPanel").style.display="none";editingSystemAdmin=null;});
+  $("saveSystemAdminChanges").addEventListener("click",async()=>{
+    if(!editingSystemAdmin)return;
+    const btn=$("saveSystemAdminChanges"),cabinetIds=[...document.querySelectorAll('input[name="editSystemCabinet"]:checked')].map(x=>x.value);
+    btn.disabled=true;manageMessage.style.display="block";manageMessage.textContent="שומר הרשאות וסטטוס חשבון…";
+    try{await updateSystemAdmin({adminUid:editingSystemAdmin.uid,active:$("editSystemAdminActive").checked,cabinetIds});manageMessage.textContent="השינויים נשמרו בהצלחה.";$("editSystemAdminPanel").style.display="none";editingSystemAdmin=null;await loadSystemAdmins();}
+    catch(e){console.error(e);manageMessage.textContent=e.code==="functions/failed-precondition"?"ניהול מנהלים זמין כרגע באמולטור בלבד. לא בוצע שינוי בייצור.":e.code==="functions/permission-denied"?"הפעולה נדחתה: בדוק הרשאות ושיוך ארונות.":"שמירת השינויים נכשלה. בדוק את החיבור ונסה שוב.";}
+    finally{btn.disabled=false;}
+  });
+  await loadSystemAdmins();
+
   $("createSystemAdminForm").addEventListener("submit",async e=>{
     e.preventDefault();
     const button=$("createSystemAdminBtn"),message=$("createSystemAdminMessage");
