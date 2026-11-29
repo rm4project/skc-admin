@@ -64,6 +64,7 @@ async function main() {
     let createdAuthUser = false;
     try {
       user = await auth.getUserByEmail(email);
+      if (user.disabled) throw new Error("חשבון Firebase קיים אך מושבת. יש להפעיל אותו בממשק Firebase לפני מתן הרשאת יצרן.");
       console.log(`נמצא חשבון Firebase קיים: ${user.uid}. הסיסמה שלו לא תשונה.`);
     } catch (error) {
       if (error.code !== "auth/user-not-found") throw error;
