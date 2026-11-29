@@ -2,6 +2,80 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10243a"><title>SKC | אזור מנהלים</title>
 <style>
 :root{--n:#10243a;--b:#2878bd;--bg:#f2f6fa;--t:#172638;--m:#718096;--l:#dfe7ef}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:Arial,"Segoe UI",sans-serif}.layout{min-height:100vh;display:grid;grid-template-columns:230px 1fr}.side{background:var(--n);color:white;padding:24px 15px;display:flex;flex-direction:column;gap:28px}.brand{padding:0 10px;font-size:22px;font-weight:900}.brand small{display:block;color:#b8ccdc;font-size:11px;font-weight:400;margin-top:5px}.nav-label{color:#91a7bb;font-size:10px;padding:0 12px;margin-bottom:8px}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:#d6e1eb;text-align:right;padding:12px;border-radius:9px;cursor:pointer;font-size:13px}.nav button:hover,.nav button.active{background:#23445f;color:#fff}.side-note{margin-top:auto;border-top:1px solid #2b465e;padding:16px 10px 0;color:#a9bdce;font-size:11px;line-height:1.8}.main{min-width:0}.top{height:72px;background:white;border-bottom:1px solid var(--l);display:flex;align-items:center;justify-content:space-between;padding:0 30px}.crumb{font-size:13px;color:var(--m)}.role{font-size:11px;border:1px solid #cfe2f1;background:#eff7fd;color:#285574;padding:7px 11px;border-radius:20px;margin-left:12px}.action{border:0;background:#1d4565;color:white;border-radius:8px;padding:10px 16px;font-weight:bold;cursor:pointer}.content{max-width:1200px;margin:auto;padding:32px}.eyebrow{font-size:11px;font-weight:bold;letter-spacing:1px;color:var(--b)}h1{font-size:27px;margin:9px 0}.sub{font-size:13px;color:var(--m);line-height:1.8}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:24px 0}.card,.panel{background:white;border:1px solid var(--l);border-radius:13px;box-shadow:0 8px 26px #142b430a}.card{padding:19px}.card-label{font-size:12px;color:var(--m)}.card-value{font-size:25px;font-weight:800;margin:13px 0 4px}.card-note{font-size:11px;color:var(--m)}.panel{padding:22px;margin-bottom:17px}.panel h2{font-size:16px;margin:0 0 12px}.notice{background:#f6f9fc;border:1px dashed #c9d9e7;border-radius:10px;padding:17px;color:#50677c;font-size:13px;line-height:1.8}.page{display:none}.page.active{display:block}@media(max-width:800px){.layout{grid-template-columns:190px 1fr}.content{padding:22px}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.layout{display:block}.side{padding:13px;gap:12px}.nav-label,.side-note{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px}.top{height:58px;padding:0 14px}.content{padding:20px 14px}.cards{gap:9px}.card{padding:13px}.card-value{font-size:21px}}
+
+/* SKC admin visual refresh — presentation only; existing Firebase logic is preserved */
+:root{
+ --n:#10243a;--b:#2878bd;--bg:#f3f6fa;--t:#172638;--m:#718096;--l:#e2e8f0;
+ --green:#16845b;--amber:#b7791f;--red:#c2413b;--surface:#fff;--shadow:0 12px 32px rgba(16,36,58,.07);
+}
+html{scroll-behavior:smooth}
+body{background:linear-gradient(180deg,#f7f9fc 0%,#eef3f8 100%);color:var(--t);font-family:Arial,"Segoe UI",sans-serif}
+.layout{grid-template-columns:258px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:linear-gradient(165deg,#10243a 0%,#163b59 100%);padding:28px 17px 20px;gap:30px;box-shadow:8px 0 30px rgba(16,36,58,.08)}
+.brand{font-size:25px;letter-spacing:.5px;padding:0 12px}
+.brand:before{content:"";display:inline-block;width:9px;height:9px;margin-left:9px;border-radius:50%;background:#5eb7e8;box-shadow:0 0 0 5px rgba(94,183,232,.13);vertical-align:middle}
+.brand small{font-size:11px;letter-spacing:0;margin-top:8px;color:#b9cddd}
+.nav-label{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;padding:0 13px;color:#9cb2c5}
+.nav{gap:7px}
+.nav button{position:relative;display:flex;align-items:center;min-height:44px;padding:12px 14px;border:1px solid transparent;border-radius:10px;color:#d7e3ed;font-size:13px;transition:background .18s,border-color .18s,transform .18s}
+.nav button:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.08);transform:translateX(-2px)}
+.nav button.active{background:linear-gradient(90deg,rgba(51,133,190,.34),rgba(51,133,190,.12));border-color:rgba(121,190,230,.2);color:#fff;font-weight:700}
+.nav button.active:before{content:"";position:absolute;right:-17px;top:9px;bottom:9px;width:3px;border-radius:3px;background:#66bce9}
+.side-note{font-size:11px;line-height:1.9;color:#b4c5d3;border-color:rgba(255,255,255,.12)}
+.main{min-width:0}
+.top{position:sticky;top:0;z-index:10;height:72px;padding:0 clamp(18px,3vw,38px);background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid rgba(220,229,238,.9);box-shadow:0 4px 18px rgba(16,36,58,.035)}
+.crumb{font-size:12px;font-weight:600;color:#8190a1}
+.role{font-size:11px;font-weight:700;border:1px solid #d4e6f3;background:#f0f7fc;color:#285574;padding:8px 13px;border-radius:30px}
+.action{border:1px solid #1d4565;background:linear-gradient(135deg,#244f70,#173c59);color:white;border-radius:9px;padding:10px 17px;font-size:12px;box-shadow:0 4px 10px rgba(29,69,101,.12);transition:transform .16s,box-shadow .16s,opacity .16s}
+.action:hover{transform:translateY(-1px);box-shadow:0 7px 16px rgba(29,69,101,.18)}
+.action:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.content{max-width:1450px;padding:clamp(20px,3vw,38px)}
+.eyebrow{font-size:10px;letter-spacing:1.5px;color:#4388b7}
+h1{font-size:clamp(24px,2.4vw,31px);font-weight:800;letter-spacing:-.4px;margin:10px 0 7px;color:#142b42}
+.sub{font-size:12px;color:#748396;line-height:1.85}
+.cards{gap:14px;margin:22px 0}
+.card,.panel{background:var(--surface);border:1px solid #e4eaf0;border-radius:15px;box-shadow:var(--shadow)}
+.card{padding:20px;transition:transform .18s,box-shadow .18s}
+.card:hover{transform:translateY(-2px);box-shadow:0 15px 34px rgba(16,36,58,.09)}
+.card-label{font-size:11px;font-weight:600;color:#7b8999}
+.card-value{font-size:27px;letter-spacing:-.5px;color:#173a58;margin:12px 0 5px}
+.card-note{font-size:10px;color:#8996a5}
+.panel{padding:clamp(16px,2vw,24px);margin-bottom:18px}
+.panel h2{font-size:15px;font-weight:800;color:#203b54;margin:0 0 14px}
+.notice{background:#f7fafc;border:1px solid #e1eaf1;border-radius:11px;padding:15px 17px;color:#526a80;font-size:12px;line-height:1.9}
+.page.active{animation:skcPageIn .22s ease-out}
+@keyframes skcPageIn{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+input,select,textarea{font:inherit;color:#26384b;background:#fff}
+input:focus,select:focus,textarea:focus{outline:0;border-color:#70a9d0!important;box-shadow:0 0 0 3px rgba(40,120,189,.11)}
+button{font-family:inherit}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+thead th{background:#f5f8fb;color:#66788b;font-size:10px;font-weight:700;white-space:nowrap}
+th,td{padding:12px 13px;border-bottom:1px solid #edf1f5;text-align:right}
+tbody tr:hover{background:#f8fbfd}
+tbody tr:last-child td{border-bottom:0}
+.table-wrap{overflow:auto;border:1px solid #e8edf2;border-radius:11px}
+@media(max-width:900px){
+ .layout{grid-template-columns:210px minmax(0,1fr)}
+ .side{padding:22px 12px}
+ .content{padding:22px 18px}
+}
+@media(max-width:620px){
+ .layout{display:block}
+ .side{position:relative;height:auto;overflow:visible;padding:14px 12px;gap:12px}
+ .brand{font-size:20px;padding:0 8px}
+ .brand small{display:inline-block;margin:0 9px 0 0;font-size:10px}
+ .nav{display:flex;overflow-x:auto;padding:2px 0 5px;scrollbar-width:thin}
+ .nav button{flex:0 0 auto;min-height:38px;padding:9px 12px;font-size:11px}
+ .nav button.active:before{right:8px;left:8px;top:auto;bottom:-3px;width:auto;height:2px}
+ .top{position:relative;height:58px;padding:0 13px}
+ .role{margin-left:6px;padding:6px 9px}
+ .content{padding:18px 12px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .card{padding:13px}
+ .card-value{font-size:22px}
+ .panel{padding:15px}
+}
+
 </style></head><body><div class="layout"><aside class="side"><div class="brand">SKC<small>אזור מנהלי ארגון</small></div><div><div class="nav-label">תפריט ראשי</div><nav class="nav" id="nav"></nav></div><div class="side-note">הגישה לנתונים ולפעולות תוגבל לפי הרשאות המשתמש כפי שנבדקות בשרת.</div></aside>
 <main class="main"><header class="top"><div class="crumb">SKC / <span id="crumb">לוח בקרה</span></div><div><span class="role" id="roleLabel">בודק הרשאות</span><button class="action" id="logout">יציאה</button></div></header><div class="content">
 <section class="page active" id="page-home"><div class="eyebrow">SECURE ADMIN AREA</div><h1 id="welcome">בודק הרשאות…</h1><p class="sub" id="intro">המערכת מאמתת את ההרשאות מול השרת.</p><div class="cards" id="cards"></div><section class="panel"><h2>סטטוס סביבת הניהול</h2><div class="notice" id="notice">טוען פרטי הרשאה…</div></section><section class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">ניטור מצב הארונות</h2><button class="action" type="button" id="refreshCabinetMonitoring">רענון נתונים</button></div><p class="sub" id="monitoringUpdatedAt" style="margin:8px 0 12px">טוען נתוני תקשורת…</p><p class="sub" style="margin:0 0 12px">מחובר: עד 25 שניות מהדיווח האחרון · תקשורת מתעכבת: 26–90 שניות · לא מקוון: מעל 90 שניות. גרסת הקושחה מוצגת כפי שדווחה; טרם הוגדרה גרסת יעד מינימלית.</p><div id="monitoringSummary" class="cards" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin:12px 0"></div><div id="cabinetMonitoringTable" style="overflow:auto"><div class="notice">טוען נתוני ארונות…</div></div></section></section>
