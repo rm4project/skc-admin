@@ -327,6 +327,24 @@ body { background: #fff; }
 </select>
 <button class="btn-secondary" onclick="document.getElementById('mfgCabinetSearch').value='';document.getElementById('mfgStatusFilter').value='all';renderManufacturerTable(manufacturerCabinetsCache)">נקה סינון</button>
 </div>
+<section id="mfgServiceDashboard" class="card" style="margin:14px 0;border:1px solid #c4b5fd;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+<div><h3 style="margin:0;color:#5b21b6;">🎫 מרכז קריאות שירות</h3><div style="font-size:.85rem;color:var(--muted);">תצוגה מרוכזת של קריאות מכל הארונות</div></div>
+<button class="btn-secondary" onclick="mfgResetServiceDashboardFilters()">נקה סינון</button>
+</div>
+<div class="mfg-stats" style="margin:12px 0;">
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.88rem;">סה״כ קריאות</div><div class="value" id="mfgSvcTotal">0</div></div>
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.88rem;">פתוחות</div><div class="value" id="mfgSvcOpen">0</div></div>
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.88rem;">דחופות פתוחות</div><div class="value" id="mfgSvcUrgent">0</div></div>
+<div class="mfg-stat"><div style="color:var(--muted);font-size:.88rem;">טופלו</div><div class="value" id="mfgSvcClosed">0</div></div>
+</div>
+<div class="mfg-toolbar">
+<input id="mfgSvcSearch" type="search" placeholder="חיפוש לפי ארון, לקוח, נושא או תיאור..." oninput="renderMfgServiceDashboard()" />
+<select id="mfgSvcStatus" onchange="renderMfgServiceDashboard()"><option value="all">כל הסטטוסים</option><option value="open">פתוחות בלבד</option><option value="closed">טופלו</option></select>
+<select id="mfgSvcPriority" onchange="renderMfgServiceDashboard()"><option value="all">כל העדיפויות</option><option value="urgent">דחופה</option><option value="high">גבוהה</option><option value="normal">רגילה</option></select>
+</div>
+<div class="mfg-table-wrap"><table><thead><tr><th>נפתחה</th><th>ארון / לקוח</th><th>נושא ותיאור</th><th>עדיפות</th><th>סטטוס</th><th>פעולה</th></tr></thead><tbody id="mfgServiceDashboardBody"><tr><td colspan="6" class="mfg-empty">אין עדיין קריאות שירות.</td></tr></tbody></table></div>
+</section>
 <div id="mfgCabinetDetails" class="card hidden" style="margin:14px 0;border:1px solid #c4b5fd;">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
 <div><h3 id="mfgDetailTitle" style="margin:0;color:#5b21b6;">פרטי ארון</h3><div id="mfgDetailSubtitle" style="font-size:.85rem;color:var(--muted);"></div></div>
@@ -929,6 +947,7 @@ return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({ "&":"&amp
 function closeMfgCabinetDetails() {
 document.getElementById("mfgCabinetDetails").classList.add("hidden");
 document.getElementById("mfgCabinetListWrap").classList.remove("hidden");
+document.getElementById("mfgServiceDashboard").classList.remove("hidden");
 }
 function showMfgCabinetDetails(cabId) {
 const c = manufacturerCabinetsCache[cabId] || {};
@@ -962,6 +981,7 @@ fill("mfgDetailLogsBody",logs.slice(0,10).map(l=>'<tr><td>'+esc(l.date||"-")+'</
 mfgLoadServiceData(cabId);
 panel.classList.remove("hidden");
 document.getElementById("mfgCabinetListWrap").classList.add("hidden");
+document.getElementById("mfgServiceDashboard").classList.add("hidden");
 panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
 let activeMfgServiceCabinetId = "";
@@ -992,8 +1012,59 @@ try{const ref=mfgServicePath(cabId).child("records").push();await ref.set(record
 async function mfgCloseServiceTicket(recordId){
 const cabId=activeMfgServiceCabinetId;if(!cabId||!recordId)return;const resolution=prompt("הזן סיכום טיפול (אפשר להשאיר ריק):","התקלה טופלה");if(resolution===null)return;
 try{await mfgServicePath(cabId).child("records").child(recordId).update({status:"closed",resolution,closedAt:Date.now(),closedBy:(currentUser&&currentUser.email)||"manufacturer"});const snap=await mfgServicePath(cabId).child("records").once("value");activeMfgServiceData.records=snap.val()||{};mfgRenderServiceRecords(activeMfgServiceData.records);mfgSetServiceStatus("הטיפול עודכן");}catch(err){alert("עדכון הטיפול נכשל: "+err.message);}}
+function mfgCollectServiceTickets(){
+const rows=[];
+Object.entries(manufacturerCabinetsCache||{}).forEach(([cabId,c])=>{
+const records=(c&&c.service&&c.service.records)||{};
+Object.entries(records).forEach(([recordId,r])=>{
+if(!r||typeof r!=="object")return;
+rows.push({cabId,recordId,cabinetName:c.cabinetName||cabId,clientEmail:c.clientEmail||"",title:r.title||"ללא נושא",description:r.description||"",priority:["normal","high","urgent"].includes(r.priority)?r.priority:"normal",status:r.status==="closed"?"closed":"open",date:r.date||"",createdAt:Number(r.createdAt)||0});
+});
+});
+return rows.sort((a,b)=>b.createdAt-a.createdAt);
+}
+function mfgResetServiceDashboardFilters(){
+document.getElementById("mfgSvcSearch").value="";
+document.getElementById("mfgSvcStatus").value="all";
+document.getElementById("mfgSvcPriority").value="all";
+renderMfgServiceDashboard();
+}
+function mfgOpenTicketCabinet(cabId){
+showMfgCabinetDetails(cabId);
+}
+function renderMfgServiceDashboard(){
+const all=mfgCollectServiceTickets();
+const open=all.filter(x=>x.status==="open");
+document.getElementById("mfgSvcTotal").textContent=all.length;
+document.getElementById("mfgSvcOpen").textContent=open.length;
+document.getElementById("mfgSvcUrgent").textContent=open.filter(x=>x.priority==="urgent").length;
+document.getElementById("mfgSvcClosed").textContent=all.length-open.length;
+const q=(document.getElementById("mfgSvcSearch")?.value||"").trim().toLowerCase();
+const status=document.getElementById("mfgSvcStatus")?.value||"all";
+const priority=document.getElementById("mfgSvcPriority")?.value||"all";
+const visible=all.filter(x=>{
+const hay=[x.cabId,x.cabinetName,x.clientEmail,x.title,x.description].join(" ").toLowerCase();
+return (!q||hay.includes(q))&&(status==="all"||x.status===status)&&(priority==="all"||x.priority===priority);
+});
+const body=document.getElementById("mfgServiceDashboardBody");
+body.innerHTML="";
+if(!visible.length){body.innerHTML='<tr><td colspan="6" class="mfg-empty">לא נמצאו קריאות התואמות לסינון.</td></tr>';return;}
+const priorities={urgent:"דחופה",high:"גבוהה",normal:"רגילה"};
+visible.forEach(t=>{
+const tr=document.createElement("tr");
+const opened=t.status==="open";
+tr.innerHTML='<td>'+escapeMfgHtml(t.date|| (t.createdAt?new Date(t.createdAt).toLocaleDateString("he-IL"):"-"))+'</td>'+
+'<td><strong>'+escapeMfgHtml(t.cabinetName)+'</strong><div style="font-size:.78rem;color:var(--muted)">'+escapeMfgHtml(t.cabId)+'</div><div style="font-size:.78rem;color:var(--muted)">'+escapeMfgHtml(t.clientEmail||"")+'</div></td>'+
+'<td><strong>'+escapeMfgHtml(t.title)+'</strong><div style="font-size:.82rem;color:var(--muted);max-width:360px;white-space:normal">'+escapeMfgHtml(t.description)+'</div></td>'+
+'<td>'+priorities[t.priority]+'</td>'+
+'<td><span class="status-pill '+(opened?"status-out":"status-in")+'">'+(opened?"פתוחה":"טופלה")+'</span></td><td></td>';
+const btn=document.createElement("button");btn.className="btn-secondary";btn.textContent="פתח פרטי ארון";btn.style.padding="5px 9px";btn.addEventListener("click",()=>mfgOpenTicketCabinet(t.cabId));
+tr.lastElementChild.appendChild(btn);body.appendChild(tr);
+});
+}
 function renderManufacturerTable(allCabs) {
 manufacturerCabinetsCache = allCabs || {};
+renderMfgServiceDashboard();
 const tbody = document.getElementById("mfgCabinetsTableBody");
 if (!tbody) return;
 tbody.innerHTML = "";
