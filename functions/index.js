@@ -1209,11 +1209,11 @@ exports.skcAdminUpdateCabinetUser = onCall(async (request) => {
   const action=request.data?.action, name=String(request.data?.name||"").trim(),email=String(request.data?.email||"").trim();
   const role=request.data?.role, keyIds=request.data?.keyIds;
   if(!/^SKC-[A-Z0-9]{6}$/.test(cabinetId)||!/^[A-Za-z0-9_-]{1,100}$/.test(userId)||
-     !["update","deactivate"].includes(action)||!Array.isArray(keyIds)||keyIds.length>40||
+     !["create","update","deactivate"].includes(action)||!Array.isArray(keyIds)||keyIds.length>40||
      keyIds.some(id=>typeof id!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(id))||
      new Set(keyIds).size!==keyIds.length)
     throw new HttpsError("invalid-argument","פרטי העובד או ההרשאות אינם תקינים");
-  if(action==="update"&&(!name||name.length>100||email.length>150||
+  if(["create","update"].includes(action)&&(!name||name.length>100||email.length>150||
      (email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))||!["admin","user"].includes(role)))
     throw new HttpsError("invalid-argument","שם, דוא״ל או תפקיד אינם תקינים");
   const {orgId,cabinet}=await skcGetAuthorizedCabinetContext(request.auth.uid,cabinetId);
@@ -1221,14 +1221,15 @@ exports.skcAdminUpdateCabinetUser = onCall(async (request) => {
   if(last<=0||nowEpoch<last||nowEpoch-last>25) throw new HttpsError("failed-precondition","הארון אינו מחובר כרגע. לא בוצעו שינויים");
   const users=cabinet.users&&typeof cabinet.users==="object"?cabinet.users:{};
   const oldUser=users[userId];
-  if(!oldUser) throw new HttpsError("not-found","העובד לא נמצא בארון זה");
+  if(action==="create"&&oldUser) throw new HttpsError("already-exists","כבר קיים עובד עם מזהה זה");
+  if(action!=="create"&&!oldUser) throw new HttpsError("not-found","העובד לא נמצא בארון זה");
   const keys=cabinet.keys&&typeof cabinet.keys==="object"?cabinet.keys:{};
   for(const id of keyIds) if(!keys[id]) throw new HttpsError("invalid-argument",`המפתח ${id} אינו שייך לארון`);
   const now=new Date().toISOString(),updates={},historyId=db.ref(`cabinets/${cabinetId}/usersHistory`).push().key;
   const cards=cabinet.rfidCards&&typeof cabinet.rfidCards==="object"?cabinet.rfidCards:{};
-  const oldName=String(oldUser.name||"");
+  const oldName=String(oldUser?.name||"");
   if(action==="deactivate"){
-    updates[`cabinets/${cabinetId}/usersHistory/${historyId}`]={action:"deactivate",userId,userName:oldName,oldRole:String(oldUser.role||"user"),changedBy:request.auth.uid,changedAt:now};
+    updates[`cabinets/${cabinetId}/usersHistory/${historyId}`]={action:"deactivate",userId,userName:oldName,employeeSnapshot:oldUser,oldRole:String(oldUser.role||"user"),changedBy:request.auth.uid,changedAt:now};
     updates[`cabinets/${cabinetId}/users/${userId}`]=null;
     for(const [cardUid,card] of Object.entries(cards)){
       if(card?.userId===userId&&card.active===true){
@@ -1253,7 +1254,7 @@ exports.skcAdminUpdateCabinetUser = onCall(async (request) => {
       if(keyIds.includes(keyId)) effective.push(userId);
       effective=[...new Set(effective)];
       const allUserIds=Object.entries(users).filter(([id,u])=>id!==userId&&u?.role!=="admin").map(([id])=>id);
-      if(role!=="admin"&&allUserIds.every(id=>effective.includes(id))&&effective.includes(userId)){
+      if(allUserIds.every(id=>effective.includes(id))&&effective.includes(userId)){
         updates[`cabinets/${cabinetId}/keys/${keyId}/accessMode`]="all";
         updates[`cabinets/${cabinetId}/keys/${keyId}/allowedUsers`]="";
       }else if(effective.length){
@@ -1264,7 +1265,7 @@ exports.skcAdminUpdateCabinetUser = onCall(async (request) => {
         updates[`cabinets/${cabinetId}/keys/${keyId}/allowedUsers`]="";
       }
     }
-    updates[`cabinets/${cabinetId}/usersHistory/${historyId}`]={action:"update",userId,userName:name,oldName,oldRole:String(oldUser.role||"user"),newRole:role,changedBy:request.auth.uid,changedAt:now,allowedKeys:keyIds};
+    updates[`cabinets/${cabinetId}/usersHistory/${historyId}`]={action,userId,userName:name,oldName,employeeSnapshot:oldUser||null,newEmployee:normalized,oldRole:String(oldUser?.role||""),newRole:role,changedBy:request.auth.uid,changedAt:now,allowedKeys:keyIds};
   }
   const auditId=db.ref("skc/audit/userChanges").push().key;
   updates[`skc/audit/userChanges/${auditId}`]={cabinetId,orgId,userId,action,changedBy:request.auth.uid,changedAt:now,allowedKeys:action==="update"?keyIds:[]};
