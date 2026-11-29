@@ -62,7 +62,7 @@ $("loginForm").addEventListener("submit",async e=>{
 });
 $("enrollForm").addEventListener("submit",async e=>{
  e.preventDefault();clearMessage();$("enrollBtn").disabled=true;
- try{const code=$("enrollCode").value.trim();if(!/^[0-9]{6}$/.test(code))throw new Error("CODE");const assertion=TotpMultiFactorGenerator.assertionForEnrollment(totpSecret,code);await multiFactor(auth.currentUser).enroll(assertion,"SKC Authenticator");await auth.currentUser.getIdToken(true);await finishAuthorization(auth.currentUser);}
+ try{const code=$("enrollCode").value.trim();if(!/^[0-9]{6}$/.test(code))throw new Error("CODE");const assertion=TotpMultiFactorGenerator.assertionForEnrollment(totpSecret,code);await multiFactor(auth.currentUser).enroll(assertion,"SKC Authenticator");await signOut(auth);totpSecret=null;showStep("loginStep");$("password").value="";message("האימות הדו־שלבי הוגדר. כעת התחבר שוב עם הדוא״ל והסיסמה, ואז הזן את הקוד מהאפליקציה.","info");}
  catch(err){message(err.message==="CODE"?"יש להזין קוד בן שש ספרות.":err.message==="MFA_REQUIRED"?"יש לצאת ולהתחבר מחדש כדי להשלים את אימות הכניסה.":friendlyError(err),"error");}
  finally{$("enrollBtn").disabled=false;}
 });
