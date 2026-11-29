@@ -1128,6 +1128,7 @@ exports.skcAdminGetCabinetOverview = onCall(async (request) => {
     }
   }
 
+  const nowEpoch = Math.floor(Date.now() / 1000);
   const allCabinets = (await db.ref("cabinets").get()).val() || {};
   const cabinets = Object.entries(allCabinets)
     .filter(([cabinetId, cabinet]) =>
@@ -1136,14 +1137,30 @@ exports.skcAdminGetCabinetOverview = onCall(async (request) => {
       (role === "primaryAdmin" || assignedCabinets?.[cabinetId] === true)
     )
     .slice(0, 500)
-    .map(([cabinetId, cabinet]) => ({
-      cabinetId,
-      cabinetName: typeof cabinet.cabinetName === "string" ? cabinet.cabinetName : "",
-      lastSeen: typeof cabinet.lastSeen === "string" ? cabinet.lastSeen : "",
-      firmware: typeof cabinet.firmware === "string" ? cabinet.firmware : "",
-      active: cabinet.suspended !== true && cabinet.active !== false
-    }));
-  return { success: true, role, orgId, cabinets };
+    .map(([cabinetId, cabinet]) => {
+      const lastSeenEpoch = Number(cabinet.lastSeenEpoch) || 0;
+      const secondsSinceSeen = lastSeenEpoch > 0 ? Math.max(0, nowEpoch - lastSeenEpoch) : null;
+      // סף "מחובר" תואם לחלון 25 השניות שבו פעולות ניהול דורשות heartbeat עדכני.
+      // 26–90 שניות מסומנות כתקשורת מתעכבת; מעל 90 שניות כלא מקוון.
+      const connectionStatus = secondsSinceSeen === null
+        ? "unknown"
+        : secondsSinceSeen <= 25
+          ? "online"
+          : secondsSinceSeen <= 90
+            ? "delayed"
+            : "offline";
+      return {
+        cabinetId,
+        cabinetName: typeof cabinet.cabinetName === "string" ? cabinet.cabinetName : "",
+        lastSeen: typeof cabinet.lastSeen === "string" ? cabinet.lastSeen : "",
+        lastSeenEpoch,
+        secondsSinceSeen,
+        connectionStatus,
+        firmware: typeof cabinet.firmware === "string" ? cabinet.firmware : "",
+        active: cabinet.suspended !== true && cabinet.active !== false
+      };
+    });
+  return { success: true, role, orgId, cabinets, checkedAt: nowEpoch };
 });
 
 
