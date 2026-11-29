@@ -1147,6 +1147,133 @@ exports.skcAdminGetCabinetOverview = onCall(async (request) => {
 });
 
 
+// שליפת עובדים, מפתחות וסטטוס תגי RFID לארון שהמנהל מורשה לנהל.
+async function skcGetAuthorizedCabinetContext(uid, cabinetId) {
+  const primary=(await db.ref(`skc/security/primaryAdmins/${uid}`).get()).val();
+  let orgId=null,role=null;
+  if(primary?.active===true&&primary.role==="primaryAdmin"&&primary.orgId){
+    orgId=primary.orgId;role="primaryAdmin";
+    const org=(await db.ref(`skc/organizations/${orgId}`).get()).val();
+    if(!org||org.active!==true||org.admins?.[uid]?.active!==true||org.admins?.[uid]?.role!=="primaryAdmin")
+      throw new HttpsError("permission-denied","הרשאת מנהל הארגון אינה תקינה");
+  }else{
+    const system=(await db.ref(`skc/security/systemAdmins/${uid}`).get()).val();
+    if(!system||system.active!==true||system.role!=="systemAdmin"||!system.orgId)
+      throw new HttpsError("permission-denied","אין הרשאת מנהל מערכת");
+    orgId=system.orgId;role="systemAdmin";
+    const org=(await db.ref(`skc/organizations/${orgId}`).get()).val();
+    const membership=org?.admins?.[uid];
+    if(!org||org.active!==true||membership?.active!==true||membership?.role!=="systemAdmin")
+      throw new HttpsError("permission-denied","שיוך מנהל המערכת לארגון אינו תקין");
+    const sec=system.assignedCabinets||{},member=membership.assignedCabinets||{};
+    if(JSON.stringify(Object.keys(sec).sort())!==JSON.stringify(Object.keys(member).sort()))
+      throw new HttpsError("permission-denied","רשומות הרשאות הארונות אינן תואמות");
+    for(const id of Object.keys(sec)) if(sec[id]!==true||member[id]!==true)
+      throw new HttpsError("permission-denied","רשימת הארונות שהוקצתה אינה תקינה");
+    if(sec[cabinetId]!==true||member[cabinetId]!==true)
+      throw new HttpsError("permission-denied","אין לך הרשאה לארון המבוקש");
+  }
+  const cabinet=(await db.ref(`cabinets/${cabinetId}`).get()).val();
+  if(!cabinet||cabinet.orgId!==orgId||cabinet.suspended===true||cabinet.active===false)
+    throw new HttpsError("permission-denied","הארון אינו פעיל או אינו שייך לארגון שלך");
+  return {orgId,role,cabinet};
+}
+
+exports.skcAdminGetCabinetUsers = onCall(async (request) => {
+  if(!request.auth) throw new HttpsError("unauthenticated","נדרשת התחברות למערכת");
+  if(process.env.FUNCTIONS_EMULATOR!=="true") throw new HttpsError("failed-precondition","ניהול עובדים זמין כרגע באמולטור בלבד");
+  const cabinetId=String(request.data?.cabinetId||"").trim();
+  if(!/^SKC-[A-Z0-9]{6}$/.test(cabinetId)) throw new HttpsError("invalid-argument","מזהה הארון אינו תקין");
+  const {cabinet}=await skcGetAuthorizedCabinetContext(request.auth.uid,cabinetId);
+  const now=Math.floor(Date.now()/1000),last=Number(cabinet.lastSeenEpoch)||0;
+  if(last<=0||now<last||now-last>25) throw new HttpsError("failed-precondition","יש לחבר את הארון לרשת לפני ניהול עובדים והרשאות");
+  const users=cabinet.users&&typeof cabinet.users==="object"?cabinet.users:{};
+  const keys=cabinet.keys&&typeof cabinet.keys==="object"?cabinet.keys:{};
+  const cards=cabinet.rfidCards&&typeof cabinet.rfidCards==="object"?cabinet.rfidCards:{};
+  const employees=Object.entries(users).map(([id,user])=>{
+    const cardEntries=Object.values(cards).filter(card=>card&&card.userId===id);
+    return {id,name:String(user?.name||""),email:String(user?.email||""),role:user?.role==="admin"?"admin":"user",
+      rfidCards:cardEntries.map(card=>({last6:String(card.last6||"").slice(-6),active:card.active===true}))};
+  }).sort((x,y)=>x.name.localeCompare(y.name,"he"));
+  const keyList=Object.entries(keys).map(([id,key])=>({id,name:String(key?.name||id),accessMode:String(key?.accessMode||"all"),
+    allowedUsers:String(key?.allowedUsers||""),present:key?.present===true}));
+  return {success:true,cabinetId,employees,keys:keyList};
+});
+
+
+// עדכון פרטי עובד והרשאות מפתחות או ביטול עובד תוך שמירת היסטוריה.
+exports.skcAdminUpdateCabinetUser = onCall(async (request) => {
+  if(!request.auth) throw new HttpsError("unauthenticated","נדרשת התחברות למערכת");
+  if(process.env.FUNCTIONS_EMULATOR!=="true") throw new HttpsError("failed-precondition","ניהול עובדים זמין כרגע באמולטור בלבד");
+  const cabinetId=String(request.data?.cabinetId||"").trim(),userId=String(request.data?.userId||"").trim();
+  const action=request.data?.action, name=String(request.data?.name||"").trim(),email=String(request.data?.email||"").trim();
+  const role=request.data?.role, keyIds=request.data?.keyIds;
+  if(!/^SKC-[A-Z0-9]{6}$/.test(cabinetId)||!/^[A-Za-z0-9_-]{1,100}$/.test(userId)||
+     !["update","deactivate"].includes(action)||!Array.isArray(keyIds)||keyIds.length>40||
+     keyIds.some(id=>typeof id!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(id))||
+     new Set(keyIds).size!==keyIds.length)
+    throw new HttpsError("invalid-argument","פרטי העובד או ההרשאות אינם תקינים");
+  if(action==="update"&&(!name||name.length>100||email.length>150||
+     (email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))||!["admin","user"].includes(role)))
+    throw new HttpsError("invalid-argument","שם, דוא״ל או תפקיד אינם תקינים");
+  const {orgId,cabinet}=await skcGetAuthorizedCabinetContext(request.auth.uid,cabinetId);
+  const nowEpoch=Math.floor(Date.now()/1000),last=Number(cabinet.lastSeenEpoch)||0;
+  if(last<=0||nowEpoch<last||nowEpoch-last>25) throw new HttpsError("failed-precondition","הארון אינו מחובר כרגע. לא בוצעו שינויים");
+  const users=cabinet.users&&typeof cabinet.users==="object"?cabinet.users:{};
+  const oldUser=users[userId];
+  if(!oldUser) throw new HttpsError("not-found","העובד לא נמצא בארון זה");
+  const keys=cabinet.keys&&typeof cabinet.keys==="object"?cabinet.keys:{};
+  for(const id of keyIds) if(!keys[id]) throw new HttpsError("invalid-argument",`המפתח ${id} אינו שייך לארון`);
+  const now=new Date().toISOString(),updates={},historyId=db.ref(`cabinets/${cabinetId}/usersHistory`).push().key;
+  const cards=cabinet.rfidCards&&typeof cabinet.rfidCards==="object"?cabinet.rfidCards:{};
+  const oldName=String(oldUser.name||"");
+  if(action==="deactivate"){
+    updates[`cabinets/${cabinetId}/usersHistory/${historyId}`]={action:"deactivate",userId,userName:oldName,oldRole:String(oldUser.role||"user"),changedBy:request.auth.uid,changedAt:now};
+    updates[`cabinets/${cabinetId}/users/${userId}`]=null;
+    for(const [cardUid,card] of Object.entries(cards)){
+      if(card?.userId===userId&&card.active===true){
+        updates[`cabinets/${cabinetId}/rfidCards/${cardUid}/active`]=false;
+        updates[`cabinets/${cabinetId}/rfidCards/${cardUid}/revokedAt`]=now;
+        updates[`cabinets/${cabinetId}/rfidCards/${cardUid}/revokedBy`]=request.auth.uid;
+      }
+    }
+    for(const [keyId,key] of Object.entries(keys)){
+      if(String(key?.allowedUsers||"").split(",").map(x=>x.trim()).includes(userId)){
+        const remaining=String(key.allowedUsers||"").split(",").map(x=>x.trim()).filter(x=>x&&x!==userId);
+        updates[`cabinets/${cabinetId}/keys/${keyId}/allowedUsers`]=remaining.join(",");
+      }
+    }
+  }else{
+    const normalized={id:userId,name,email,role};
+    updates[`cabinets/${cabinetId}/users/${userId}`]=normalized;
+    for(const [keyId,key] of Object.entries(keys)){
+      const currentMode=String(key?.accessMode||"all");
+      const existing=String(key?.allowedUsers||"").split(",").map(x=>x.trim()).filter(Boolean);
+      let effective=currentMode==="all"?Object.keys(users).filter(id=>id!==userId):currentMode==="specific"?existing.filter(id=>id!==userId):[];
+      if(keyIds.includes(keyId)) effective.push(userId);
+      effective=[...new Set(effective)];
+      const allUserIds=Object.entries(users).filter(([id,u])=>id!==userId&&u?.role!=="admin").map(([id])=>id);
+      if(role!=="admin"&&allUserIds.every(id=>effective.includes(id))&&effective.includes(userId)){
+        updates[`cabinets/${cabinetId}/keys/${keyId}/accessMode`]="all";
+        updates[`cabinets/${cabinetId}/keys/${keyId}/allowedUsers`]="";
+      }else if(effective.length){
+        updates[`cabinets/${cabinetId}/keys/${keyId}/accessMode`]="specific";
+        updates[`cabinets/${cabinetId}/keys/${keyId}/allowedUsers`]=effective.join(",");
+      }else{
+        updates[`cabinets/${cabinetId}/keys/${keyId}/accessMode`]="admin";
+        updates[`cabinets/${cabinetId}/keys/${keyId}/allowedUsers`]="";
+      }
+    }
+    updates[`cabinets/${cabinetId}/usersHistory/${historyId}`]={action:"update",userId,userName:name,oldName,oldRole:String(oldUser.role||"user"),newRole:role,changedBy:request.auth.uid,changedAt:now,allowedKeys:keyIds};
+  }
+  const auditId=db.ref("skc/audit/userChanges").push().key;
+  updates[`skc/audit/userChanges/${auditId}`]={cabinetId,orgId,userId,action,changedBy:request.auth.uid,changedAt:now,allowedKeys:action==="update"?keyIds:[]};
+  await db.ref().update(updates);
+  logger.info("Cabinet user updated",{cabinetId,userId,action,changedBy:request.auth.uid});
+  return {success:true,action,userId,historyId};
+});
+
+
 // בדיקת הרשאת מנהל מערכת לגישה לארון מסוים
 exports.skcCheckCabinetAccess = onCall(async (request) => {
   if (!request.auth) {
