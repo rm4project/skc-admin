@@ -1,0 +1,912 @@
+
+const { initializeApp } = require("firebase-admin/app");
+const { getDatabase } = require("firebase-admin/database");
+const { setGlobalOptions } = require("firebase-functions/v2");
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const logger = require("firebase-functions/logger");
+const { getAuth } = require("firebase-admin/auth");
+
+// זיהוי סביבת העבודה וחיבור למסד הנתונים הנכון
+const projectId = process.env.GCLOUD_PROJECT || "skc-cloud-c4f27";
+
+const databaseURL = process.env.FIREBASE_DATABASE_EMULATOR_HOST
+  ? `http://${process.env.FIREBASE_DATABASE_EMULATOR_HOST}?ns=${projectId}-default-rtdb`
+  : "https://skc-cloud-c4f27-default-rtdb.europe-west1.firebasedatabase.app";
+
+const app = initializeApp({
+  projectId,
+  databaseURL
+});
+
+const db = getDatabase(app);
+
+setGlobalOptions({
+  region: "europe-west1",
+  maxInstances: 3
+});
+
+// אימות שמנהל היצרן השלים כניסה באמצעות TOTP.
+function requireManufacturerTotp(request) {
+  const secondFactor = request.auth?.token?.firebase?.sign_in_second_factor;
+
+  if (secondFactor !== "totp") {
+    throw new HttpsError(
+      "permission-denied",
+      "נדרשת התחברות עם אימות דו-שלבי"
+    );
+  }
+}
+
+// שליפת רשומת מנהל היצרן ואימות סטטוס והרשאה.
+async function getActiveManufacturer(uid) {
+  const snapshot = await db
+    .ref(`skc/security/manufacturerAdmins/${uid}`)
+    .get();
+
+  const admin = snapshot.val();
+
+  if (!admin || admin.active !== true || admin.role !== "manufacturer") {
+    throw new HttpsError(
+      "permission-denied",
+      "אין לך הרשאת מנהל יצרן"
+    );
+  }
+
+  return admin;
+}
+
+
+// שליפת ארון מהנתיב הקיים של הבקר והאתר הוותיק.
+async function getActiveCabinetForOrg(cabinetId, orgId) {
+  const snapshot = await db.ref(`cabinets/${cabinetId}`).get();
+  const cabinet = snapshot.val();
+  if (
+    !cabinet ||
+    cabinet.suspended === true ||
+    cabinet.active === false ||
+    cabinet.orgId !== orgId
+  ) {
+    throw new HttpsError("permission-denied", `אין הרשאה לארון ${cabinetId} או שהארון אינו פעיל`);
+  }
+  return cabinet;
+}
+
+// בדיקת זכאות לפני הצגת/הפעלת תהליך TOTP במסך הכניסה.
+// הפונקציה אינה מעניקה גישה לנתוני הפורטל.
+exports.skcManufacturerEligibility = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  }
+
+  await getActiveManufacturer(request.auth.uid);
+
+  let totpEnrolled = false;
+  try {
+    const user = await getAuth().getUser(request.auth.uid);
+    totpEnrolled = (user.multiFactor?.enrolledFactors || [])
+      .some((factor) => factor.factorId === "totp");
+  } catch (error) {
+    logger.error("Manufacturer eligibility lookup failed", {
+      uid: request.auth.uid,
+      message: error.message
+    });
+    throw new HttpsError("internal", "בדיקת הרשאות מנהל היצרן נכשלה");
+  }
+
+  return {
+    success: true,
+    eligible: true,
+    role: "manufacturer",
+    totpEnrolled
+  };
+});
+
+// בדיקת תקינות וחיבור מאומת
+exports.skcHealthCheck = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  }
+
+  logger.info("SKC health check", { uid: request.auth.uid });
+
+  return {
+    success: true,
+    service: "SKC",
+    status: "online",
+    authenticated: true
+  };
+});
+
+// בדיקת הרשאת מנהל יצרן
+exports.skcManufacturerCheck = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  }
+
+  requireManufacturerTotp(request);
+
+  const uid = request.auth.uid;
+  await getActiveManufacturer(uid);
+
+  logger.info("Manufacturer access verified", { uid });
+
+  return {
+    success: true,
+    role: "manufacturer",
+    authorized: true
+  };
+});
+
+
+
+// נתוני בסיס לפורטל היצרן: ארונות מהנתיב הקיים וארגונים ותיקים וחדשים.
+exports.skcManufacturerGetOverview = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  requireManufacturerTotp(request);
+  await getActiveManufacturer(request.auth.uid);
+
+  const [cabinetsSnapshot, legacyOrganizationsSnapshot, skcOrganizationsSnapshot] =
+    await Promise.all([
+      db.ref("cabinets").get(),
+      db.ref("organizations").get(),
+      db.ref("skc/organizations").get()
+    ]);
+
+  const rawCabinets = cabinetsSnapshot.val() || {};
+  const legacyOrganizations = legacyOrganizationsSnapshot.val() || {};
+  const skcOrganizations = skcOrganizationsSnapshot.val() || {};
+  const cabinetEntries = Object.entries(rawCabinets);
+  const maxItems = 500;
+
+  const cabinets = cabinetEntries.slice(0, maxItems).map(([cabinetId, cabinet]) => ({
+    cabinetId,
+    cabinetName: typeof cabinet?.cabinetName === "string" ? cabinet.cabinetName : "",
+    clientEmail: typeof cabinet?.clientEmail === "string" ? cabinet.clientEmail : "",
+    active: cabinet?.suspended !== true && cabinet?.active !== false,
+    suspended: cabinet?.suspended === true,
+    orgId: typeof cabinet?.orgId === "string" ? cabinet.orgId : null,
+    lastSeen: typeof cabinet?.lastSeen === "string" ? cabinet.lastSeen : "",
+    lastSeenEpoch: Number(cabinet?.lastSeenEpoch) || 0,
+    ipAddress: typeof cabinet?.ipAddress === "string" ? cabinet.ipAddress : "",
+    firmware: typeof cabinet?.firmware === "string" ? cabinet.firmware : "",
+    service: cabinet?.service && typeof cabinet.service === "object" ? cabinet.service : {}
+  }));
+
+  const byId = new Map();
+  for (const [orgId, org] of Object.entries(legacyOrganizations)) {
+    byId.set(orgId, {
+      orgId,
+      name: typeof org?.name === "string" ? org.name :
+        typeof org?.displayName === "string" ? org.displayName :
+        typeof org?.email === "string" ? org.email : "",
+      active: org?.active !== false,
+      source: "legacy"
+    });
+  }
+  for (const [orgId, org] of Object.entries(skcOrganizations)) {
+    byId.set(orgId, {
+      orgId,
+      name: typeof org?.name === "string" ? org.name : "",
+      active: org?.active === true,
+      source: "skc"
+    });
+  }
+
+  const organizations = [...byId.values()].slice(0, maxItems);
+  logger.info("Manufacturer overview loaded", {
+    uid: request.auth.uid,
+    cabinetCount: cabinets.length,
+    organizationCount: organizations.length
+  });
+  return {
+    success: true,
+    cabinets,
+    organizations,
+    truncated: cabinetEntries.length > maxItems || byId.size > maxItems
+  };
+});
+
+
+// יצירת מנהל ראשי על ידי מנהל יצרן בלבד
+exports.skcCreatePrimaryAdmin = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  }
+
+  if (process.env.FUNCTIONS_EMULATOR !== "true") {
+    throw new HttpsError(
+      "failed-precondition",
+      "הפעולה עדיין אינה זמינה בסביבת הייצור"
+    );
+  }
+
+  requireManufacturerTotp(request);
+
+  const uid = request.auth.uid;
+  await getActiveManufacturer(uid);
+
+  const orgName = String(request.data?.orgName || "").trim();
+  const adminName = String(request.data?.adminName || "").trim();
+  const email = String(request.data?.email || "").trim().toLowerCase();
+
+  if (
+    !orgName ||
+    !adminName ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    orgName.length > 100 ||
+    adminName.length > 100
+  ) {
+    throw new HttpsError("invalid-argument", "פרטי הארגון או המנהל אינם תקינים");
+  }
+
+  let newUser = null;
+
+  try {
+    newUser = await getAuth().createUser({
+      email,
+      displayName: adminName,
+      emailVerified: false
+    });
+
+    const orgRef = db.ref("skc/organizations").push();
+    const orgId = orgRef.key;
+    const now = new Date().toISOString();
+
+    const setupLink = await getAuth().generatePasswordResetLink(email);
+
+    const updates = {};
+
+    updates[`skc/organizations/${orgId}`] = {
+      name: orgName,
+      active: true,
+      createdAt: now,
+      createdBy: uid,
+      admins: {
+        [newUser.uid]: {
+          email,
+          name: adminName,
+          role: "primaryAdmin",
+          active: true,
+          createdAt: now
+        }
+      }
+    };
+
+    updates[`skc/security/primaryAdmins/${newUser.uid}`] = {
+      orgId,
+      email,
+      active: true,
+      role: "primaryAdmin",
+      createdAt: now,
+      createdBy: uid
+    };
+
+    await db.ref().update(updates);
+
+    logger.info("Primary admin created", {
+      manufacturerUid: uid,
+      primaryAdminUid: newUser.uid,
+      orgId
+    });
+
+    return {
+      success: true,
+      orgId,
+      adminUid: newUser.uid,
+      email,
+      role: "primaryAdmin",
+      setupLink
+    };
+
+  } catch (error) {
+    if (newUser) {
+      try {
+        await getAuth().deleteUser(newUser.uid);
+      } catch (cleanupError) {
+        logger.error("Failed to clean up partial user", {
+          uid: newUser.uid
+        });
+      }
+    }
+
+    if (error instanceof HttpsError) throw error;
+
+    logger.error("Primary admin creation failed", {
+      message: error.message
+    });
+
+    throw new HttpsError("internal", "יצירת המנהל הראשי נכשלה");
+  }
+});
+
+
+// בדיקת הרשאת מנהל ראשי
+exports.skcPrimaryAdminCheck = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError(
+      "unauthenticated",
+      "נדרשת התחברות למערכת"
+    );
+  }
+
+  const uid = request.auth.uid;
+
+  // בדיקת רשומת מנהל ראשי
+  const adminSnapshot = await db
+    .ref(`skc/security/primaryAdmins/${uid}`)
+    .get();
+
+  const admin = adminSnapshot.val();
+
+  if (
+    !admin ||
+    admin.active !== true ||
+    admin.role !== "primaryAdmin" ||
+    !admin.orgId
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "אין לך הרשאת מנהל ראשי"
+    );
+  }
+
+  // בדיקת הארגון
+  const orgSnapshot = await db
+    .ref(`skc/organizations/${admin.orgId}`)
+    .get();
+
+  const org = orgSnapshot.val();
+
+  if (!org || org.active !== true) {
+    throw new HttpsError(
+      "permission-denied",
+      "הארגון אינו פעיל"
+    );
+  }
+
+  // בדיקה שהמנהל רשום גם בתוך הארגון
+  const membership = org.admins?.[uid];
+
+  if (
+    !membership ||
+    membership.active !== true ||
+    membership.role !== "primaryAdmin"
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "שיוך מנהל הארגון אינו תקין"
+    );
+  }
+
+  logger.info("Primary admin access verified", {
+    uid,
+    orgId: admin.orgId
+  });
+
+  return {
+    success: true,
+    authorized: true,
+    role: "primaryAdmin",
+    orgId: admin.orgId,
+    organizationName: org.name
+  };
+});
+
+
+// יצירת מנהל מערכת על ידי מנהל ראשי בלבד
+exports.skcCreateSystemAdmin = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError(
+      "unauthenticated",
+      "נדרשת התחברות למערכת"
+    );
+  }
+
+  // בשלב זה מאפשרים בדיקות באמולטור בלבד
+  if (process.env.FUNCTIONS_EMULATOR !== "true") {
+    throw new HttpsError(
+      "failed-precondition",
+      "הפעולה עדיין אינה זמינה בסביבת הייצור"
+    );
+  }
+
+  const uid = request.auth.uid;
+
+  // בדיקת הרשאת מנהל ראשי
+  const adminSnapshot = await db
+    .ref(`skc/security/primaryAdmins/${uid}`)
+    .get();
+
+  const admin = adminSnapshot.val();
+
+  if (
+    !admin ||
+    admin.active !== true ||
+    admin.role !== "primaryAdmin" ||
+    !admin.orgId
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "רק מנהל ראשי רשאי ליצור מנהל מערכת"
+    );
+  }
+
+  const orgId = admin.orgId;
+
+  // בדיקת הארגון
+  const orgSnapshot = await db
+    .ref(`skc/organizations/${orgId}`)
+    .get();
+
+  const org = orgSnapshot.val();
+
+  if (!org || org.active !== true) {
+    throw new HttpsError(
+      "permission-denied",
+      "הארגון אינו פעיל"
+    );
+  }
+
+  // בדיקת החברות של המנהל הראשי בארגון
+  const membership = org.admins?.[uid];
+
+  if (
+    !membership ||
+    membership.active !== true ||
+    membership.role !== "primaryAdmin"
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "שיוך מנהל הארגון אינו תקין"
+    );
+  }
+
+  // קבלת פרטי מנהל המערכת החדש
+  const adminName = String(request.data?.adminName || "").trim();
+  const email = String(request.data?.email || "")
+    .trim()
+    .toLowerCase();
+
+  const cabinetIds = request.data?.cabinetIds;
+
+  if (
+    !adminName ||
+    adminName.length > 100 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !Array.isArray(cabinetIds) ||
+    cabinetIds.length === 0 ||
+    cabinetIds.length > 100 ||
+    cabinetIds.some(
+      id => typeof id !== "string" ||
+      !/^[A-Za-z0-9_-]{1,100}$/.test(id)
+    )
+  ) {
+    throw new HttpsError(
+      "invalid-argument",
+      "פרטי מנהל המערכת או רשימת הארונות אינם תקינים"
+    );
+  }
+
+  // מניעת כפילויות ברשימת הארונות
+  const uniqueCabinetIds = [...new Set(cabinetIds)];
+
+  if (uniqueCabinetIds.length !== cabinetIds.length) {
+    throw new HttpsError(
+      "invalid-argument",
+      "רשימת הארונות מכילה כפילויות"
+    );
+  }
+
+  // בדיקה שכל הארונות פעילים ושייכים לארגון
+  const cabinetChecks = await Promise.all(
+    uniqueCabinetIds.map(async (cabinetId) => {
+      const snapshot = await db
+        .ref(`cabinets/${cabinetId}`)
+        .get();
+
+      const cabinet = snapshot.val();
+
+      if (
+        !cabinet ||
+        cabinet.suspended === true || cabinet.active === false ||
+        cabinet.orgId !== orgId
+      ) {
+        throw new HttpsError(
+          "permission-denied",
+          `אין הרשאה לשייך את הארון ${cabinetId}`
+        );
+      }
+
+      return cabinetId;
+    })
+  );
+
+  let newUser = null;
+
+  try {
+    // יצירת חשבון Firebase Authentication
+    newUser = await getAuth().createUser({
+      email,
+      displayName: adminName,
+      emailVerified: false
+    });
+
+    const now = new Date().toISOString();
+
+    // יצירת קישור להגדרת סיסמה
+    const setupLink = await getAuth()
+      .generatePasswordResetLink(email);
+
+    // בניית רשימת הארונות המורשים
+    const assignedCabinets = {};
+
+    for (const cabinetId of cabinetChecks) {
+      assignedCabinets[cabinetId] = true;
+    }
+
+    // כתיבה אטומית למסד הנתונים
+    const updates = {};
+
+    updates[
+      `skc/organizations/${orgId}/admins/${newUser.uid}`
+    ] = {
+      email,
+      name: adminName,
+      role: "systemAdmin",
+      active: true,
+      assignedCabinets,
+      createdAt: now,
+      createdBy: uid
+    };
+
+    updates[
+      `skc/security/systemAdmins/${newUser.uid}`
+    ] = {
+      orgId,
+      email,
+      role: "systemAdmin",
+      active: true,
+      assignedCabinets,
+      createdAt: now,
+      createdBy: uid
+    };
+
+    await db.ref().update(updates);
+
+    logger.info("System admin created", {
+      primaryAdminUid: uid,
+      systemAdminUid: newUser.uid,
+      orgId,
+      cabinetCount: uniqueCabinetIds.length
+    });
+
+    return {
+      success: true,
+      adminUid: newUser.uid,
+      email,
+      role: "systemAdmin",
+      orgId,
+      assignedCabinets,
+      setupLink
+    };
+
+  } catch (error) {
+    // ניקוי חשבון Firebase אם תהליך היצירה נכשל
+    if (newUser) {
+      try {
+        await getAuth().deleteUser(newUser.uid);
+      } catch (cleanupError) {
+        logger.error("Failed to clean up system admin user", {
+          uid: newUser.uid
+        });
+      }
+    }
+
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+
+    logger.error("System admin creation failed", {
+      message: error.message
+    });
+
+    throw new HttpsError(
+      "internal",
+      "יצירת מנהל המערכת נכשלה"
+    );
+  }
+});
+
+
+// בדיקת הרשאת מנהל מערכת והארונות שהוקצו לו
+exports.skcSystemAdminCheck = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError(
+      "unauthenticated",
+      "נדרשת התחברות למערכת"
+    );
+  }
+
+  const uid = request.auth.uid;
+
+  // בדיקת רשומת מנהל המערכת
+  const adminSnapshot = await db
+    .ref(`skc/security/systemAdmins/${uid}`)
+    .get();
+
+  const admin = adminSnapshot.val();
+
+  if (
+    !admin ||
+    admin.active !== true ||
+    admin.role !== "systemAdmin" ||
+    !admin.orgId
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "אין לך הרשאת מנהל מערכת"
+    );
+  }
+
+  const orgId = admin.orgId;
+
+  // בדיקת הארגון
+  const orgSnapshot = await db
+    .ref(`skc/organizations/${orgId}`)
+    .get();
+
+  const org = orgSnapshot.val();
+
+  if (!org || org.active !== true) {
+    throw new HttpsError(
+      "permission-denied",
+      "הארגון אינו פעיל"
+    );
+  }
+
+  // בדיקת שיוך מנהל המערכת לארגון
+  const membership = org.admins?.[uid];
+
+  if (
+    !membership ||
+    membership.active !== true ||
+    membership.role !== "systemAdmin"
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "שיוך מנהל המערכת לארגון אינו תקין"
+    );
+  }
+
+  // בדיקת התאמה בין רשומות ההרשאות
+  const securityAssignments = admin.assignedCabinets || {};
+  const orgAssignments = membership.assignedCabinets || {};
+
+  if (
+    JSON.stringify(
+      Object.keys(securityAssignments).sort()
+    ) !==
+    JSON.stringify(
+      Object.keys(orgAssignments).sort()
+    )
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "רשומות הרשאות הארונות אינן תואמות"
+    );
+  }
+
+  // אימות שכל ארון משויך לאותו ארגון ופעיל
+  const authorizedCabinets = {};
+
+  for (const cabinetId of Object.keys(securityAssignments)) {
+    if (securityAssignments[cabinetId] !== true ||
+        orgAssignments[cabinetId] !== true) {
+      continue;
+    }
+
+    const cabinetSnapshot = await db
+      .ref(`cabinets/${cabinetId}`)
+      .get();
+
+    const cabinet = cabinetSnapshot.val();
+
+    if (
+      cabinet &&
+      cabinet.suspended !== true && cabinet.active !== false &&
+      cabinet.orgId === orgId
+    ) {
+      authorizedCabinets[cabinetId] = true;
+    }
+  }
+
+  logger.info("System admin access verified", {
+    uid,
+    orgId,
+    cabinetCount: Object.keys(authorizedCabinets).length
+  });
+
+  return {
+    success: true,
+    authorized: true,
+    role: "systemAdmin",
+    orgId,
+    organizationName: org.name,
+    assignedCabinets: authorizedCabinets
+  };
+});
+
+
+// רשימת ארונות לממשק מנהלי הארגון: קריאה בלבד, עם סינון לפי הרשאות השרת.
+exports.skcAdminGetCabinetOverview = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
+  const uid = request.auth.uid;
+  let orgId = null;
+  let role = null;
+  let assignedCabinets = null;
+
+  const primary = (await db.ref(`skc/security/primaryAdmins/${uid}`).get()).val();
+  if (primary?.active === true && primary.role === "primaryAdmin" && primary.orgId) {
+    orgId = primary.orgId;
+    role = "primaryAdmin";
+    const org = (await db.ref(`skc/organizations/${orgId}`).get()).val();
+    const membership = org?.admins?.[uid];
+    if (!org || org.active !== true || !membership ||
+        membership.active !== true || membership.role !== "primaryAdmin") {
+      throw new HttpsError("permission-denied", "הרשאת מנהל הארגון אינה תקינה");
+    }
+  } else {
+    const system = (await db.ref(`skc/security/systemAdmins/${uid}`).get()).val();
+    if (!system || system.active !== true || system.role !== "systemAdmin" || !system.orgId) {
+      throw new HttpsError("permission-denied", "אין הרשאת מנהל מערכת");
+    }
+    orgId = system.orgId;
+    role = "systemAdmin";
+    assignedCabinets = system.assignedCabinets || {};
+    const org = (await db.ref(`skc/organizations/${orgId}`).get()).val();
+    const membership = org?.admins?.[uid];
+    if (!org || org.active !== true || !membership ||
+        membership.active !== true || membership.role !== "systemAdmin") {
+      throw new HttpsError("permission-denied", "שיוך מנהל המערכת אינו תקין");
+    }
+    const memberAssignments = membership.assignedCabinets || {};
+    if (JSON.stringify(Object.keys(assignedCabinets).sort()) !==
+        JSON.stringify(Object.keys(memberAssignments).sort())) {
+      throw new HttpsError("permission-denied", "רשומות הרשאות הארונות אינן תואמות");
+    }
+    for (const id of Object.keys(assignedCabinets)) {
+      if (assignedCabinets[id] !== true || memberAssignments[id] !== true) {
+        throw new HttpsError("permission-denied", "רשימת הארונות שהוקצתה אינה תקינה");
+      }
+    }
+  }
+
+  const allCabinets = (await db.ref("cabinets").get()).val() || {};
+  const cabinets = Object.entries(allCabinets)
+    .filter(([cabinetId, cabinet]) =>
+      cabinet && cabinet.orgId === orgId &&
+      cabinet.suspended !== true && cabinet.active !== false &&
+      (role === "primaryAdmin" || assignedCabinets?.[cabinetId] === true)
+    )
+    .slice(0, 500)
+    .map(([cabinetId, cabinet]) => ({
+      cabinetId,
+      cabinetName: typeof cabinet.cabinetName === "string" ? cabinet.cabinetName : "",
+      lastSeen: typeof cabinet.lastSeen === "string" ? cabinet.lastSeen : "",
+      firmware: typeof cabinet.firmware === "string" ? cabinet.firmware : "",
+      active: cabinet.suspended !== true && cabinet.active !== false
+    }));
+  return { success: true, role, orgId, cabinets };
+});
+
+
+// בדיקת הרשאת מנהל מערכת לגישה לארון מסוים
+exports.skcCheckCabinetAccess = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError(
+      "unauthenticated",
+      "נדרשת התחברות למערכת"
+    );
+  }
+
+  const uid = request.auth.uid;
+  const cabinetId = String(request.data?.cabinetId || "").trim();
+
+  if (!cabinetId || !/^[A-Za-z0-9_-]{1,100}$/.test(cabinetId)) {
+    throw new HttpsError(
+      "invalid-argument",
+      "מזהה הארון אינו תקין"
+    );
+  }
+
+  // בדיקת מנהל המערכת
+  const adminSnapshot = await db
+    .ref(`skc/security/systemAdmins/${uid}`)
+    .get();
+
+  const admin = adminSnapshot.val();
+
+  if (
+    !admin ||
+    admin.active !== true ||
+    admin.role !== "systemAdmin" ||
+    !admin.orgId
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "אין לך הרשאת מנהל מערכת"
+    );
+  }
+
+  const orgId = admin.orgId;
+
+  // בדיקת הארגון
+  const orgSnapshot = await db
+    .ref(`skc/organizations/${orgId}`)
+    .get();
+
+  const org = orgSnapshot.val();
+
+  if (!org || org.active !== true) {
+    throw new HttpsError(
+      "permission-denied",
+      "הארגון אינו פעיל"
+    );
+  }
+
+  // בדיקת שיוך המנהל לארגון
+  const membership = org.admins?.[uid];
+
+  if (
+    !membership ||
+    membership.active !== true ||
+    membership.role !== "systemAdmin"
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "שיוך מנהל המערכת אינו תקין"
+    );
+  }
+
+  // בדיקת הרשאה מפורשת לארון
+  if (
+    admin.assignedCabinets?.[cabinetId] !== true ||
+    membership.assignedCabinets?.[cabinetId] !== true
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "אין לך הרשאה לארון המבוקש"
+    );
+  }
+
+  // בדיקת הארון עצמו
+  const cabinetSnapshot = await db
+    .ref(`cabinets/${cabinetId}`)
+    .get();
+
+  const cabinet = cabinetSnapshot.val();
+
+  if (
+    !cabinet ||
+    cabinet.suspended === true || cabinet.active === false ||
+    cabinet.orgId !== orgId
+  ) {
+    throw new HttpsError(
+      "permission-denied",
+      "הארון אינו פעיל או אינו שייך לארגון שלך"
+    );
+  }
+
+  logger.info("Cabinet access verified", {
+    uid,
+    orgId,
+    cabinetId
+  });
+
+  return {
+    success: true,
+    authorized: true,
+    cabinetId,
+    orgId
+  };
+});
