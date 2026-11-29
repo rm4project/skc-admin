@@ -52,23 +52,22 @@ html:not([data-authorized='true']) body{visibility:hidden}
       <section class="panel"><div class="panel-head"><h2>מצב המערכת</h2><span class="panel-note">תצוגת בסיס</span></div><div class="notice"><span style="font-size:20px">ⓘ</span><div><b>הפורטל נפתח בסביבת פיתוח.</b><br>עדיין לא בוצע חיבור ל-Firebase או למנגנון ההרשאות. לכן לא מוצגים נתוני לקוחות, ארונות או משתמשים, ולא ניתן לבצע פעולות שמשנות מידע.</div></div></section>
     </section>
     <section class="page" id="page-cabinets">
-      <div class="heading"><div><div class="eyebrow">ASSET MANAGEMENT</div><h1>ניהול ארונות</h1><div class="sub">מרכז רישום, שיוך לארגונים ומעקב אחר מצב הארונות</div></div><button class="btn" disabled title="יופעל לאחר הגדרת פעולת שרת מאובטחת">＋ הוספת ארון</button></div>
+      <div class="heading"><div><div class="eyebrow">ASSET MANAGEMENT</div><h1>ניהול ארונות</h1><div class="sub">איתור בקרים שדיווחו למערכת, רישום ושיוך לארגונים</div></div><button class="btn" id="refreshUnassigned" type="button">רענון בקרים שהתגלו</button></div>
       <div class="stats cabinet-stats">
-        <article class="stat"><div class="stat-top"><span>סך הארונות</span><span class="stat-icon">▣</span></div><div class="stat-value">—</div><div class="stat-note">יוצג לאחר חיבור נתוני הארונות</div></article>
-        <article class="stat"><div class="stat-top"><span>ארונות פעילים</span><span class="stat-icon">✓</span></div><div class="stat-value">—</div><div class="stat-note">לפי שדה active במסד הנתונים</div></article>
-        <article class="stat"><div class="stat-top"><span>ארונות לא פעילים</span><span class="stat-icon">Ⅱ</span></div><div class="stat-value">—</div><div class="stat-note">לפי שדה active במסד הנתונים</div></article>
-        <article class="stat"><div class="stat-top"><span>ארגונים משויכים</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-note">לפי שיוך orgId</div></article>
+        <article class="stat"><div class="stat-top"><span>סך הארונות</span><span class="stat-icon">▣</span></div><div class="stat-value" id="cabinetTotal">—</div><div class="stat-note">כל הבקרים שנטענו</div></article>
+        <article class="stat"><div class="stat-top"><span>ארונות פעילים</span><span class="stat-icon">✓</span></div><div class="stat-value" id="cabinetActive">—</div><div class="stat-note">ללא הקפאה</div></article>
+        <article class="stat"><div class="stat-top"><span>ממתינים לשיוך</span><span class="stat-icon">＋</span></div><div class="stat-value" id="cabinetUnassigned">—</div><div class="stat-note">בקרים שזוהו ועדיין אינם משויכים</div></article>
+        <article class="stat"><div class="stat-top"><span>ארגונים</span><span class="stat-icon">▤</span></div><div class="stat-value" id="cabinetOrgCount">—</div><div class="stat-note">ארגונים פעילים</div></article>
       </div>
       <section class="panel">
-        <div class="panel-head"><div><h2>רשימת ארונות</h2><span class="panel-note" id="cabinetCountNote">טוען נתונים מאובטחים…</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cabinetSearch" class="search" placeholder="חיפוש לפי מזהה ארון או ארגון" aria-label="חיפוש ארונות"><button class="btn secondary" id="refreshOverview" type="button">רענון נתונים</button></div></div>
-        <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>שם הארון</th><th>ארגון משויך</th><th>מצב</th><th>תקשורת אחרונה</th><th>גרסה</th></tr></thead><tbody id="cabinetRows"><tr><td colspan="6" class="empty">טוען נתונים…</td></tr></tbody></table></div>
+        <div class="panel-head"><div><h2>בקרים שהתגלו וממתינים לשיוך</h2><span class="panel-note" id="unassignedCountNote">טוען נתונים…</span></div></div>
+        <div class="table-wrap"><table><thead><tr><th>מזהה בקר</th><th>קושחה</th><th>כתובת IP</th><th>דיווח אחרון</th><th>מצב</th><th>פעולה</th></tr></thead><tbody id="unassignedRows"><tr><td colspan="6" class="empty">טוען נתונים…</td></tr></tbody></table></div>
       </section>
       <section class="panel">
-        <div class="panel-head"><h2>כללי ניהול והרשאות</h2><span class="panel-note">תכנון לפני חיבור פעולות</span></div>
-        <div class="notice"><span style="font-size:20px">ⓘ</span><div><b>ההרשאות ייבדקו בצד השרת בלבד.</b><br>לכל ארון נבדוק את מזהה הארון, שיוכו לארגון ומצבו הפעיל. יצירה, שינוי שיוך, השבתה או מחיקה לא יופעלו מהממשק לפני שנגדיר פעולות שרת ייעודיות ונבדוק שהן אינן פוגעות בהרשאות מנהלי הארגונים.</div></div>
+        <div class="panel-head"><div><h2>כל הארונות במערכת</h2><span class="panel-note" id="cabinetCountNote">טוען נתונים מאובטחים…</span></div><input id="cabinetSearch" class="search" placeholder="חיפוש לפי מזהה ארון או ארגון" aria-label="חיפוש ארונות"></div>
+        <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>שם הארון</th><th>ארגון משויך</th><th>מצב</th><th>תקשורת אחרונה</th><th>גרסה</th></tr></thead><tbody id="cabinetRows"><tr><td colspan="6" class="empty">טוען נתונים…</td></tr></tbody></table></div>
       </section>
-    </section>
-    <section class="page" id="page-organizations">
+    </section><section class="page" id="page-organizations">
       <div class="heading"><div><div class="eyebrow">CUSTOMER MANAGEMENT</div><h1>ארגונים ולקוחות</h1><div class="sub">הקמת ארגון חדש וניהול רשימת הארגונים</div></div></div>
       <section class="panel">
         <div class="panel-head"><h2>הקמת ארגון ומנהל ראשי</h2><span class="panel-note">הפעולה מתבצעת באמצעות Cloud Function מאובטחת</span></div>
@@ -117,6 +116,8 @@ if(isLocal){
 const checkManufacturer=httpsCallable(functions,"skcManufacturerCheck");
 const getOverview=httpsCallable(functions,"skcManufacturerGetOverview");
 const createPrimaryAdmin=httpsCallable(functions,"skcCreatePrimaryAdmin");
+const getUnassignedCabinets=httpsCallable(functions,"skcManufacturerGetUnassignedCabinets");
+const registerCabinet=httpsCallable(functions,"skcManufacturerRegisterCabinet");
 const $=id=>document.getElementById(id);
 let overview={cabinets:[],organizations:[]};
 
@@ -154,6 +155,9 @@ async function loadOverview(){
     const active=overview.cabinets.filter(c=>c.active).length;
     $("dashboardCabinetTotal").textContent=overview.cabinets.length;
     $("dashboardCabinetActive").textContent=active;
+    $("cabinetTotal").textContent=overview.cabinets.length;
+    $("cabinetActive").textContent=active;
+    $("cabinetOrgCount").textContent=overview.organizations.filter(o=>o.active).length;
     renderCabinets($("cabinetSearch").value);
     renderOrganizations($("organizationSearch").value);
     if(overview.truncated){
@@ -168,8 +172,80 @@ async function loadOverview(){
     $("organizationCountNote").textContent="טעינת הנתונים נכשלה";
   }
 }
+
+let unassignedCabinets=[];
+async function loadUnassignedCabinets(){
+  $("unassignedRows").innerHTML='<tr><td colspan="6" class="empty">טוען בקרים שהתגלו…</td></tr>';
+  try{
+    const result=await getUnassignedCabinets();
+    unassignedCabinets=result.data?.cabinets||[];
+    $("unassignedCountNote").textContent="נמצאו "+unassignedCabinets.length+" בקרים הממתינים לשיוך";
+    $("cabinetUnassigned").textContent=unassignedCabinets.length;
+    $("unassignedRows").innerHTML=unassignedCabinets.length?unassignedCabinets.map(c=>{
+      const seen=c.lastSeen||"—";
+      const state=c.online?'<span style="color:var(--green);font-weight:700">מחובר</span>':'<span style="color:var(--muted)">לא מחובר כרגע</span>';
+      return '<tr>'+
+        '<td><strong>'+escapeHtml(c.cabinetId)+'</strong></td>'+
+        '<td>'+escapeHtml(c.firmware||"—")+'</td>'+
+        '<td>'+escapeHtml(c.ipAddress||"—")+'</td>'+
+        '<td>'+escapeHtml(seen)+'</td>'+
+        '<td>'+state+'</td>'+
+        '<td><button class="btn" type="button" data-register-cabinet="'+escapeHtml(c.cabinetId)+'">שיוך לארגון</button></td></tr>';
+    }).join(""):'<tr><td colspan="6" class="empty">אין כרגע בקרים חדשים הממתינים לשיוך. בקר יופיע כאן לאחר שיתחבר וישלח דיווח.</td></tr>';
+    $("unassignedRows").querySelectorAll("[data-register-cabinet]").forEach(button=>{
+      button.addEventListener("click",()=>openCabinetRegistration(button.dataset.registerCabinet));
+    });
+  }catch(error){
+    console.error("Unassigned cabinet discovery failed",error);
+    $("unassignedRows").innerHTML='<tr><td colspan="6" class="empty">לא ניתן לטעון בקרים שהתגלו. בדוק את שירותי האמולטור.</td></tr>';
+    $("unassignedCountNote").textContent="טעינת הבקרים נכשלה";
+  }
+}
+function openCabinetRegistration(cabinetId){
+  const cabinet=unassignedCabinets.find(c=>c.cabinetId===cabinetId);
+  if(!cabinet)return;
+  const activeOrganizations=overview.organizations.filter(o=>o.active);
+  if(!activeOrganizations.length){alert("יש ליצור ארגון פעיל לפני שיוך בקר.");return;}
+  const options=activeOrganizations.map(o=>'<option value="'+escapeHtml(o.orgId)+'">'+escapeHtml(o.name||o.orgId)+'</option>').join("");
+  const name=prompt("הזן שם לארון "+cabinetId+":","ארון "+cabinetId);
+  if(name===null)return;
+  const cleanName=name.trim();
+  if(!cleanName||cleanName.length>100){alert("שם הארון חייב להכיל בין תו אחד ל-100 תווים.");return;}
+  const select=document.createElement("select");
+  select.className="search";
+  select.style.cssText="display:block;width:100%;margin-top:10px";
+  select.innerHTML=options;
+  const dialog=document.createElement("dialog");
+  dialog.style.cssText="border:1px solid var(--line);border-radius:14px;max-width:460px;width:calc(100% - 30px);padding:22px;box-shadow:0 20px 60px #142b4333";
+  const heading=document.createElement("h2");heading.textContent="שיוך בקר לארגון";
+  const detail=document.createElement("p");detail.className="sub";detail.textContent=cabinetId+" · "+cleanName;
+  const label=document.createElement("label");label.textContent="בחר ארגון פעיל";
+  label.appendChild(select);
+  const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px;margin-top:18px";
+  const cancel=document.createElement("button");cancel.className="btn secondary";cancel.type="button";cancel.textContent="ביטול";
+  const confirm=document.createElement("button");confirm.className="btn";confirm.type="button";confirm.textContent="אישור שיוך";
+  actions.append(cancel,confirm);dialog.append(heading,detail,label,actions);document.body.appendChild(dialog);
+  cancel.addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("close",()=>dialog.remove());
+  confirm.addEventListener("click",async()=>{
+    confirm.disabled=true;confirm.textContent="משייך…";
+    try{
+      await registerCabinet({cabinetId,orgId:select.value,cabinetName:cleanName});
+      dialog.close();
+      await Promise.all([loadOverview(),loadUnassignedCabinets()]);
+    }catch(error){
+      console.error("Cabinet registration failed",error);
+      confirm.disabled=false;confirm.textContent="אישור שיוך";
+      alert(error.code==="functions/failed-precondition"
+        ?"הבקר כבר שויך, אינו זמין או שפעולת הרישום זמינה באמולטור בלבד."
+        :"לא ניתן לשייך את הבקר. בדוק הרשאות ונסה שוב.");
+    }
+  });
+  dialog.showModal();
+}
 $("cabinetSearch").addEventListener("input",e=>renderCabinets(e.target.value));
-$("refreshOverview").addEventListener("click",loadOverview);
+$("refreshUnassigned").addEventListener("click",loadUnassignedCabinets);
+
 $("organizationSearch").addEventListener("input",e=>renderOrganizations(e.target.value));
 $("createOrganizationForm").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -206,6 +282,7 @@ onAuthStateChanged(auth,async user=>{
     await checkManufacturer();
     document.documentElement.dataset.authorized="true";
     await loadOverview();
+    await loadUnassignedCabinets();
   }catch(error){
     console.error("Manufacturer authorization failed",error);
     await signOut(auth);
