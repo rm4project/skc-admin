@@ -35,6 +35,7 @@
     </div>
   </div>
   <div id="employeeManageMessage" class="notice" style="display:none;margin-top:12px;white-space:pre-wrap"></div>
+  <div class="panel" id="rfidManagementPanel" style="margin-top:18px"><h2>ניהול תגי זיהוי לעובדים (RFID)</h2><p class="sub">תג חדש מזוהה בבקר ומופיע כאן לשיוך. שיוך תג חדש לעובד מחליף אוטומטית את התג הפעיל הקודם שלו. המערכת מציגה רק 6 ספרות אחרונות.</p><div id="pendingRfidList" class="notice">טוען תגי RFID שזוהו…</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-top:12px"><select id="pendingRfidSelect" style="padding:10px;border:1px solid var(--l);border-radius:8px"><option value="">בחר תג חדש…</option></select><select id="pendingRfidEmployee" style="padding:10px;border:1px solid var(--l);border-radius:8px"><option value="">בחר עובד לשיוך…</option></select><button class="action" type="button" id="assignPendingRfid">שיוך התג לעובד</button></div><div id="rfidManageMessage" class="notice" style="display:none;margin-top:10px"></div></div><div class="panel" id="keyChipManagementPanel" style="margin-top:18px"><h2>ניהול שבבי זיהוי למפתחות (OneWire)</h2><p class="sub">הבקר מזהה את השבב הפיזי שמוצמד למפתח באמצעות מזהה OneWire בן 16 ספרות הקסדצימליות. כאן ניתן לרשום מפתח חדש או להחליף שבב במפתח קיים.</p><div id="unregisteredKeyNotice" class="notice">בודק אם זוהה שבב מפתח חדש…</div><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:10px"><input id="detectedKeyName" placeholder="שם המפתח החדש" maxlength="100" style="flex:1;min-width:180px;padding:10px;border:1px solid var(--l);border-radius:8px"><button class="action" type="button" id="registerDetectedKey" disabled>רישום מפתח חדש</button></div><h3 style="font-size:14px;margin:18px 0 8px">המפתחות והשבבים המשויכים</h3><div id="keyChipList" style="display:grid;gap:9px"><div class="notice">בחר ארון כדי לטעון מפתחות.</div></div><div id="keyChipManageMessage" class="notice" style="display:none;margin-top:10px"></div></div>
   <h2>ניהול מנהלי מערכת קיימים</h2>
   <p class="sub">עדכון הקצאות ארונות והפעלה או השבתה של חשבונות קיימים.</p>
   <button class="action" type="button" id="refreshSystemAdmins">רענון רשימה</button>
@@ -75,6 +76,8 @@ const listSystemAdmins=httpsCallable(functions,"skcPrimaryAdminListSystemAdmins"
 const updateSystemAdmin=httpsCallable(functions,"skcPrimaryAdminUpdateSystemAdmin");
 const getCabinetUsers=httpsCallable(functions,"skcAdminGetCabinetUsers");
 const updateCabinetUser=httpsCallable(functions,"skcAdminUpdateCabinetUser");
+const manageRfidCard=httpsCallable(functions,"skcAdminManageRfidCard");
+const manageKey=httpsCallable(functions,"skcAdminManageKey");
 let employeeData=null,editingEmployee=null,currentRole=null;
 
 let managedSystemAdmins=[],managedCabinets=[],editingSystemAdmin=null;
