@@ -54,6 +54,15 @@ th,td{padding:12px 13px;border-bottom:1px solid #edf1f5;text-align:right}
 tbody tr:hover{background:#f8fbfd}
 tbody tr:last-child td{border-bottom:0}
 .table-wrap{overflow:auto;border:1px solid #e8edf2;border-radius:11px}
+
+.cabinet-context{display:flex;align-items:center;justify-content:space-between;gap:18px;position:relative;border-color:#d9e6f0;background:linear-gradient(110deg,#fff,#f5f9fc);padding:16px 20px;margin-bottom:22px}
+.context-copy{display:grid;gap:5px;min-width:210px}
+.context-copy strong{font-size:13px;color:#1e3e59}
+.context-copy span{font-size:11px;line-height:1.7;color:#718396}
+#cabinetPickerSlot{flex:1;min-width:260px}
+#cabinetPickerRow{margin:0!important}
+#cabinetPickerRow select{min-width:min(300px,100%)!important;background:#fff}
+@media(max-width:620px){.cabinet-context{display:grid;gap:10px;padding:14px}#cabinetPickerSlot{min-width:0}}
 @media(max-width:900px){
  .layout{grid-template-columns:210px minmax(0,1fr)}
  .side{padding:22px 12px}
@@ -181,7 +190,7 @@ $("cabinetContext").style.display="flex";
 movePanel("rfidManagementPanel","rfid");
 movePanel("keyChipManagementPanel","keys");
 movePanel("cabinetHistoryPanel","history");
-const monitoringPanel=$("monitoringSummary")?.parentElement?.parentElement;
+const monitoringPanel=$("monitoringSummary")?.parentElement;
 if(monitoringPanel)$("page-connectivity").appendChild(monitoringPanel);
 if(role==="primaryAdmin")movePanel("systemAdminManagementPanel","systemAdmins");
 else $("systemAdminManagementPanel").style.display="none";
