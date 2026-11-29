@@ -109,7 +109,6 @@ exports.skcManufacturerCheck = onCall(async (request) => {
     throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
   }
 
-
   const uid = request.auth.uid;
   await getActiveManufacturer(uid);
 
@@ -127,8 +126,7 @@ exports.skcManufacturerCheck = onCall(async (request) => {
 // נתוני בסיס לפורטל היצרן: ארונות מהנתיב הקיים וארגונים ותיקים וחדשים.
 exports.skcManufacturerGetOverview = onCall(async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
-  requireManufacturerTotp(request);
-t.auth.uid);
+  await getActiveManufacturer(request.auth.uid);
 
   const [cabinetsSnapshot, legacyOrganizationsSnapshot, skcOrganizationsSnapshot] =
     await Promise.all([
@@ -195,8 +193,9 @@ t.auth.uid);
 // איתור בקרים שדיווחו לנתיב הקיים אך עדיין לא שויכו לארגון.
 exports.skcManufacturerGetUnassignedCabinets = onCall(async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות למערכת");
-  requireManufacturerTotp(request);
-  await getActiveManufacturer(requesit db.ref("cabinets").get();
+  await getActiveManufacturer(request.auth.uid);
+
+  const snapshot = await db.ref("cabinets").get();
   const all = snapshot.val() || {};
   const nowEpoch = Math.floor(Date.now() / 1000);
   const cabinets = Object.entries(all)
