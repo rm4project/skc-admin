@@ -250,7 +250,7 @@ currentRole=role;
       rows.push([date,time,e.type,historyActionLabel(e),e.userName||e.userId||e.changedBy||"",e.userId||"",
         e.keyName||e.fromOrgName||e.details||"",e.keyId||"",e.slot||"",e.tagLast6||"",e.fromOrgName||"",e.toOrgName||"",e.changedBy||""]);
     }
-    const csv="\\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const csv="\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     const cabinetId=cabinetSelect.value||"cabinet";
