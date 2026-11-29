@@ -222,7 +222,7 @@ exports.skcManufacturerGetUnassignedCabinets = onCall(async (request) => {
         ipAddress: typeof cabinet.ipAddress === "string" ? cabinet.ipAddress : "",
         lastSeen: typeof cabinet.lastSeen === "string" ? cabinet.lastSeen : "",
         lastSeenEpoch,
-        online: lastSeenEpoch > 0 && nowEpoch - lastSeenEpoch <= 25
+        online: lastSeenEpoch > 0 && nowEpoch >= lastSeenEpoch && nowEpoch - lastSeenEpoch <= 25
       };
     })
     .sort((a, b) => a.cabinetId.localeCompare(b.cabinetId));
