@@ -1342,11 +1342,11 @@ exports.skcAdminGetCabinetHistory = onCall(async (request) => {
     const parsed=dateValue?Date.parse(dateValue):0;
     const when=epoch>0?epoch*1000:(Number.isFinite(parsed)?parsed:0);
     events.push({
-      id:String(id),type,action:String(item.action||""),when,
+      id:String(id),type,action:String(item.action||(type==="ownership"?"transfer":"")),when,
       date:String(item.date||""),time:String(item.time||""),
-      userName:String(item.userName||item.name||item.fromOrgName||""),
+      userName:String(item.userName||(type==="ownership"?item.fromOrgName:"")),
       userId:String(item.userId||""),
-      keyName:String(item.keyName||item.name||""),
+      keyName:String(item.keyName||(type==="keyChip"?item.name:"")),
       keyId:String(item.keyId||""),
       slot:Number(item.slot)||0,
       tagLast6:String(item.tagLast6||item.tagUid||item.romId||"").slice(-6),
