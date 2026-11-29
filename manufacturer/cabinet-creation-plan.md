@@ -42,35 +42,31 @@ Suggested request fields, subject to schema approval:
 
 Do not generate a cabinet ID automatically until its format and relationship to the physical controller's configured ID have been confirmed.
 
-## Cabinet Wi-Fi credentials — approved access requirements
-The manufacturer and technician portals must provide a way to retrieve a cabinet's setup Wi-Fi password by its `Cabinet ID`, so a technician can still connect when the controller display is unavailable or difficult to read.
+## Initial setup Wi-Fi password — agreed design
+The initial setup access point (`SKC_Setup`) will use one fixed password on all SKC cabinets and controllers:
 
-Role permissions agreed:
-- **Manufacturer (`manufacturer`)**: may retrieve credentials for any cabinet.
-- **Technician (`systemAdmin`)**: may retrieve credentials only for cabinets currently assigned to that technician.
-- **Organization administrator (`primaryAdmin`)**: must not be allowed to retrieve setup Wi-Fi credentials.
+- **Password: `10203040`**
+- This is the password for connecting a phone/tablet to the controller's temporary setup Wi-Fi network.
+- It is not the customer's router password, a portal login password, or an authorization credential for manufacturer/technician actions.
+- No per-device password generation, factory credential synchronization, or backend password vault is required for this initial setup network.
 
-### Security requirements
-1. Every controller must have its own strong, unique setup Wi-Fi password; do not use a shared default password across all cabinets.
-2. Do not use the `Cabinet ID` or MAC address alone as the password, or rely on a publicly known formula based only on either value. The ID is an identifier, not a secret.
-3. The portal must be able to recover the actual password. A one-way password hash alone is insufficient.
-4. The browser must request the password from a server-authorized endpoint. The server must verify the caller's role and cabinet scope on every request; hiding a button in the UI is not authorization.
-5. Do not expose passwords in public cabinet records, ordinary list responses, logs, audit payloads, URLs, or analytics. Audit the credential-view event without recording the password itself.
-6. Display the password only after authorization, with an explicit reveal action and a copy action. Do not display it in general cabinet tables.
-7. The controller and portal must use the same agreed credential-provisioning process. Verify with local tests and Firebase Emulator before production use.
+### Intended connection flow
+1. When the controller has no usable saved router credentials, or cannot connect using them, it starts the `SKC_Setup` access point through WiFiManager.
+2. The installer connects to `SKC_Setup` using the shared password `10203040`.
+3. The installer enters the customer's router SSID and password in the setup portal.
+4. After the controller successfully joins the customer's router Wi-Fi, the temporary setup access point/configuration portal should stop.
+5. The existing 300-second setup portal timeout from firmware v3.4 should remain unless deliberately changed and tested.
 
-### Recommended provisioning design — pending approval
-Recommended approach: generate a cryptographically random password for each controller during factory provisioning, then securely provision the same value to both:
-- the controller's non-volatile Preferences storage, used by `WiFiManager` as the password for `SKC_Setup`; and
-- a protected backend credential record associated with that controller's stable Cabinet ID, so authorized portal users can retrieve it.
+The expected AP shutdown after successful Wi-Fi configuration must be verified in the actual firmware implementation and on hardware; this document records the intended behavior, not a completed firmware change.
 
-This avoids a public, predictable password formula based on the MAC address. The backend should store the credential encrypted with a key kept outside the database; the authorized server endpoint decrypts it only after role and cabinet-scope checks. Do not store the plaintext password in ordinary cabinet records.
+### Security boundary and limitations
+The shared password is intentionally simple and is not treated as a meaningful secret. Anyone within Wi-Fi range who knows it may be able to join the setup network while it is active. Therefore:
+- The setup portal must be limited to configuring the controller's network connection; it must not expose cabinet administration, key access, user data, or manufacturer functions.
+- Do not use this shared password as proof of technician identity or as authorization for any backend/API operation.
+- Keep manufacturer and technician portal authentication and server-side role/cabinet-scope checks independent of the setup Wi-Fi password.
+- Do not log the customer's router password or expose it in ordinary portal records.
 
-Important workflow implication: because the controller's setup AP is needed before the installer can configure the customer's router Wi-Fi, the factory-provisioning step must happen before field installation. The portal record must be created/associated during that same controlled provisioning process. A portal lookup cannot magically know a randomly generated password unless the credential was securely registered beforehand.
-
-The Nextion technician screen may also show the setup password as a local fallback, subject to a technician-only access step. Do not expose it on an ordinary user screen or serial logs.
-
-This design is a recommendation, not yet implemented or approved as a final manufacturing procedure. Confirm how factory provisioning is performed before coding.
+This decision removes the need to store or retrieve a per-controller setup AP password in Firebase. The manufacturer/technician portal credential-retrieval feature described in the earlier proposal is therefore not needed for the initial setup AP.
 
 ## UI behavior once the callable exists
 - Keep the form closed or disabled until organization data is loaded from a server-authorized source.
@@ -92,22 +88,19 @@ This design is a recommendation, not yet implemented or approved as a final manu
 - Failed/partial operations do not leave an orphaned cabinet or organization link.
 - Audit event is written only for a successful creation.
 - Existing cabinet access checks continue to work.
-- Manufacturer can retrieve a Wi-Fi password for any cabinet.
-- Technician can retrieve a Wi-Fi password only for an assigned cabinet.
-- Technician is denied for an unassigned cabinet.
-- Primary admin is denied for every cabinet.
-- Credential lookup does not leak passwords to logs, ordinary API responses, or audit records.
-- Firmware setup AP uses the exact per-device password provisioned for its Cabinet ID.
-- A fresh controller and a rebooted controller use the same provisioned setup password.
-- The portal returns the same password provisioned to the controller, and rejects unauthorized lookups.
+- Firmware setup AP uses `10203040` as its WPA2 password.
+- A phone/tablet can join `SKC_Setup` using `10203040` while setup mode is active.
+- The setup portal accepts the customer's router SSID/password and the controller joins that network.
+- The setup AP/configuration portal stops after successful router connection.
+- The setup AP is not exposed after a normal reboot when valid saved router credentials connect successfully.
+- The setup portal exposes no cabinet administration, key access, or customer data.
 
 ## Decisions needed before implementation
 1. **Canonical database layout:** retain the production legacy paths `/cabinets` and `/organizations`, or use the newer `/skc/cabinets` and `/skc/organizations` layout? Do not dual-write until a migration plan exists.
 2. **Cabinet ID:** the v3.4 firmware derives it from the last three bytes of the ESP32-S3 Wi-Fi station MAC in format `SKC-XXXXXX`. Confirm whether this exact format remains the permanent identifier.
 3. **Cabinet name:** should the manufacturer enter a display name at creation, or should it be edited later?
 4. **Organization selection:** should the form list all active organizations, or only organizations assigned to this manufacturer if that relationship exists in the current security records?
-5. **Factory provisioning:** confirm that each controller can receive a random unique setup password during production and that the same credential can be securely registered to the backend before field installation.
-6. **Technician fallback:** confirm whether the Nextion technician screen should display the setup password after technician authentication.
+5. **Setup-mode activation:** confirm whether setup mode should start automatically after missing/failed saved Wi-Fi credentials (current v3.4 behavior) or require a deliberate technician action.
 
 ## Cost and deployment boundary
 All implementation and verification should first run locally with Firebase Emulator Suite. Do not enable Identity Platform, upgrade Firebase billing, deploy Functions, or deploy the website without explicit approval.
