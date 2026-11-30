@@ -313,7 +313,8 @@ function renderCabinets() {
   const body = document.getElementById("cabinetsBody");
   const stats = document.getElementById("cabinetStats");
   const list = Object.entries(cabinets);
-  const online = list.filter(function(x) { return x[1].status === "online"; }).length;
+  const nowEp = Math.floor(Date.now() / 1000);
+  const online = list.filter(function(x) { const ls = Number(x[1].lastSeenEpoch) || 0; return ls > 0 && (nowEp - ls) < 30; }).length;
   stats.innerHTML = '<div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">סה״כ ארונות</div><div style="font-size:1.6rem;font-weight:700;">' + list.length + '</div></div><div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--success);">' + online + '</div></div><div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">לא מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--danger);">' + (list.length - online) + '</div></div>';
   body.innerHTML = list.map(function(x) {
     const id = x[0]; const c = x[1];
@@ -321,10 +322,13 @@ function renderCabinets() {
     const org = orgs[orgId] || {};
     const orgName = org.name || c.orgName || "-";
     const loc = c.location || "-";
-    const statusClass = c.online === true ? "status-online" : "status-offline";
-    const statusText = c.online === true ? "מחובר" : "לא מחובר";
+    const nowEpoch = Math.floor(Date.now() / 1000);
+    const lastSeen = Number(c.lastSeenEpoch) || 0;
+    const isOnline = lastSeen > 0 && (nowEpoch - lastSeen) < 30;
+    const statusClass = isOnline ? "status-online" : "status-offline";
+    const statusText = isOnline ? "מחובר" : "לא מחובר";
     const techPin = c.techPin || "-";
-    const ip = c.ipAddress || "-";
+    const ip = isOnline ? (c.ipAddress || "-") : "-";
     return '<tr><td><code>' + id + '</code></td><td>' + (c.cabinetName || c.name || "-") + '</td><td>' + orgName + '</td><td><span class="status-pill ' + statusClass + '">' + statusText + '</span></td><td style="font-family:monospace;">' + techPin + '</td><td style="font-family:monospace;direction:ltr;">' + ip + '</td><td>' + (c.firmware || "-") + '</td><td><select onchange="cabAction(this,\'' + id + '\')" style="padding:4px 8px;"><option value="">פעולות</option><option value="info">מידע נוסף</option><option value="edit">עריכה</option><option value="unlock">פתיחה מרחוק</option><option value="suspend">השעה</option></select></td></tr>';
   }).join("") || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">אין ארונות</td></tr>';
 }
