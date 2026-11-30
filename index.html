@@ -1,1216 +1,1005 @@
+<!-- SKC Web Portal | Version: v2.1 | Updated: 30/11/2026 -->
 <!DOCTYPE html>
-<!--
-  ============================================================================
-  SKC - Smart Key Cabinet (Cloud Management & Manufacturer Portal)
-  Version: v2.1
-  Updated: 30/11/2026
-  Changes in v2.1:
-  - Added Website Version badge (v2.1) in Header, Manufacturer Portal & Source
-  - Added Daily Rolling Technician PIN column (techPin) in Manufacturer Fleet Table
-  - Added Master PIN fallback indicator (260398)
-  - Fixed Firebase real-time listener cleanup on Manufacturer Modal close
-  - Blocked Remote Tech Unlock action when cabinet is suspended
-  ============================================================================
--->
 <html lang="he" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SKC - מערכת ניהול ארונות מפתחות חכמים (v2.1)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Firebase SDK (Compat v9) -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-
-  <style>
-    :root {
-      --bg-body: #f1f5f9;
-      --bg-card: #ffffff;
-      --bg-header: #0f172a;
-      --primary: #0284c7;
-      --primary-hover: #0369a1;
-      --secondary: #475569;
-      --success: #16a34a;
-      --danger: #dc2626;
-      --warning: #d97706;
-      --border: #e2e8f0;
-      --text-main: #1e293b;
-      --text-muted: #64748b;
-      --radius: 12px;
-      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Heebo', sans-serif; }
-    body { background-color: var(--bg-body); color: var(--text-main); min-height: 100vh; }
-    .hidden { display: none !important; }
-
-    /* Header */
-    header {
-      background: var(--bg-header);
-      color: #fff;
-      padding: 14px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-logo {
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      color: #fff;
-      font-weight: 800;
-      font-size: 1.2rem;
-      padding: 8px 14px;
-      border-radius: 10px;
-      letter-spacing: 1px;
-    }
-    .brand-title h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .brand-title p { font-size: 0.8rem; color: #94a3b8; }
-    .version-badge {
-      background: rgba(14, 165, 233, 0.2);
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .header-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .online-badge {
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      background: #334155;
-      color: #cbd5e1;
-      transition: all 0.2s;
-    }
-    .online-badge.online { background: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); }
-    .online-badge.offline { background: rgba(220, 38, 38, 0.2); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.4); }
-
-    /* Buttons & Inputs */
-    .btn {
-      padding: 8px 16px;
-      border-radius: 8px;
-      border: none;
-      font-weight: 600;
-      font-size: 0.9rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: 0.15s;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-secondary { background: #334155; color: #fff; }
-    .btn-secondary:hover { background: #475569; }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-warning { background: var(--warning); color: #fff; }
-    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
-    .btn-outline:hover { background: #f8fafc; }
-    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
-
-    input, select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      background: #fff;
-      color: var(--text-main);
-    }
-    input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
-
-    /* Login Card */
-    .login-wrapper {
-      max-width: 420px;
-      margin: 70px auto;
-      background: var(--bg-card);
-      padding: 32px;
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      border: 1px solid var(--border);
-    }
-    .login-wrapper h2 { font-size: 1.4rem; margin-bottom: 6px; text-align: center; }
-    .login-wrapper p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px; text-align: center; }
-    .form-group { margin-bottom: 16px; }
-    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: var(--secondary); }
-
-    /* Main Dashboard */
-    .container { max-width: 1320px; margin: 24px auto; padding: 0 20px; }
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 16px;
-      background: var(--bg-card);
-      padding: 16px 20px;
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      margin-bottom: 20px;
-    }
-    .cabinet-selector { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .cabinet-selector select { width: auto; min-width: 240px; font-weight: 600; }
-
-    /* Stats Grid */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    .stat-card {
-      background: var(--bg-card);
-      padding: 18px 20px;
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      border-right: 4px solid var(--primary);
-    }
-    .stat-card.green { border-right-color: var(--success); }
-    .stat-card.orange { border-right-color: var(--warning); }
-    .stat-card .label { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
-    .stat-card .value { font-size: 1.8rem; font-weight: 800; margin-top: 4px; }
-
-    /* Tabs */
-    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
-    .tab-btn {
-      padding: 10px 18px;
-      border-radius: 8px;
-      border: none;
-      background: transparent;
-      font-weight: 600;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-    .tab-btn.active { background: var(--primary); color: #fff; }
-
-    /* Cards & Tables */
-    .card {
-      background: var(--bg-card);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 20px;
-      margin-bottom: 20px;
-    }
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .card-header h3 { font-size: 1.1rem; font-weight: 700; }
-
-    .table-responsive { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--border); }
-    th { background: #f8fafc; font-weight: 700; color: var(--secondary); }
-    tr:hover { background: #f8fafc; }
-
-    .badge {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      display: inline-block;
-    }
-    .badge-in { background: #dcfce7; color: #166534; }
-    .badge-out { background: #fee2e2; color: #991b1b; }
-    .badge-admin { background: #e0f2fe; color: #075985; }
-    .badge-user { background: #f1f5f9; color: #475569; }
-
-    /* Keys Slot Grid */
-    .slots-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 14px;
-    }
-    .slot-box {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      background: #fff;
-      position: relative;
-      transition: 0.15s;
-    }
-    .slot-box.in { border-top: 4px solid var(--success); }
-    .slot-box.out { border-top: 4px solid var(--danger); background: #fffafa; }
-    .slot-box .slot-num { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
-    .slot-box .key-name { font-size: 1.05rem; font-weight: 700; margin: 4px 0; }
-    .slot-box .holder { font-size: 0.82rem; color: var(--danger); font-weight: 600; margin-top: 6px; }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 999;
-    }
-    .modal {
-      background: #fff;
-      border-radius: 14px;
-      width: 100%;
-      max-width: 520px;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 24px;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
-    }
-    .modal.modal-lg { max-width: 1050px; }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
-    .modal-header h3 { font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
-    .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); }
-
-    .pin-box {
-      font-family: monospace;
-      font-size: 1.05rem;
-      font-weight: 800;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      padding: 4px 10px;
-      border-radius: 6px;
-      letter-spacing: 1px;
-      display: inline-block;
-    }
-    .alert-banner {
-      background: #fef3c7;
-      border: 1px solid #f59e0b;
-      color: #92400e;
-      padding: 12px 16px;
-      border-radius: 10px;
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SKC - מערכת ניהול ארונות מפתחות חכמים</title>
+<style>
+:root {
+--primary: #1e3a8a; --primary-light: #3b82f6; --bg: #f1f5f9;
+--card: #ffffff; --text: #0f172a; --muted: #64748b;
+--border: #e2e8f0; --success: #16a34a; --danger: #dc2626; --warning: #d97706;
+}
+* { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); direction: rtl; }
+.hidden { display: none !important; }
+header {
+background: var(--primary); color: #fff; padding: 14px 24px;
+display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+header h1 { margin: 0; font-size: 1.35rem; display: flex; align-items: center; gap: 10px; }
+.header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+select, input, button { padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.95rem; }
+button { cursor: pointer; background: var(--primary-light); color: #fff; border: none; font-weight: 600; }
+button:hover { opacity: 0.9; }
+button.btn-success { background: var(--success); }
+button.btn-danger { background: var(--danger); }
+button.btn-warning { background: var(--warning); } #guestUnlockButton:disabled { background:#9ca3af !important; color:#fff; cursor:not-allowed; opacity:1; }
+button.btn-secondary { background: #475569; }
+button.btn-manufacturer { background: #7c3aed; }
+.container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+.card {
+background: var(--card); border-radius: 10px; padding: 20px; margin-bottom: 20px;
+box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 1px solid var(--border);
+}
+.nav-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+.nav-tab { background: #e2e8f0; color: var(--text); padding: 10px 18px; border-radius: 8px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.nav-tab.active { background: var(--primary); color: #fff; }
+.badge { background: var(--danger); color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 0.78rem; }
+.status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+.status-online { background: #dcfce7; color: #166534; }
+.status-offline { background: #fee2e2; color: #991b1b; }
+.status-in { background: #dcfce7; color: #166534; }
+.status-out { background: #fef3c7; color: #92400e; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: right; font-size: 0.92rem; }
+th { background: #f8fafc; font-weight: 700; color: var(--muted); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.banner-alert {
+background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 14px 18px;
+margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+}
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+.modal { background: #fff; border-radius: 12px; max-width: 1050px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; }
+.form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-group label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.auth-box { max-width: 400px; margin: 80px auto; }
+@media print {
+header, .nav-tabs, .no-print { display: none !important; }
+body { background: #fff; }
+.card { box-shadow: none; border: none; padding: 0; }
+}
+</style>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
 </head>
 <body>
+<div id="authScreen" class="container auth-box card">
+<h2 style="margin-top:0; color:var(--primary);">כניסה למערכת SKC</h2>
+<p style="color:var(--muted); font-size:0.9rem;">ניהול ארונות מפתחות חכמים בענן</p>
+<div class="form-group" style="margin-bottom:12px;">
+<label>אימייל</label>
+<input type="email" id="loginEmail" placeholder="name@organization.com" />
+</div>
+<div class="form-group" style="margin-bottom:16px;">
+<label>סיסמה</label>
+<input type="password" id="loginPassword" placeholder="********" />
+</div>
+<div style="display:flex; gap:10px; flex-direction:column;">
+<button onclick="handleLogin()" style="width:100%;">התחבר</button>
+<button onclick="handleForgotPassword()" class="btn-secondary" style="width:100%; font-size:0.85rem;">שכחתי סיסמה / איפוס סיסמה למייל</button>
+</div>
+<p id="authError" style="color:var(--danger); font-size:0.85rem; margin-top:10px;"></p>
+</div>
+<div id="appScreen" class="hidden">
+<header>
+<h1><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKEAAACBCAYAAACo/dqAAAAACXBIWXMAAC4jAAAuIwF4pT92AAAKUWlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgOS4xLWMwMDIgNzkuYTZhNjM5NiwgMjAyNC8wMy8xMi0wNzo0ODoyMyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RFdnQ9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZUV2ZW50IyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIgeG1sbnM6cGhvdG9zaG9wPSJodHRwOi8vbnMuYWRvYmUuY29tL3Bob3Rvc2hvcC8xLjAvIiB4bWxuczp0aWZmPSJodHRwOi8vbnMuYWRvYmUuY29tL3RpZmYvMS4wLyIgeG1sbnM6ZXhpZj0iaHR0cDovL25zLmFkb2JlLmNvbS9leGlmLzEuMC8iIHhtcDpDcmVhdG9yVG9vbD0iUGljYXNhIiB4bXA6Q3JlYXRlRGF0ZT0iMjAyNi0xMS0xNVQxMzoxMDoxNSswMjowMCIgeG1wOk1vZGlmeURhdGU9IjIwMjYtMTEtMjdUMDQ6NTk6MDIrMDI6MDAiIHhtcDpNZXRhZGF0YURhdGU9IjIwMjYtMTEtMjdUMDQ6NTk6MDIrMDI6MDAiIHhtcE1NOkRvY3VtZW50SUQ9ImFkb2JlOmRvY2lkOnBob3Rvc2hvcDowMzEwNWE0MS04ZmRiLTNmNGQtOTg3MC1iZTc0M2UzOGI0NjkiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6ZDBmYjM1ZDQtNzdkOS04NTRlLTg2YTctZjViYWUxMjE3MzVkIiB4bXBNTTpPcmlnaW5hbERvY3VtZW50SUQ9IkE5M0RGMDlGNzM3QTYyNzczMDEyMDY5NzY3RjhDRUVCIiBkYzpmb3JtYXQ9ImltYWdlL3BuZyIgcGhvdG9zaG9wOkNvbG9yTW9kZT0iMyIgdGlmZjpJbWFnZVdpZHRoPSIxNDA4IiB0aWZmOkltYWdlTGVuZ3RoPSI3NjgiIHRpZmY6UGhvdG9tZXRyaWNJbnRlcnByZXRhdGlvbj0iMiIgdGlmZjpTYW1wbGVzUGVyUGl4ZWw9IjMiIHRpZmY6WFJlc29sdXRpb249IjEvMSIgdGlmZjpZUmVzb2x1dGlvbj0iMS8xIiB0aWZmOlJlc29sdXRpb25Vbml0PSIxIiBleGlmOkV4aWZWZXJzaW9uPSIwMjIwIiBleGlmOkNvbG9yU3BhY2U9IjY1NTM1IiBleGlmOlBpeGVsWERpbWVuc2lvbj0iMTQwOCIgZXhpZjpQaXhlbFlEaW1lbnNpb249Ijc2OCIgZXhpZjpJbWFnZVVuaXF1ZUlEPSJiZGQxODc2MmNlMDJjMDk1MDAwMDAwMDAwMDAwMDAwMCI+IDx4bXBNTTpIaXN0b3J5PiA8cmRmOlNlcT4gPHJkZjpsaSBzdEV2dDphY3Rpb249InNhdmVkIiBzdEV2dDppbnN0YW5jZUlEPSJ4bXAuaWlkOmY5ODg0YjE1LTVkMDctZWU0Yy04ZjAwLTcwNmZjZWNlY2ZiZiIgc3RFdnQ6d2hlbj0iMjAyNi0xMS0xOVQwNzo1Mzo0NSswMjowMCIgc3RFdnQ6c29mdHdhcmVBZ2VudD0iQWRvYmUgUGhvdG9zaG9wIDI1LjExIChXaW5kb3dzKSIgc3RFdnQ6Y2hhbmdlZD0iLyIvPiA8cmRmOmxpIHN0RXZ0OmFjdGlvbj0iY29udmVydGVkIiBzdEV2dDpwYXJhbWV0ZXJzPSJmcm9tIGltYWdlL2pwZWcgdG8gaW1hZ2UvcG5nIi8+IDxyZGY6bGkgc3RFdnQ6YWN0aW9uPSJkZXJpdmVkIiBzdEV2dDpwYXJhbWV0ZXJzPSJjb252ZXJ0ZWQgZnJvbSBpbWFnZS9qcGVnIHRvIGltYWdlL3BuZyIvPiA8cmRmOmxpIHN0RXZ0OmFjdGlvbj0ic2F2ZWQiIHN0RXZ0Omluc3RhbmNlSUQ9InhtcC5paWQ6YTRkYzM1OTYtYWY4Ni04ZjRhLTgyYmEtZWQ2ODFlZjM1MGVhIiBzdEV2dDp3aGVuPSIyMDI2LTExLTE5VDA3OjUzOjQ1KzAyOjAwIiBzdEV2dDpzb2Z0d2FyZUFnZW50PSJBZG9iZSBQaG90b3Nob3AgMjUuMTEgKFdpbmRvd3MpIiBzdEV2dDpjaGFuZ2VkPSIvIi8+IDxyZGY6bGkgc3RFdnQ6YWN0aW9uPSJzYXZlZCIgc3RFdnQ6aW5zdGFuY2VJRD0ieG1wLmlpZDpkMGZiMzVkNC03N2Q5LTg1NGUtODZhNy1mNWJhZTEyMTczNWQiIHN0RXZ0OndoZW49IjIwMjYtMTEtMjdUMDQ6NTk6MDIrMDI6MDAiIHN0RXZ0OnNvZnR3YXJlQWdlbnQ9IkFkb2JlIFBob3Rvc2hvcCAyNS4xMSAoV2luZG93cykiIHN0RXZ0OmNoYW5nZWQ9Ii8iLz4gPC9yZGY6U2VxPiA8L3htcE1NOkhpc3Rvcnk+IDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOmY5ODg0YjE1LTVkMDctZWU0Yy04ZjAwLTcwNmZjZWNlY2ZiZiIgc3RSZWY6ZG9jdW1lbnRJRD0iQTkzREYwOUY3MzdBNjI3NzMwMTIwNjk3NjdGOENFRUIiIHN0UmVmOm9yaWdpbmFsRG9jdW1lbnRJRD0iQTkzREYwOUY3MzdBNjI3NzMwMTIwNjk3NjdGOENFRUIiLz4gPHRpZmY6Qml0c1BlclNhbXBsZT4gPHJkZjpTZXE+IDxyZGY6bGk+ODwvcmRmOmxpPiA8cmRmOmxpPjg8L3JkZjpsaT4gPHJkZjpsaT44PC9yZGY6bGk+IDwvcmRmOlNlcT4gPC90aWZmOkJpdHNQZXJTYW1wbGU+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJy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" alt="SKC" style="height:38px; width:auto; max-height:38px; object-fit:contain; display:block;" /> SKC – ייצור ושיווק ארונות מפתחות חכמים <span style="font-size:0.78rem; background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:999px;">v2.1</span></h1>
+<div class="header-actions">
+<select id="cabinetSelect" onchange="selectCabinet(this.value)"></select>
+<button onclick="openManufacturerPortal()" class="btn-manufacturer">🏭 פורטל יצרן SKC</button>
+<button onclick="handleLogout()" class="btn-secondary">יציאה</button>
+</div>
+</header>
+<div class="container">
+<div id="noCabinetView" class="card hidden" style="text-align:center; padding:40px;">
+<h3>אין ארונות משויכים לחשבון זה</h3>
+<p style="color:var(--muted);">הארון טרם הוגדר עבור חשבונך. פנה לתמיכה הטכנית של SKC להפעלת המערכת.</p>
+</div>
+<div id="cabinetView" class="hidden">
+<div class="card">
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+<div>
+<h2 id="cabTitle" style="margin:0 0 6px 0;">שם הארון</h2>
+<div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:0.9rem; color:var(--muted);">
+<span>קוד ארון: <strong id="cabIdLabel"></strong></span>
+<span id="cabOnlineBadge" class="status-pill status-offline">מנותק</span>
+<span id="cabLastSeenLabel"></span>
+<span id="cabSuspendedBadge" class="status-pill status-offline hidden">⚠️ השירות מוקפא ע"י היצרן</span>
+</div>
+</div>
+<div class="form-row no-print" style="margin-top:0; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid var(--border);">
+<input type="text" id="guestNameInput" placeholder="שם אורח / מבקר (לפחות 3 תווים)" style="width:280px; max-width:100%; box-sizing:border-box;" oninput="updateGuestUnlockButton()" />
+<button id="guestUnlockButton" onclick="triggerRemoteUnlock()" class="btn-warning" disabled>🔓 פתח דלת ומסור לאורח</button>
+</div>
+</div>
+</div>
+<div id="unregisteredBanner" class="banner-alert hidden">
+<div>
+<strong>🔑 זוהה מפתח חדש לא רשום בארון!</strong>
+<div style="font-size:0.9rem; margin-top:4px;">מזהה שבב: <code id="unregRom"></code> | תא: <strong id="unregSlot"></strong></div>
+</div>
+<div class="form-row" style="margin-top:0;">
+<input type="text" id="newKeyNameInput" placeholder="הזן שם למפתח (לדוגמה: שער ראשי)" />
+<button onclick="registerDetectedKey()" class="btn-success">שמור מפתח</button>
+<button onclick="dismissUnregisteredKey()" class="btn-secondary">התעלם</button>
+</div>
+</div>
+<div class="nav-tabs no-print">
+<button class="nav-tab active" data-tab="keysTab" onclick="switchTab('keysTab')">🔑 ניהול מפתחות</button>
+<button class="nav-tab" data-tab="usersTab" onclick="switchTab('usersTab')">👥 ניהול עובדים</button>
+<button class="nav-tab" data-tab="settingsTab" onclick="switchTab('settingsTab')">⚙️ הגדרות ארון</button>
+<button class="nav-tab" data-tab="alertsTab" onclick="switchTab('alertsTab')">🔔 התראות <span id="alertsBadge" class="badge hidden">0</span></button>
+<button class="nav-tab" data-tab="logsTab" onclick="switchTab('logsTab')">📋 יומן תנועות והיסטוריה</button>
+</div>
+<div id="keysTab" class="tab-content card">
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+<h3 style="margin:0;">רשימת מפתחות בארון</h3>
+<input type="text" id="keySearchInput" oninput="renderKeysTable()" placeholder="🔍 חיפוש חופשי לפי שם מפתח, שבב או מחזיק..." style="min-width:290px;" class="no-print" />
+</div>
+<table>
+<thead>
+<tr>
+<th>שם המפתח</th><th>מזהה שבב (ROM)</th><th>סטטוס נוכחי</th><th>מיקום / מחזיק נוכחי</th><th>הרשאת גישה</th><th class="no-print">פעולות</th>
+</tr>
+</thead>
+<tbody id="keysTableBody"></tbody>
+</table>
+</div>
+<div id="usersTab" class="tab-content card hidden">
+<h3 style="margin-top:0;">ניהול עובדים והרשאות</h3>
+<div class="form-row no-print" style="background:#f8fafc; padding:12px; border-radius:8px; margin-bottom:16px;">
+<input type="text" id="userIdInput" placeholder="מספר ת.ז. / תג" />
+<input type="text" id="userNameInput" placeholder="שם מלא" />
+<input type="email" id="userEmailInput" placeholder="אימייל (להתראות החזרה)" />
+<select id="userRoleInput">
+<option value="user">עובד רגיל (User)</option>
+<option value="admin">מנהל מערכת (Admin)</option>
+</select>
+<button onclick="saveUser()" class="btn-success">+ הוסף / עדכן עובד</button>
+</div>
+<div class="form-row no-print" style="margin-bottom:12px;">
+<label style="font-size:0.88rem; color:var(--muted);">ייבוא מרוכז מקובץ CSV (עמודות: ת.ז, שם, אימייל, תפקיד):</label>
+<input type="file" id="csvFileInput" accept=".csv" onchange="importUsersCSV(event)" />
+</div>
+<table>
+<thead>
+<tr><th>ת.ז. / מזהה</th><th>שם העובד</th><th>אימייל</th><th>רמת הרשאה</th><th>תג RFID</th><th class="no-print">פעולות</th></tr>
+</thead>
+<tbody id="usersTableBody"></tbody>
+</table>
+</div>
+<div id="settingsTab" class="tab-content card hidden">
+<h3 style="margin-top:0;">הגדרות ארון וחשבון</h3>
+<div class="grid-2">
+<div class="form-group"><label>שם הארון (מוצג באתר)</label><input type="text" id="editCabNameInput" /></div>
+<div class="form-group"><label>קוד זיהוי חומרה (קבוע)</label><input type="text" id="readonlyCabId" disabled /></div>
+</div>
+<div style="margin-top:16px;"><button onclick="saveCabinetSettings()" class="btn-success">שמור הגדרות ארון</button></div>
+<hr style="margin:24px 0; border:none; border-top:1px solid var(--border);" />
+<section id="rfidManagementSection">
+  <h3 style="margin:0 0 8px 0;">ניהול תגי RFID</h3>
+  <p style="margin:0 0 16px 0;color:var(--muted);font-size:.9rem;">ניהול מרוכז של תגי העובדים. באתר מוצגות שש הספרות האחרונות בלבד; מזהה התג המלא נשמר ב-Firebase לצורך זיהוי.</p>
+  <h4 style="margin:0 0 10px 0;">תגים משויכים</h4>
+  <table>
+    <thead><tr><th>מזהה תג (6 ספרות אחרונות)</th><th>עובד משויך</th><th>סטטוס</th><th>תאריך שיוך</th></tr></thead>
+    <tbody id="rfidCardsTableBody"></tbody>
+  </table>
+  <h4 style="margin:24px 0 10px 0;">היסטוריית שיוך והחלפת תגי RFID</h4>
+  <table>
+    <thead><tr><th>תאריך ושעה</th><th>פעולה</th><th>עובד</th><th>תג קודם</th><th>תג חדש</th><th>מנהל מבצע</th></tr></thead>
+    <tbody id="rfidHistoryTableBody"></tbody>
+  </table>
+</section>
+<hr style="margin:24px 0; border:none; border-top:1px solid var(--border);" />
+<div style="background:#f8fafc; border:1px solid var(--border); padding:16px; border-radius:8px;">
+<h4 style="margin:0 0 8px 0; color:var(--primary);">🔐 שינוי סיסמת כניסה לאתר</h4>
+<p style="margin:0 0 12px 0; font-size:0.88rem; color:var(--muted);">ניתן להחליף את הסיסמה הראשונית לסיסמה אישית חדשה (לפחות 6 תווים).</p>
+<div class="form-row" style="margin-top:0;">
+<input type="password" id="newAccountPassInput" placeholder="הזן סיסמה חדשה" />
+<button onclick="changeUserPassword()" class="btn-secondary">עדכן סיסמה</button>
+</div>
+</div>
+</div>
+<div id="alertsTab" class="tab-content card hidden">
+<h3 style="margin-top:0;">🔔 ניהול התראות אי-החזרת מפתחות</h3>
+<div class="grid-2" style="background:#f8fafc; padding:16px; border-radius:8px; border:1px solid var(--border); margin-bottom:20px;">
+<div class="form-group"><label>שעת יעד להחזרת מפתח (התראה לעובד)</label><input type="time" id="workerDeadlineInput" value="16:00" /></div>
+<div class="form-group"><label>שעת דיווח חריגים למנהלים</label><input type="time" id="adminDeadlineInput" value="18:00" /></div>
+<div class="form-group"><label>מייל מנהל ראשי נוסף לדיווח (אופציונלי)</label><input type="email" id="extraAdminEmailInput" placeholder="manager@school.org.il" /></div>
+<div style="display:flex; align-items:flex-end;"><button onclick="saveAlertSettings()" class="btn-success">שמור הגדרות התראות</button></div>
+</div>
+<details style="margin-bottom:20px; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--border);">
+<summary style="cursor:pointer; font-weight:600; color:var(--primary);">📧 הגדרות שליחת מייל אוטומטית ברקע (EmailJS - אופציונלי)</summary>
+<div class="grid-3" style="margin-top:10px;">
+<div class="form-group"><label>Public Key</label><input type="text" id="ejsPublicKey" placeholder="user_xxxxxx" /></div>
+<div class="form-group"><label>Service ID</label><input type="text" id="ejsServiceId" placeholder="service_xxxxxx" /></div>
+<div class="form-group"><label>Template ID</label><input type="text" id="ejsTemplateId" placeholder="template_xxxxxx" /></div>
+</div>
+<button onclick="saveEmailJsSettings()" class="btn-secondary" style="margin-top:10px;">שמור מפתחות EmailJS</button>
+</details>
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+<h4 style="margin:0;">מפתחות שטרם הוחזרו ועברו את שעת היעד</h4>
+<button onclick="sendAdminSummaryEmail()" class="btn-danger">📨 שלח דוח חריגים למנהלים</button>
+</div>
+<table>
+<thead><tr><th>שם המפתח</th><th>נמצא אצל</th><th>מייל העובד</th><th>תאריך ושעת לקיחה</th><th>פעולה</th></tr></thead>
+<tbody id="overdueKeysTableBody"></tbody>
+</table>
+</div>
+<div id="logsTab" class="tab-content card hidden">
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+<h3 style="margin:0;">📋 יומן תנועות והיסטוריה</h3>
+<div class="form-row no-print" style="margin-top:0;">
+<button onclick="exportFilteredLogsCSV()" class="btn-success">📥 ייצוא לאקסל (CSV)</button>
+<button onclick="window.print()" class="btn-secondary">🖨️ הדפסה</button>
+</div>
+</div>
+<div class="form-row no-print" style="background:#f8fafc; padding:12px; border-radius:8px; margin-top:14px;">
+<div class="form-group">
+<label>סינון לפי פעולה / סטטוס</label>
+<select id="logTypeFilter" onchange="renderLogsTable()">
+<option value="all">הכל (כל התנועות)</option>
+<option value="take">לקיחת מפתח</option>
+<option value="return">החזרת מפתח</option>
+<option value="unreturned">מפתחות שטרם הוחזרו (בחוץ כעת)</option>
+</select>
+</div>
+<div class="form-group"><label>מתאריך</label><input type="date" id="logDateFrom" onchange="renderLogsTable()" /></div>
+<div class="form-group"><label>עד תאריך</label><input type="date" id="logDateTo" onchange="renderLogsTable()" /></div>
+<div style="display:flex; align-items:flex-end;"><button onclick="resetLogFilters()" class="btn-secondary">איפוס סינון</button></div>
+</div>
+<table>
+<thead><tr><th>תאריך</th><th>שעה</th><th>סוג פעולה</th><th>שם המפתח</th><th>תא</th><th>שם המשתמש / אורח</th><th>מזהה</th></tr></thead>
+<tbody id="logsTableBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div id="keyPermModal" class="modal-backdrop hidden">
+<div class="modal" style="max-width:500px;">
+<h3 style="margin-top:0;">עריכת מפתח והרשאות</h3>
+<input type="hidden" id="editKeyNodeId" />
+<div class="form-group" style="margin-bottom:12px;"><label>שם המפתח</label><input type="text" id="editKeyNameField" /></div>
+<div class="form-group" style="margin-bottom:12px;">
+<label>הרשאת גישה</label>
+<select id="editKeyAccessMode" onchange="toggleSpecificUsersBox()">
+<option value="all">כל העובדים המורשים בארון</option>
+<option value="admin">מנהלי מערכת (Admin) בלבד</option>
+<option value="specific">עובדים ספציפיים לפי ת.ז.</option>
+</select>
+</div>
+<div id="specificUsersBox" class="form-group hidden" style="margin-bottom:14px;">
+<label>מספרי ת.ז. מורשים (מופרדים בפסיק)</label>
+<input type="text" id="editKeyAllowedUsers" placeholder="027171297, 123456789" />
+</div>
+<div style="display:flex; gap:10px; justify-content:flex-end;">
+<button onclick="closeModal('keyPermModal')" class="btn-secondary">ביטול</button>
+<button onclick="saveKeyPermissions()" class="btn-success">שמור שינויים</button>
+</div>
+</div>
+</div>
+<div id="manufacturerModal" class="modal-backdrop hidden">
+<div class="modal">
+<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px;">
+<div>
+<h2 style="margin:0; color:#6d28d9;">🏭 פורטל יצרן SKC - ניהול צי ארונות ארצי <span style="font-size:0.8rem; background:#ede9fe; color:#5b21b6; padding:2px 8px; border-radius:999px;">אתר v2.1</span></h2>
+<p style="margin:4px 0 0 0; font-size:0.85rem; color:var(--muted);">הקמת לקוחות וארונות, איפוס סיסמאות, עדכון Wi-Fi ומחיקת ארונות לא פעילים.</p>
+</div>
+<button onclick="closeManufacturerPortal()" class="btn-secondary">סגור</button>
+</div>
+<div style="background:#f5f3ff; border:1px solid #ddd6fe; padding:14px; border-radius:8px; margin-top:16px;">
+<h4 style="margin:0 0 8px 0; color:#5b21b6;">➕ הקמת לקוח וארון חדש (יצירת חשבון + UID אוטומטי)</h4>
+<div class="form-row" style="margin-top:0;">
+<input type="text" id="mfgNewCabId" placeholder="קוד בקר (SKC-XXXXXX)" style="text-transform:uppercase;" />
+<input type="text" id="mfgNewCabName" placeholder="שם אתר / לקוח" />
+<input type="email" id="mfgClientEmail" placeholder="אימייל לקוח לכניסה" />
+<input type="text" id="mfgClientPass" placeholder="סיסמה ראשונית (6+ תווים)" />
+<button onclick="mfgCreateCustomerAndCabinet()" class="btn-manufacturer">הקם לקוח וארון</button>
+</div>
+</div>
+<table>
+<thead>
+<tr><th>קוד ארון</th><th>שם הארון / לקוח</th><th>חיבור חי</th><th>קוד טכנאי יומי</th><th>IP / קושחה</th><th>אימייל / UID לקוח</th><th>שירות</th><th>פעולות יצרן</th></tr>
+</thead>
+<tbody id="mfgCabinetsTableBody"></tbody>
+</table>
+</div>
+</div>
+<script>
+const firebaseConfig = {
+apiKey: "AIzaSyBIzyJLktKik5jQE2dc_Oc6eeplZT-97LI",
+authDomain: "skc-cloud-c4f27.firebaseapp.com",
+databaseURL: "https://skc-cloud-c4f27-default-rtdb.europe-west1.firebasedatabase.app",
+projectId: "skc-cloud-c4f27",
+storageBucket: "skc-cloud-c4f27.firebasestorage.app",
+messagingSenderId: "38570646019",
+appId: "1:38570646019:web:21ea1854758af752a7cc36",
+measurementId: "G-V2SXX9KJ8R"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+const SUPER_ADMIN_PIN = "260398";
+let currentUser = null, orgCabinets = {}, activeCabinetId = "", activeCabinetData = null;
+let cabinetListenerRef = null, onlineCheckTimer = null;
+let currentPendingRfidUid = "";
+let shownPendingRfidUid = "";
+auth.onAuthStateChanged(user => {
+currentUser = user;
+if (user) {
+document.getElementById("authScreen").classList.add("hidden");
+document.getElementById("appScreen").classList.remove("hidden");
+loadUserCabinets();
+} else {
+document.getElementById("authScreen").classList.remove("hidden");
+document.getElementById("appScreen").classList.add("hidden");
+}
+});
+function handleLogin() {
+const email = document.getElementById("loginEmail").value.trim();
+const pass = document.getElementById("loginPassword").value;
+auth.signInWithEmailAndPassword(email, pass).catch(err => {
+document.getElementById("authError").innerText = "שגיאת התחברות: " + err.message;
+});
+}
+function handleForgotPassword() {
+const email = document.getElementById("loginEmail").value.trim();
+if (!email) return alert("הזן תחילה את כתובת האימייל שלך בשדה למעלה.");
+auth.sendPasswordResetEmail(email)
+.then(() => alert("קישור לאיפוס סיסמה נשלח לכתובת: " + email))
+.catch(err => alert("שגיאה בשליחת מייל איפוס: " + err.message));
+}
+function handleLogout() {
+if (cabinetListenerRef) cabinetListenerRef.off();
+auth.signOut();
+}
+function loadUserCabinets() {
+db.ref("organizations/" + currentUser.uid + "/cabinets").on("value", snap => {
+orgCabinets = snap.val() || {};
+const select = document.getElementById("cabinetSelect");
+select.innerHTML = "";
+const cabIds = Object.keys(orgCabinets);
+if (cabIds.length === 0) {
+document.getElementById("noCabinetView").classList.remove("hidden");
+document.getElementById("cabinetView").classList.add("hidden");
+activeCabinetId = "";
+return;
+}
+document.getElementById("noCabinetView").classList.add("hidden");
+document.getElementById("cabinetView").classList.remove("hidden");
+cabIds.forEach(id => {
+const opt = document.createElement("option");
+opt.value = id;
+opt.textContent = (orgCabinets[id].name || id) + " (" + id + ")";
+select.appendChild(opt);
+});
+if (!activeCabinetId || !orgCabinets[activeCabinetId]) selectCabinet(cabIds[0]);
+else select.value = activeCabinetId;
+});
+}
+function selectCabinet(cabId) {
+activeCabinetId = cabId;
+document.getElementById("cabinetSelect").value = cabId;
+if (cabinetListenerRef) cabinetListenerRef.off();
+cabinetListenerRef = db.ref("cabinets/" + cabId);
+cabinetListenerRef.on("value", snap => {
+activeCabinetData = snap.val() || {};
+renderCabinetUI();
+});
+if (onlineCheckTimer) clearInterval(onlineCheckTimer);
+onlineCheckTimer = setInterval(updateOnlineBadge, 5000);
+}
+function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+function updateOnlineBadge() {
+if (!activeCabinetData) return;
+const badge = document.getElementById("cabOnlineBadge");
+const lastSeenLbl = document.getElementById("cabLastSeenLabel");
+const nowSec = Math.floor(Date.now() / 1000);
+const lastEpoch = activeCabinetData.lastSeenEpoch || 0;
+const isOnline = (nowSec - lastEpoch) <= 25 && lastEpoch > 0;
+badge.className = isOnline ? "status-pill status-online" : "status-pill status-offline";
+badge.textContent = isOnline ? "● מחובר לרשת" : "● מנותק";
+lastSeenLbl.textContent = activeCabinetData.lastSeen ? ("נראה לאחרונה: " + activeCabinetData.lastSeen) : "";
+}
 
-  <!-- ==================== HEADER ==================== -->
-  <header>
-    <div class="brand">
-      <div class="brand-logo">SKC</div>
-      <div class="brand-title">
-        <h1>Smart Key Cabinet <span class="version-badge">v2.1</span></h1>
-        <p>מערכת ניהול ובקרת מפתחות בענן</p>
-      </div>
-    </div>
-    <div class="header-actions">
-      <div id="onlineStatusBadge" class="online-badge">● ממתין לחיבור</div>
-      <button class="btn btn-secondary btn-sm" onclick="openManufacturerPortal()">🛠 פורטל יצרן</button>
-      <button id="logoutBtn" class="btn btn-danger btn-sm hidden" onclick="logoutUser()">יציאה</button>
-    </div>
-  </header>
-
-  <!-- ==================== LOGIN SCREEN ==================== -->
-  <div id="loginSection" class="login-wrapper">
-    <h2>התחברות למערכת הניהול</h2>
-    <p>הזן פרטי חשבון ארגוני לצפייה וניהול ארונות המפתחות</p>
-    <div class="form-group">
-      <label>אימייל</label>
-      <input type="email" id="loginEmail" placeholder="admin@company.com" />
-    </div>
-    <div class="form-group">
-      <label>סיסמה</label>
-      <input type="password" id="loginPassword" placeholder="••••••••" />
-    </div>
-    <button class="btn btn-primary" style="width: 100%;" onclick="loginUser()">כניסה למערכת</button>
-    <p id="loginError" style="color: var(--danger); margin-top: 12px; font-weight: 600;"></p>
-  </div>
-
-  <!-- ==================== MAIN DASHBOARD ==================== -->
-  <div id="dashboardSection" class="container hidden">
-
-    <!-- Suspended Warning -->
-    <div id="suspendedBanner" class="alert-banner hidden" style="background:#fee2e2; border-color:#dc2626; color:#991b1b;">
-      <strong>⚠️ שירות ארון זה הוקפא על ידי ספק השירות. חלק מהפעולות חסומות.</strong>
-    </div>
-
-    <!-- Unregistered Key Alert -->
-    <div id="unregisteredKeyBanner" class="alert-banner hidden">
-      <div>
-        <strong>🔑 זוהה מפתח חדש לא רשום בארון!</strong>
-        <span id="unregKeyDetails"></span>
-      </div>
-      <button class="btn btn-warning btn-sm" onclick="openRegisterNewKeyModal()">שייך מפתח עכשיו</button>
-    </div>
-
-    <!-- Pending RFID Alert -->
-    <div id="pendingRfidBanner" class="alert-banner hidden" style="background:#e0f2fe; border-color:#0284c7; color:#075985;">
-      <div>
-        <strong>💳 נסרק תג RFID חדש לא משויך:</strong>
-        <span id="pendingRfidDetails"></span>
-      </div>
-      <button class="btn btn-primary btn-sm" onclick="openAssignRfidModal()">שייך תג למשתמש</button>
-    </div>
-
-    <!-- Top Cabinet Selector & Quick Actions -->
-    <div class="top-bar">
-      <div class="cabinet-selector">
-        <label style="font-weight:700;">בחר ארון:</label>
-        <select id="cabinetSelect" onchange="selectCabinet(this.value)"></select>
-        <span id="cabinetIdLabel" style="font-size:0.85rem; color:var(--text-muted); font-family:monospace;"></span>
-      </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn btn-success" onclick="openRemoteUnlockModal()">🔓 פתיחת דלת מרחוק</button>
-        <button class="btn btn-outline" onclick="openAddCabinetModal()">+ שייך ארון נוסף</button>
-      </div>
-    </div>
-
-    <!-- Stats -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="label">סה"כ מפתחות מוגדרים</div>
-        <div class="value" id="statTotalKeys">0</div>
-      </div>
-      <div class="stat-card green">
-        <div class="label">נמצאים בארון</div>
-        <div class="value" id="statKeysIn">0</div>
-      </div>
-      <div class="stat-card orange">
-        <div class="label">בחוץ (נלקחו)</div>
-        <div class="value" id="statKeysOut">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="label">משתמשים מורשים</div>
-        <div class="value" id="statUsersCount">0</div>
-      </div>
-    </div>
-
-    <!-- Navigation Tabs -->
-    <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('keysTab', this)">🔑 מפתחות ותאים</button>
-      <button class="tab-btn" onclick="switchTab('usersTab', this)">👥 משתמשים ותגי RFID</button>
-      <button class="tab-btn" onclick="switchTab('logsTab', this)">📋 יומן תנועות</button>
-    </div>
-
-    <!-- TAB 1: KEYS -->
-    <div id="keysTab" class="tab-content">
-      <div class="card">
-        <div class="card-header">
-          <h3>מצב מפתחות בארון בזמן אמת</h3>
-          <button class="btn btn-primary btn-sm" onclick="openAddKeyManualModal()">+ הוסף מפתח ידנית</button>
-        </div>
-        <div id="keysGrid" class="slots-grid"></div>
-      </div>
-    </div>
-
-    <!-- TAB 2: USERS & RFID -->
-    <div id="usersTab" class="tab-content hidden">
-      <div class="card">
-        <div class="card-header">
-          <h3>ניהול משתמשים מורשים</h3>
-          <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ הוסף משתמש</button>
-        </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>ת.ז. / קוד</th>
-                <th>שם מלא</th>
-                <th>הרשאה</th>
-                <th>תגי RFID משויכים</th>
-                <th>פעולות</th>
-              </tr>
-            </thead>
-            <tbody id="usersTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 3: LOGS -->
-    <div id="logsTab" class="tab-content hidden">
-      <div class="card">
-        <div class="card-header">
-          <h3>היסטוריית משיכות והחזרות</h3>
-          <button class="btn btn-outline btn-sm" onclick="exportLogsCsv()">📥 ייצוא ל-CSV</button>
-        </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>תאריך ושעה</th>
-                <th>פעולה</th>
-                <th>שם מפתח</th>
-                <th>תא</th>
-                <th>משתמש</th>
-              </tr>
-            </thead>
-            <tbody id="logsTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODALS ==================== -->
-
-  <!-- Remote Unlock Modal -->
-  <div id="remoteUnlockModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>🔓 פתיחת דלת מרחוק</h3>
-        <button class="close-btn" onclick="closeModal('remoteUnlockModal')">&times;</button>
-      </div>
-      <div class="form-group">
-        <label>שם האורח / מבצע הפעולה (יירשם ביומן התנועות)</label>
-        <input type="text" id="remoteGuestName" placeholder="לדוגמה: טכנאי מיזוג / יוסי" />
-      </div>
-      <button class="btn btn-success" style="width:100%;" onclick="triggerRemoteUnlock()">שלח פקודת פתיחה לארון</button>
-    </div>
-  </div>
-
-  <!-- Add / Edit User Modal -->
-  <div id="userModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h3 id="userModalTitle">הוספת משתמש</h3>
-        <button class="close-btn" onclick="closeModal('userModal')">&times;</button>
-      </div>
-      <div class="form-group">
-        <label>מספר זהות / קוד אישי (ספרות בלבד)</label>
-        <input type="text" id="userIdInput" placeholder="123456789" />
-      </div>
-      <div class="form-group">
-        <label>שם מלא</label>
-        <input type="text" id="userNameInput" placeholder="ישראל ישראלי" />
-      </div>
-      <div class="form-group">
-        <label>תפקיד והרשאות</label>
-        <select id="userRoleInput">
-          <option value="user">משתמש רגיל (לפי הרשאות מפתח)</option>
-          <option value="admin">מנהל (גישה לכל המפתחות)</option>
-        </select>
-      </div>
-      <button class="btn btn-primary" style="width:100%;" onclick="saveUser()">שמור משתמש</button>
-    </div>
-  </div>
-
-  <!-- Register / Edit Key Modal -->
-  <div id="keyModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h3 id="keyModalTitle">הגדרת מפתח</h3>
-        <button class="close-btn" onclick="closeModal('keyModal')">&times;</button>
-      </div>
-      <input type="hidden" id="keyFirebaseId" />
-      <div class="form-group">
-        <label>מזהה שבב (ROM ID)</label>
-        <input type="text" id="keyRomInput" placeholder="01A2B3C4D5E6F708" />
-      </div>
-      <div class="form-group">
-        <label>שם המפתח / תיאור</label>
-        <input type="text" id="keyNameInput" placeholder="מפתח חדר שרתים" />
-      </div>
-      <div class="form-group">
-        <label>הרשאת גישה</label>
-        <select id="keyAccessModeInput" onchange="toggleSpecificUsersBox()">
-          <option value="all">פתוח לכל המשתמשים</option>
-          <option value="admin">מנהלים בלבד</option>
-          <option value="specific">משתמשים ספציפיים</option>
-        </select>
-      </div>
-      <div id="specificUsersGroup" class="form-group hidden">
-        <label>מזהי משתמשים מורשים (מופרדים בפסיק)</label>
-        <input type="text" id="keyAllowedUsersInput" placeholder="123456789, 987654321" />
-      </div>
-      <button class="btn btn-primary" style="width:100%;" onclick="saveKey()">שמור מפתח</button>
-    </div>
-  </div>
-
-  <!-- Assign RFID Modal -->
-  <div id="rfidModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>💳 שיוך תג RFID למשתמש</h3>
-        <button class="close-btn" onclick="closeModal('rfidModal')">&times;</button>
-      </div>
-      <div class="form-group">
-        <label>מזהה תג (UID)</label>
-        <input type="text" id="rfidUidInput" readonly />
-      </div>
-      <div class="form-group">
-        <label>בחר משתמש לשיוך</label>
-        <select id="rfidUserSelect"></select>
-      </div>
-      <div style="display:flex; gap:10px;">
-        <button class="btn btn-primary" style="flex:1;" onclick="confirmAssignRfid()">שייך תג</button>
-        <button class="btn btn-danger" onclick="dismissPendingRfid()">התעלם</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Add Cabinet Modal -->
-  <div id="addCabinetModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>שיוך ארון לארגון</h3>
-        <button class="close-btn" onclick="closeModal('addCabinetModal')">&times;</button>
-      </div>
-      <div class="form-group">
-        <label>קוד ארון (מופיע במסך הטכנאי, לדוגמה SKC-A1B2C3)</label>
-        <input type="text" id="newCabIdInput" placeholder="SKC-XXXXXX" />
-      </div>
-      <div class="form-group">
-        <label>שם תצוגה לארון</label>
-        <input type="text" id="newCabNameInput" placeholder="ארון ראשי - קומה 1" />
-      </div>
-      <button class="btn btn-primary" style="width:100%;" onclick="linkNewCabinetToOrg()">שייך ארון</button>
-    </div>
-  </div>
-
-  <!-- ==================== MANUFACTURER PORTAL MODAL ==================== -->
-  <div id="manufacturerModal" class="modal-backdrop hidden">
-    <div class="modal modal-lg">
-      <div class="modal-header">
-        <h3>🛠 פורטל יצרן וניהול צי ארונות <span class="version-badge">v2.1</span></h3>
-        <button class="close-btn" onclick="closeManufacturerPortal()">&times;</button>
-      </div>
-
-      <div style="background:#f8fafc; border:1px solid var(--border); padding:12px 16px; border-radius:10px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <span style="font-size:0.9rem; color:var(--secondary);">קוד טכנאי יומי מתעדכן אוטומטית בחצות ע"י הבקר.</span>
-        <span style="font-size:0.9rem; font-weight:700;">קוד מאסטר קבוע לגיבוי: <span class="pin-box">260398</span></span>
-      </div>
-
-      <!-- Quick Provision New Customer & Cabinet -->
-      <div class="card" style="background:#f8fafc; border:1px solid var(--border);">
-        <h4 style="margin-bottom:12px;">➕ הקמת לקוח חדש ושיוך ארון</h4>
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
-          <input type="text" id="mfgCabId" placeholder="קוד ארון (SKC-XXXXXX)" />
-          <input type="text" id="mfgCabName" placeholder="שם ארון / אתר" />
-          <input type="email" id="mfgCustEmail" placeholder="אימייל לקוח" />
-          <input type="password" id="mfgCustPass" placeholder="סיסמה ללקוח (לפחות 6 תווים)" />
-          <button class="btn btn-primary" onclick="mfgCreateCustomerAndCabinet()">צור לקוח ושייך</button>
-        </div>
-      </div>
-
-      <!-- Fleet Table -->
-      <div class="table-responsive">
-        <table>
-          <thead>
-            <tr>
-              <th>קוד ארון</th>
-              <th>שם / ארגון</th>
-              <th>סטטוס חיבור</th>
-              <th>קוד טכנאי יומי</th>
-              <th>קושחה ו-IP</th>
-              <th>פעולות שליטה ותמיכה</th>
-            </tr>
-          </thead>
-          <tbody id="mfgCabinetsTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
-  <script>
-    const WEBSITE_VERSION = "v2.1";
-    const MANUFACTURER_MASTER_PASS = "260398";
-
-    // Firebase Configuration
-    const firebaseConfig = {
-      apiKey: "AIzaSyBIzyJLktKik5jQE2dc_Oc6eeplZT-97LI",
-      authDomain: "skc-cloud-c4f27.firebaseapp.com",
-      databaseURL: "https://skc-cloud-c4f27-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "skc-cloud-c4f27",
-      storageBucket: "skc-cloud-c4f27.firebasestorage.app",
-      messagingSenderId: "38570646019",
-      appId: "1:38570646019:web:21ea1854758af752a7cc36",
-      measurementId: "G-V2SXX9KJ8R"
-    };
-
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.database();
-
-    let currentUser = null;
-    let orgCabinets = {};
-    let activeCabinetId = null;
-    let activeCabinetData = null;
-    let cabinetListenerRef = null;
-    let mfgCabinetsRef = null;
-    let statusInterval = null;
-
-    // ==================== AUTHENTICATION ====================
-    auth.onAuthStateChanged(user => {
-      currentUser = user;
-      if (user) {
-        document.getElementById("loginSection").classList.add("hidden");
-        document.getElementById("dashboardSection").classList.remove("hidden");
-        document.getElementById("logoutBtn").classList.remove("hidden");
-        loadUserCabinets(user.uid);
-      } else {
-        document.getElementById("loginSection").classList.remove("hidden");
-        document.getElementById("dashboardSection").classList.add("hidden");
-        document.getElementById("logoutBtn").classList.add("hidden");
-      }
+function getRfidCards() { return (activeCabinetData && activeCabinetData.rfidCards) || {}; }
+function getRfidSuffix(uid) { return String(uid || "").slice(-6); }
+function activeCardForUser(userId) {
+  const cards = getRfidCards();
+  return Object.keys(cards).find(uid => cards[uid] && cards[uid].active && cards[uid].userId === userId) || "";
+}
+function renderRfidUserChoices() {
+  const select = document.getElementById("rfidExistingUserSelect");
+  if (!select) return;
+  const q = (document.getElementById("rfidUserSearch").value || "").trim().toLowerCase();
+  const users = activeCabinetData.users || {};
+  select.innerHTML = "";
+  Object.keys(users).sort((a,b) => (users[a].name || "").localeCompare(users[b].name || "", "he"))
+    .filter(id => !q || id.toLowerCase().includes(q) || (users[id].name || "").toLowerCase().includes(q))
+    .forEach(id => {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = (users[id].name || id) + " (" + id + ")";
+      select.appendChild(opt);
     });
+}
+function showPendingRfidIfNeeded() {
+  const pending = activeCabinetData && activeCabinetData.rfidPending;
+  if (!pending) { currentPendingRfidUid = ""; shownPendingRfidUid = ""; return; }
+  const uid = Object.keys(pending).find(k => pending[k] && pending[k].status === "pending");
+  if (!uid || shownPendingRfidUid === uid) return;
+  currentPendingRfidUid = uid;
+  shownPendingRfidUid = uid;
+  document.getElementById("rfidDetectedSuffix").textContent = getRfidSuffix(uid);
+  document.getElementById("rfidUserSearch").value = "";
+  document.getElementById("rfidNewUserId").value = "";
+  document.getElementById("rfidNewUserName").value = "";
+  renderRfidUserChoices();
+  document.getElementById("rfidAssignModal").classList.remove("hidden");
+}
+async function assignRfidToUser(uid, userId) {
+  if (!uid || !userId) return alert("יש לבחור תג ועובד.");
+  const users = activeCabinetData.users || {};
+  const user = users[userId];
+  if (!user) return alert("העובד לא נמצא.");
+  const cards = getRfidCards();
+  const currentOwner = cards[uid];
+  if (currentOwner && currentOwner.active && currentOwner.userId !== userId)
+    return alert("התג כבר משויך לעובד אחר.");
+  const oldUid = activeCardForUser(userId);
+  const now = new Date().toISOString();
+  const admin = (currentUser && currentUser.email) || "admin";
+  const root = db.ref("cabinets/" + activeCabinetId);
+  const updates = {};
+  if (oldUid && oldUid !== uid) {
+    updates["rfidCards/" + oldUid + "/active"] = false;
+    updates["rfidCards/" + oldUid + "/replacedAt"] = now;
+    updates["rfidCards/" + oldUid + "/replacedBy"] = admin;
+  }
+  const histKey = root.child("rfidHistory").push().key;
+  updates["rfidHistory/" + histKey] = {
+    action: oldUid && oldUid !== uid ? "replace" : "assign",
+    userId, userName: user.name || "",
+    oldUid: oldUid && oldUid !== uid ? oldUid : "",
+    oldLast6: oldUid && oldUid !== uid ? getRfidSuffix(oldUid) : "",
+    uid, last6: getRfidSuffix(uid),
+    newUid: uid, newLast6: getRfidSuffix(uid),
+    dateTime: now, admin
+  };
+  updates["rfidCards/" + uid] = {
+    uid, last6: getRfidSuffix(uid), userId, userName: user.name || "",
+    active: true, assignedAt: now, assignedBy: admin
+  };
+  updates["rfidPending/" + uid] = null;
+  await root.update(updates);
+  currentPendingRfidUid = "";
+  shownPendingRfidUid = "";
+  closeModal("rfidAssignModal");
+}
+async function assignPendingRfidToExisting() {
+  const userId = document.getElementById("rfidExistingUserSelect").value;
+  await assignRfidToUser(currentPendingRfidUid, userId);
+}
+async function createUserAndAssignPendingRfid() {
+  const id = document.getElementById("rfidNewUserId").value.trim();
+  const name = document.getElementById("rfidNewUserName").value.trim();
+  const role = document.getElementById("rfidNewUserRole").value;
+  if (!id || !name) return alert("יש להזין מספר מזהה ושם מלא.");
+  if ((activeCabinetData.users || {})[id]) return alert("כבר קיים עובד עם מזהה זה. יש לבחור אותו מהרשימה.");
+  await db.ref("cabinets/" + activeCabinetId + "/users/" + id).set({ id, name, email:"", role });
+  activeCabinetData.users = activeCabinetData.users || {};
+  activeCabinetData.users[id] = { id, name, email:"", role };
+  await assignRfidToUser(currentPendingRfidUid, id);
+}
+function renderRfidCardsTable() {
+  const tbody = document.getElementById("rfidCardsTableBody");
+  if (!tbody) return;
+  const cards = getRfidCards();
+  const users = (activeCabinetData && activeCabinetData.users) || {};
+  const ids = Object.keys(cards).sort((a,b) => {
+    const aa = cards[a] || {}, bb = cards[b] || {};
+    return String(bb.assignedAt || "").localeCompare(String(aa.assignedAt || ""));
+  });
+  tbody.innerHTML = "";
+  if (!ids.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);">עדיין לא שויכו תגי RFID.</td></tr>`;
+    return;
+  }
+  ids.forEach(uid => {
+    const card = cards[uid] || {};
+    const user = users[card.userId] || {};
+    const tr = document.createElement("tr");
+    const status = card.active ? `<span class="status-pill status-online">פעיל</span>` : `<span class="status-pill">מבוטל</span>`;
+    const assignedAt = card.assignedAt ? new Date(card.assignedAt).toLocaleString("he-IL") : "-";
+    tr.innerHTML = `<td dir="ltr">${getRfidSuffix(uid)}</td><td>${user.name || card.userName || card.userId || "לא משויך"}</td><td>${status}</td><td>${assignedAt}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderRfidHistoryTable() {
+  const tbody = document.getElementById("rfidHistoryTableBody");
+  if (!tbody) return;
+  const history = (activeCabinetData && activeCabinetData.rfidHistory) || {};
+  const rows = Object.values(history).sort((a,b) => String(b.dateTime || "").localeCompare(String(a.dateTime || "")));
+  tbody.innerHTML = "";
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">אין היסטוריית תגי RFID.</td></tr>`;
+    return;
+  }
+  rows.forEach(item => {
+    const oldTag = item.action === "replace" ? (item.oldLast6 || "-") : "-";
+    const newTag = item.newLast6 || (item.uid ? getRfidSuffix(item.uid) : "-");
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${item.dateTime || "-"}</td><td>${item.action === "replace" ? "החלפת תג" : "שיוך תג"}</td><td>${item.userName || item.userId || "-"}</td><td dir="ltr">${oldTag}</td><td dir="ltr">${newTag}</td><td>${item.admin || "-"}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderCabinetUI() {
+if (!activeCabinetData) return;
+const name = activeCabinetData.cabinetName || (orgCabinets[activeCabinetId] && orgCabinets[activeCabinetId].name) || activeCabinetId;
+document.getElementById("cabTitle").textContent = name;
+document.getElementById("cabIdLabel").textContent = activeCabinetId;
+document.getElementById("editCabNameInput").value = name;
+document.getElementById("readonlyCabId").value = activeCabinetId;
+document.getElementById("cabSuspendedBadge").classList.toggle("hidden", !activeCabinetData.suspended);
+updateOnlineBadge();
+const unreg = activeCabinetData.unregisteredKey;
+if (unreg && unreg.romId) {
+document.getElementById("unregisteredBanner").classList.remove("hidden");
+document.getElementById("unregRom").textContent = unreg.romId;
+document.getElementById("unregSlot").textContent = unreg.slot || "-";
+} else {
+document.getElementById("unregisteredBanner").classList.add("hidden");
+}
+const settings = activeCabinetData.alertSettings || {};
+if (settings.workerDeadline) document.getElementById("workerDeadlineInput").value = settings.workerDeadline;
+if (settings.adminDeadline) document.getElementById("adminDeadlineInput").value = settings.adminDeadline;
+if (settings.extraAdminEmail) document.getElementById("extraAdminEmailInput").value = settings.extraAdminEmail;
+const ejs = activeCabinetData.emailJsConfig || {};
+if (ejs.publicKey) document.getElementById("ejsPublicKey").value = ejs.publicKey;
+if (ejs.serviceId) document.getElementById("ejsServiceId").value = ejs.serviceId;
+if (ejs.templateId) document.getElementById("ejsTemplateId").value = ejs.templateId;
+renderKeysTable(); renderUsersTable(); renderRfidCardsTable(); renderRfidHistoryTable(); renderAlertsTable(); renderLogsTable(); showPendingRfidIfNeeded();
+}
+function switchTab(tabId) {
+document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active"));
+document.getElementById(tabId).classList.remove("hidden");
+document.querySelector(`.nav-tab[data-tab="${tabId}"]`).classList.add("active");
+}
+function updateGuestUnlockButton() {
+const guestInput = document.getElementById("guestNameInput");
+const unlockButton = document.getElementById("guestUnlockButton");
+if (!guestInput || !unlockButton) return;
+unlockButton.disabled = guestInput.value.trim().length < 3;
+}
+async function triggerRemoteUnlock() {
+if (activeCabinetData && activeCabinetData.suspended) return alert("הארון מוקפא על ידי ספק השירות.");
+const guestInput = document.getElementById("guestNameInput");
+const guestName = guestInput.value.trim();
+if (guestName.length < 3) {
+updateGuestUnlockButton();
+return alert("יש להזין שם אורח באורך של 3 תווים לפחות.");
+}
+await db.ref("cabinets/" + activeCabinetId).update({ remoteUnlock: true, guestName: guestName });
+guestInput.value = "";
+updateGuestUnlockButton();
+alert("פקודת פתיחה נשלחה עבור האורח: " + guestName);
+}
+async function registerDetectedKey() {
+const unreg = activeCabinetData.unregisteredKey;
+const kName = document.getElementById("newKeyNameInput").value.trim();
+if (!unreg || !kName) return alert("יש להזין שם למפתח");
+await db.ref("cabinets/" + activeCabinetId + "/keys/" + unreg.romId).set({
+romId: unreg.romId, name: kName, status: "in", slot: unreg.slot || 1, accessMode: "all", allowedUsers: ""
+});
+await db.ref("cabinets/" + activeCabinetId + "/unregisteredKey").remove();
+document.getElementById("newKeyNameInput").value = "";
+}
+async function dismissUnregisteredKey() { await db.ref("cabinets/" + activeCabinetId + "/unregisteredKey").remove(); }
+function renderKeysTable() {
+const tbody = document.getElementById("keysTableBody");
+tbody.innerHTML = "";
+const keysObj = activeCabinetData.keys || {};
+const searchVal = (document.getElementById("keySearchInput")?.value || "").trim().toLowerCase();
+const keyIds = Object.keys(keysObj).filter(kId => {
+const k = keysObj[kId];
+return !searchVal || (k.name || "").toLowerCase().includes(searchVal) ||
+(k.romId || kId).toLowerCase().includes(searchVal) ||
+(k.holderName || "").toLowerCase().includes(searchVal);
+});
+if (!keyIds.length) {
+tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">לא נמצאו מפתחות תואמים.</td></tr>`;
+return;
+}
+keyIds.forEach(kId => {
+const k = keysObj[kId];
+const isIn = k.status === "in";
+const statusHtml = isIn ? `<span class="status-pill status-in">זמין בארון</span>` : `<span class="status-pill status-out">בחוץ / בשימוש</span>`;
+const locHtml = isIn ? `תא <strong>${k.slot || "-"}</strong>` : `אצל: <strong>${k.holderName || "לא ידוע"}</strong> (${k.takenTime || ""})`;
+const permLabel = k.accessMode === "admin" ? "מנהלים בלבד" : (k.accessMode === "specific" ? "מורשים (" + (k.allowedUsers || "") + ")" : "כל העובדים");
+const tr = document.createElement("tr");
+tr.innerHTML = `<td><strong>${k.name || kId}</strong></td><td><code>${k.romId || kId}</code></td><td>${statusHtml}</td><td>${locHtml}</td><td>${permLabel}</td><td class="no-print"><button onclick="openKeyPermModal('${kId}')" class="btn-secondary" style="padding:5px 10px;">הרשאות / עריכה</button> <button onclick="deleteKey('${kId}')" class="btn-danger" style="padding:5px 10px;">מחק</button></td>`;
+tbody.appendChild(tr);
+});
+}
+
+function openKeyPermModal(kId) {
+const k = activeCabinetData.keys[kId];
+document.getElementById("editKeyNodeId").value = kId;
+document.getElementById("editKeyNameField").value = k.name || "";
+document.getElementById("editKeyAccessMode").value = k.accessMode || "all";
+document.getElementById("editKeyAllowedUsers").value = k.allowedUsers || "";
+toggleSpecificUsersBox();
+document.getElementById("keyPermModal").classList.remove("hidden");
+}
+function toggleSpecificUsersBox() {
+document.getElementById("specificUsersBox").classList.toggle("hidden", document.getElementById("editKeyAccessMode").value !== "specific");
+}
+async function saveKeyPermissions() {
+const kId = document.getElementById("editKeyNodeId").value;
+await db.ref("cabinets/" + activeCabinetId + "/keys/" + kId).update({
+name: document.getElementById("editKeyNameField").value.trim(),
+accessMode: document.getElementById("editKeyAccessMode").value,
+allowedUsers: document.getElementById("editKeyAllowedUsers").value.trim()
+});
+closeModal("keyPermModal");
+}
+async function deleteKey(kId) { if (confirm("למחוק מפתח זה מהארון?")) await db.ref("cabinets/" + activeCabinetId + "/keys/" + kId).remove(); }
+async function saveUser() {
+const id = document.getElementById("userIdInput").value.trim();
+const name = document.getElementById("userNameInput").value.trim();
+const email = document.getElementById("userEmailInput").value.trim();
+const role = document.getElementById("userRoleInput").value;
+if (!id || !name) return alert("יש להזין מספר ת.ז. ושם מלא");
+await db.ref("cabinets/" + activeCabinetId + "/users/" + id).set({ id, name, email, role });
+document.getElementById("userIdInput").value = ""; document.getElementById("userNameInput").value = ""; document.getElementById("userEmailInput").value = "";
+}
+function importUsersCSV(event) {
+const file = event.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = async e => {
+const lines = e.target.result.split(/\r?\n/);
+const updates = {};
+lines.forEach((line, idx) => {
+if (!line.trim()) return;
+const p = line.split(",").map(s => s.trim());
+if (idx === 0 && (p[0].includes("ת.ז") || p[0].toLowerCase().includes("id"))) return;
+if (p[0] && p[1]) updates[p[0]] = { id: p[0], name: p[1], email: p[2] || "", role: (p[3] && p[3].toLowerCase().includes("admin")) ? "admin" : "user" };
+});
+await db.ref("cabinets/" + activeCabinetId + "/users").update(updates);
+alert("ייבוא העובדים הושלם!");
+};
+reader.readAsText(file, "UTF-8");
+}
+function renderUsersTable() {
+const tbody = document.getElementById("usersTableBody");
+tbody.innerHTML = "";
+const usersObj = activeCabinetData.users || {};
+const uIds = Object.keys(usersObj);
+if (!uIds.length) {
+tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">אין עובדים רשומים.</td></tr>`;
+return;
+}
+uIds.forEach(uId => {
+const u = usersObj[uId];
+const tr = document.createElement("tr");
+const assignedUid = activeCardForUser(uId);
+const rfidCell = assignedUid ? `<span class="status-pill status-online">משויך · ${getRfidSuffix(assignedUid)}</span>` : `<span style="color:var(--muted);">לא משויך</span>`;
+tr.innerHTML = `<td><strong>${u.id || uId}</strong></td><td>${u.name || ""}</td><td>${u.email || "-"}</td><td>${u.role === "admin" ? "מנהל מערכת" : "עובד רגיל"}</td><td>${rfidCell}</td><td class="no-print"><button onclick="deleteUser('${uId}')" class="btn-danger" style="padding:5px 10px;">הסר</button></td>`;
+tbody.appendChild(tr);
+});
+}
+
+async function deleteUser(uId) { if (confirm("להסיר עובד זה?")) await db.ref("cabinets/" + activeCabinetId + "/users/" + uId).remove(); }
+async function saveCabinetSettings() {
+const newName = document.getElementById("editCabNameInput").value.trim();
+if (!newName) return;
+await db.ref("cabinets/" + activeCabinetId + "/cabinetName").set(newName);
+await db.ref("organizations/" + currentUser.uid + "/cabinets/" + activeCabinetId + "/name").set(newName);
+alert("הגדרות הארון נשמרו.");
+}
+function changeUserPassword() {
+const newPass = document.getElementById("newAccountPassInput").value;
+if (!newPass || newPass.length < 6) return alert("הסיסמה החדשה חייבת להכיל לפחות 6 תווים.");
+currentUser.updatePassword(newPass)
+.then(() => { document.getElementById("newAccountPassInput").value = ""; alert("הסיסמה עודכנה בהצלחה!"); })
+.catch(err => alert("שגיאה בעדכון סיסמה (ייתכן שנדרשת התחברות מחדש): " + err.message));
+}
+async function saveAlertSettings() {
+await db.ref("cabinets/" + activeCabinetId + "/alertSettings").set({
+workerDeadline: document.getElementById("workerDeadlineInput").value,
+adminDeadline: document.getElementById("adminDeadlineInput").value,
+extraAdminEmail: document.getElementById("extraAdminEmailInput").value.trim()
+});
+alert("הגדרות ההתראות נשמרו.");
+}
+async function saveEmailJsSettings() {
+await db.ref("cabinets/" + activeCabinetId + "/emailJsConfig").set({
+publicKey: document.getElementById("ejsPublicKey").value.trim(),
+serviceId: document.getElementById("ejsServiceId").value.trim(),
+templateId: document.getElementById("ejsTemplateId").value.trim()
+});
+alert("הגדרות EmailJS נשמרו.");
+}
+function getOverdueKeysList() {
+const keysObj = activeCabinetData.keys || {}, usersObj = activeCabinetData.users || {};
+const deadline = (activeCabinetData.alertSettings && activeCabinetData.alertSettings.workerDeadline) || "16:00";
+const now = new Date();
+const nowHHMM = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+const todayStr = String(now.getDate()).padStart(2, "0") + "/" + String(now.getMonth() + 1).padStart(2, "0") + "/" + now.getFullYear();
+const overdue = [];
+Object.keys(keysObj).forEach(kId => {
+const k = keysObj[kId];
+if (k.status === "out") {
+const takenDate = k.takenDate || "", takenTime = (k.takenTime || "00:00").substring(0, 5);
+if ((takenDate && takenDate !== todayStr) || (nowHHMM >= deadline && takenTime <= deadline)) {
+let workerEmail = "";
+Object.values(usersObj).forEach(u => { if (u.name === k.holderName && u.email) workerEmail = u.email; });
+overdue.push({ keyId: kId, keyName: k.name || kId, holderName: k.holderName || "לא ידוע", workerEmail, takenDate, takenTime: k.takenTime || "" });
+}
+}
+});
+return overdue;
+}
+function renderAlertsTable() {
+const tbody = document.getElementById("overdueKeysTableBody");
+const badge = document.getElementById("alertsBadge");
+tbody.innerHTML = "";
+const overdue = getOverdueKeysList();
+if (!overdue.length) {
+badge.classList.add("hidden");
+tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--success);">אין מפתחות חריגים 🎉</td></tr>`;
+return;
+}
+badge.textContent = overdue.length;
+badge.classList.remove("hidden");
+overdue.forEach(item => {
+const tr = document.createElement("tr");
+tr.innerHTML = `<td><strong>${item.keyName}</strong></td><td>${item.holderName}</td><td>${item.workerEmail || "-"}</td><td>${item.takenDate} ${item.takenTime}</td><td><button class="btn-warning" style="padding:5px 10px;">✉️ שלח תזכורת</button></td>`;
+tr.querySelector("button").addEventListener("click", () => sendWorkerReminder(item));
+tbody.appendChild(tr);
+});
+}
+
+async function dispatchEmail(toEmail, toName, subject, messageBody) {
+const ejs = activeCabinetData.emailJsConfig || {};
+if (ejs.publicKey && ejs.serviceId && ejs.templateId && window.emailjs) {
+try {
+emailjs.init(ejs.publicKey);
+await emailjs.send(ejs.serviceId, ejs.templateId, { to_email: toEmail, to_name: toName, subject, message: messageBody });
+alert("המייל נשלח בהצלחה אל: " + toEmail);
+return;
+} catch (e) {
+console.error("EmailJS error:", e);
+}
+}
+window.open(`mailto:${encodeURIComponent(toEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(messageBody)}`, "_blank");
+}
+
+function sendWorkerReminder(item) {
+if (!item.workerEmail) {
+const m = prompt("הזן כתובת מייל לשליחה:");
+if (!m) return;
+item.workerEmail = m.trim();
+}
+const cabName = activeCabinetData.cabinetName || activeCabinetId;
+const subject = `תזכורת להחזרת מפתח: ${item.keyName}`;
+const body = `שלום ${item.holderName},
+המפתח "${item.keyName}" מארון "${cabName}" טרם הוחזר.`;
+dispatchEmail(item.workerEmail, item.holderName, subject, body);
+}
+
+function sendAdminSummaryEmail() {
+const overdue = getOverdueKeysList();
+if (!overdue.length) return alert("אין מפתחות חריגים.");
+const adminEmails = Object.values(activeCabinetData.users || {}).filter(u => u.role === "admin" && u.email).map(u => u.email);
+if (activeCabinetData.alertSettings?.extraAdminEmail) adminEmails.push(activeCabinetData.alertSettings.extraAdminEmail);
+if (!adminEmails.length) return alert("לא הוגדרו כתובות מייל למנהלים.");
+const lines = overdue.map(i => `- ${i.keyName} | ${i.holderName} | ${i.takenDate} ${i.takenTime}`);
+dispatchEmail(adminEmails.join(","), "מנהלים", `דוח חריגים: ${overdue.length} מפתחות`, lines.join("\n"));
+}
+
+function getFilteredLogs() {
+const typeFilter = document.getElementById("logTypeFilter").value;
+const fromVal = document.getElementById("logDateFrom").value, toVal = document.getElementById("logDateTo").value;
+if (typeFilter === "unreturned") {
+const keysObj = activeCabinetData.keys || {};
+return Object.keys(keysObj).filter(kId => keysObj[kId].status === "out").map(kId => ({
+date: keysObj[kId].takenDate || "-", time: keysObj[kId].takenTime || "-", action: "unreturned",
+keyName: keysObj[kId].name || kId, slot: "-", userName: keysObj[kId].holderName || "לא ידוע", userId: "-"
+}));
+}
+return Object.values(activeCabinetData.logs || {}).sort((a, b) => (b.epoch || 0) - (a.epoch || 0)).filter(item => {
+if (typeFilter !== "all" && item.action !== typeFilter) return false;
+if (fromVal || toVal) {
+const p = (item.date || "").split("/");
+if (p.length === 3) {
+const iso = `${p[2]}-${p[1]}-${p[0]}`;
+if ((fromVal && iso < fromVal) || (toVal && iso > toVal)) return false;
+}
+}
+return true;
+});
+}
+function renderLogsTable() {
+const tbody = document.getElementById("logsTableBody");
+tbody.innerHTML = "";
+const list = getFilteredLogs();
+if (!list.length) {
+tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">אין רשומות.</td></tr>`;
+return;
+}
+list.forEach(l => {
+const badge = l.action === "return" ? `<span class="status-pill status-in">החזרה</span>` : (l.action === "unreturned" ? `<span class="status-pill status-offline">טרם הוחזר</span>` : `<span class="status-pill status-out">לקיחה</span>`);
+const tr = document.createElement("tr");
+tr.innerHTML = `<td>${l.date || "-"}</td><td>${l.time || "-"}</td><td>${badge}</td><td><strong>${l.keyName || "-"}</strong></td><td>${l.slot || "-"}</td><td>${l.userName || "-"}</td><td>${l.userId || "-"}</td>`;
+tbody.appendChild(tr);
+});
+}
+
+function resetLogFilters() { document.getElementById("logTypeFilter").value = "all"; document.getElementById("logDateFrom").value = ""; document.getElementById("logDateTo").value = ""; renderLogsTable(); }
+function exportFilteredLogsCSV() {
+const list = getFilteredLogs();
+if (!list.length) return alert("אין נתונים לייצוא.");
+const rows = list.map(l => [l.date || "", l.time || "", l.action, l.keyName || "", l.slot || "", l.userName || "", l.userId || ""].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+const blob = new Blob(["\uFEFF" + ["תאריך,שעה,פעולה,מפתח,תא,משתמש,מזהה", ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `SKC_Logs_${activeCabinetId}.csv`; a.click();
+}
+// ==================== MANUFACTURER SUPER-ADMIN PORTAL ====================
+let mfgCabinetsRef = null;
+function openManufacturerPortal() {
+  if (prompt("הזן קוד יצרן SKC:") !== SUPER_ADMIN_PIN) return alert("קוד יצרן שגוי.");
+  document.getElementById("manufacturerModal").classList.remove("hidden");
+  if (mfgCabinetsRef) mfgCabinetsRef.off();
+  mfgCabinetsRef = db.ref("cabinets");
+  mfgCabinetsRef.on("value", snap => renderManufacturerTable(snap.val() || {}));
+}
+function closeManufacturerPortal() {
+  if (mfgCabinetsRef) { mfgCabinetsRef.off(); mfgCabinetsRef = null; }
+  closeModal("manufacturerModal");
+}
+function renderManufacturerTable(allCabs) {
+const tbody = document.getElementById("mfgCabinetsTableBody");
+tbody.innerHTML = "";
+const nowSec = Math.floor(Date.now() / 1000);
+Object.keys(allCabs).forEach(cabId => {
+const c = allCabs[cabId];
+const isOnline = (nowSec - (c.lastSeenEpoch || 0)) <= 25 && (c.lastSeenEpoch || 0) > 0;
+const isSuspended = !!c.suspended;
+const tr = document.createElement("tr");
+tr.innerHTML = `<td><strong>${cabId}</strong></td>
+<td>${c.cabinetName || "-"}</td>
+<td><span class="status-pill ${isOnline ? "status-online" : "status-offline"}">${isOnline ? "מחובר" : "מנותק"}</span><div style="font-size:0.75rem;color:var(--muted);">${c.lastSeen || ""}</div></td>
+<td><code>${c.techPin || "260398 (גיבוי)"}</code><div style="font-size:0.72rem;color:var(--muted);">${c.techPinDate || ""}</div></td>
+<td><div>${c.ipAddress || "-"}</div><div style="font-size:0.75rem;">${c.firmware || "v3.2"}</div></td>
+<td><div>${c.clientEmail || "-"}</div><code style="font-size:0.72rem;">${c.orgId || "לא משויך"}</code></td>
+<td>${isSuspended ? "<strong style='color:var(--danger)'>מוקפא</strong>" : "<strong style='color:var(--success)'>פעיל</strong>"}</td>
+<td><div style="display:flex;gap:5px;flex-wrap:wrap;">
+<button data-action="unlock" class="btn-warning" style="padding:4px 7px;font-size:0.8rem;">🔓 פתיחה</button>
+<button data-action="suspend" class="btn-secondary" style="padding:4px 7px;font-size:0.8rem;">${isSuspended ? "הפעל" : "הקפא"}</button>
+<button data-action="wifi" class="btn-manufacturer" style="padding:4px 7px;font-size:0.8rem;">📶 WiFi</button>
+<button data-action="reset" class="btn-secondary" style="padding:4px 7px;font-size:0.8rem;">🔑 איפוס סיסמה</button>
+<button data-action="owner" class="btn-secondary" style="padding:4px 7px;font-size:0.8rem;">📧 החלף מייל</button>
+<button data-action="delete" class="btn-danger" style="padding:4px 7px;font-size:0.8rem;">🗑️ מחק</button>
+</div></td>`;
+tr.querySelector('[data-action="unlock"]').addEventListener("click", () => mfgTechUnlock(cabId));
+tr.querySelector('[data-action="suspend"]').addEventListener("click", () => mfgToggleSuspend(cabId, !isSuspended));
+tr.querySelector('[data-action="wifi"]').addEventListener("click", () => mfgRemoteWifi(cabId));
+tr.querySelector('[data-action="reset"]').addEventListener("click", () => mfgResetClientPass(c.clientEmail || ""));
+tr.querySelector('[data-action="owner"]').addEventListener("click", () => mfgChangeClientOwner(cabId, c.cabinetName || cabId, c.orgId || ""));
+tr.querySelector('[data-action="delete"]').addEventListener("click", () => mfgDeleteCabinet(cabId, c.orgId || ""));
+tbody.appendChild(tr);
+});
+}
+
+async function createFirebaseUserWithoutLogout(email, password) {
+const secApp = firebase.initializeApp(firebaseConfig, "Provisioner_" + Date.now());
+try {
+const cred = await secApp.auth().createUserWithEmailAndPassword(email, password);
+const uid = cred.user.uid;
+await secApp.auth().signOut();
+await secApp.delete();
+return uid;
+} catch (err) {
+await secApp.delete();
+throw err;
+}
+}
+async function mfgCreateCustomerAndCabinet() {
+const cabId = document.getElementById("mfgNewCabId").value.trim().toUpperCase();
+const cabName = document.getElementById("mfgNewCabName").value.trim() || cabId;
+const email = document.getElementById("mfgClientEmail").value.trim();
+const pass = document.getElementById("mfgClientPass").value;
+if (!cabId || !email || pass.length < 6) return alert("הזן קוד ארון, אימייל לקוח וסיסמה (לפחות 6 תווים).");
+try {
+const newUid = await createFirebaseUserWithoutLogout(email, pass);
+await db.ref("organizations/" + newUid + "/cabinets/" + cabId).set({ name: cabName, addedAt: Date.now() });
+await db.ref("cabinets/" + cabId).update({ cabinetName: cabName, orgId: newUid, clientEmail: email, suspended: false });
+document.getElementById("mfgNewCabId").value = ""; document.getElementById("mfgNewCabName").value = "";
+document.getElementById("mfgClientEmail").value = ""; document.getElementById("mfgClientPass").value = "";
+alert(`הלקוח והארון הוקמו בהצלחה!\nUID חדש: ${newUid}`);
+} catch (err) {
+alert("שגיאה בהקמת הלקוח (אם המייל כבר קיים, השתמש ב-UID הקיים): " + err.message);
+}
+}
+function mfgResetClientPass(email) {
+const targetEmail = email || prompt("הזן את אימייל הלקוח לשליחת קישור איפוס סיסמה:");
+if (!targetEmail) return;
+auth.sendPasswordResetEmail(targetEmail.trim())
+.then(() => alert("מייל לאיפוס סיסמה נשלח אל: " + targetEmail))
+.catch(err => alert("שגיאה: " + err.message));
+}
+async function mfgChangeClientOwner(cabId, cabName, oldOrgId) {
+const newEmail = prompt("הזן כתובת אימייל חדשה עבור הארון " + cabId + ":");
+if (!newEmail) return;
+const newPass = prompt("הזן סיסמה ראשונית למייל החדש (לפחות 6 תווים):");
+if (!newPass || newPass.length < 6) return alert("סיסמה קצרה מדי.");
+try {
+const newUid = await createFirebaseUserWithoutLogout(newEmail.trim(), newPass);
+if (oldOrgId) await db.ref("organizations/" + oldOrgId + "/cabinets/" + cabId).remove();
+await db.ref("organizations/" + newUid + "/cabinets/" + cabId).set({ name: cabName, addedAt: Date.now() });
+await db.ref("cabinets/" + cabId).update({ orgId: newUid, clientEmail: newEmail.trim() });
+alert("בעלות הארון הועברה בהצלחה למייל החדש! UID: " + newUid);
+} catch (err) { alert("שגיאה: " + err.message); }
+}
+async function mfgDeleteCabinet(cabId, orgId) {
+if (!confirm(`האם אתה בטוח שברצונך למחוק לצמיתות את הארון ${cabId}?`)) return;
+if (orgId) await db.ref("organizations/" + orgId + "/cabinets/" + cabId).remove();
+await db.ref("cabinets/" + cabId).remove();
+alert("הארון נמחק מהמערכת.");
+}
+async function mfgTechUnlock(cabId) {
+const snap = await db.ref("cabinets/" + cabId + "/suspended").once("value");
+if (snap.val() === true) return alert("הארון מוקפא. הפעל את השירות לפני פתיחת דלת.");
+await db.ref("cabinets/" + cabId).update({ remoteUnlock: true, guestName: "תמיכה טכנית SKC" });
+alert("פקודת פתיחת תמיכה נשלחה לארון " + cabId);
+}
+async function mfgToggleSuspend(cabId, newState) { await db.ref("cabinets/" + cabId).update({ suspended: newState }); }
+async function mfgRemoteWifi(cabId) {
+const ssid = prompt("הזן שם רשת Wi-Fi חדשה (SSID) עבור הארון " + cabId + ":");
+if (!ssid) return;
+const pass = prompt("הזן סיסמה לרשת " + ssid + ":");
+if (pass === null) return;
+await db.ref("cabinets/" + cabId + "/remoteWifi").set({ apply: true, ssid: ssid.trim(), password: pass });
+alert("פרטי ה-Wi-Fi החדשים נשלחו לענן!");
+}
+</script>
+
+<div id="rfidAssignModal" class="modal-backdrop hidden">
+  <div class="modal" style="max-width:620px;">
+    <h3 style="margin-top:0;">תג RFID חדש זוהה</h3>
+    <p>זוהה תג שאינו משויך לאף עובד. ניתן לשייך אותו לעובד קיים או ליצור עובד חדש.</p>
+    <div style="background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:12px;">
+      מזהה תג: <strong id="rfidDetectedSuffix" dir="ltr"></strong>
+      <span style="color:var(--muted);font-size:.85rem;">(מוצגות באתר שש הספרות האחרונות בלבד)</span>
+    </div>
+    <label>שיוך לעובד קיים</label>
+    <input id="rfidUserSearch" type="text" placeholder="חיפוש לפי שם או ת.ז." oninput="renderRfidUserChoices()" style="width:100%;margin:6px 0;" />
+    <select id="rfidExistingUserSelect" size="6" style="width:100%;"></select>
+    <div class="form-row"><button class="btn-success" onclick="assignPendingRfidToExisting()">שייך לעובד הנבחר</button></div>
+    <hr style="margin:18px 0;border:0;border-top:1px solid var(--border);" />
+    <h4>או יצירת עובד חדש</h4>
+    <div class="form-row">
+      <input id="rfidNewUserId" placeholder="מספר ת.ז. / מזהה" />
+      <input id="rfidNewUserName" placeholder="שם מלא" />
+      <select id="rfidNewUserRole"><option value="user">עובד רגיל</option><option value="admin">מנהל מערכת</option></select>
+    </div>
+    <div class="form-row" style="justify-content:flex-end;">
+      <button class="btn-success" onclick="createUserAndAssignPendingRfid()">צור עובד ושייך תג</button>
+      <button class="btn-secondary" onclick="closeModal('rfidAssignModal')">סגור</button>
+    </div>
+  </div>
+</div>
 
-    function loginUser() {
-      const email = document.getElementById("loginEmail").value.trim();
-      const pass = document.getElementById("loginPassword").value;
-      document.getElementById("loginError").textContent = "";
-      auth.signInWithEmailAndPassword(email, pass)
-        .catch(err => {
-          document.getElementById("loginError").textContent = "שגיאה בהתחברות: " + err.message;
-        });
-    }
-
-    function logoutUser() {
-      if (cabinetListenerRef) cabinetListenerRef.off();
-      auth.signOut();
-    }
-
-    // ==================== CABINETS LOADING & REAL-TIME SYNC ====================
-    function loadUserCabinets(uid) {
-      db.ref("organizations/" + uid + "/cabinets").on("value", snap => {
-        orgCabinets = snap.val() || {};
-        const select = document.getElementById("cabinetSelect");
-        select.innerHTML = "";
-        const cabIds = Object.keys(orgCabinets);
-
-        if (cabIds.length === 0) {
-          const opt = document.createElement("option");
-          opt.value = "";
-          opt.textContent = "אין ארונות משויכים - לחץ על 'שייך ארון נוסף'";
-          select.appendChild(opt);
-          return;
-        }
-
-        cabIds.forEach(id => {
-          const opt = document.createElement("option");
-          opt.value = id;
-          opt.textContent = (orgCabinets[id].name || id) + " (" + id + ")";
-          select.appendChild(opt);
-        });
-
-        if (!activeCabinetId || !orgCabinets[activeCabinetId]) {
-          selectCabinet(cabIds[0]);
-        } else {
-          select.value = activeCabinetId;
-        }
-      });
-    }
-
-    function selectCabinet(cabId) {
-      if (!cabId) return;
-      activeCabinetId = cabId;
-      document.getElementById("cabinetIdLabel").textContent = "מזהה חומרה: " + cabId;
-
-      if (cabinetListenerRef) cabinetListenerRef.off();
-      cabinetListenerRef = db.ref("cabinets/" + cabId);
-      cabinetListenerRef.on("value", snap => {
-        activeCabinetData = snap.val() || {};
-        renderDashboard();
-      });
-
-      if (statusInterval) clearInterval(statusInterval);
-      statusInterval = setInterval(updateOnlineBadge, 3000);
-    }
-
-    function updateOnlineBadge() {
-      const badge = document.getElementById("onlineStatusBadge");
-      if (!activeCabinetData) {
-        badge.className = "online-badge";
-        badge.textContent = "● ממתין לחיבור";
-        return;
-      }
-      const nowSec = Math.floor(Date.now() / 1000);
-      const lastEpoch = activeCabinetData.lastSeenEpoch || 0;
-      const isOnline = (nowSec - lastEpoch) <= 25 && lastEpoch > 0;
-
-      if (isOnline) {
-        badge.className = "online-badge online";
-        badge.textContent = "● מחובר לרשת";
-      } else {
-        badge.className = "online-badge offline";
-        badge.textContent = "● מנותק";
-      }
-    }
-
-    // ==================== RENDER DASHBOARD ====================
-    function renderDashboard() {
-      updateOnlineBadge();
-      if (!activeCabinetData) return;
-
-      // Suspended Banner
-      const suspBanner = document.getElementById("suspendedBanner");
-      if (activeCabinetData.suspended) suspBanner.classList.remove("hidden");
-      else suspBanner.classList.add("hidden");
-
-      // Unregistered Key Alert
-      const unreg = activeCabinetData.unregisteredKey;
-      const unregBanner = document.getElementById("unregisteredKeyBanner");
-      if (unreg && unreg.romId) {
-        unregBanner.classList.remove("hidden");
-        document.getElementById("unregKeyDetails").textContent =
-          ` מזהה: ${unreg.romId} | תא: ${unreg.slot} (${unreg.timestamp || ""})`;
-      } else {
-        unregBanner.classList.add("hidden");
-      }
-
-      // Pending RFID Alert
-      const pendingRfids = activeCabinetData.rfidPending || {};
-      const pendingUids = Object.keys(pendingRfids).filter(u => pendingRfids[u].status === "pending");
-      const rfidBanner = document.getElementById("pendingRfidBanner");
-      if (pendingUids.length > 0) {
-        const firstUid = pendingUids[0];
-        rfidBanner.classList.remove("hidden");
-        document.getElementById("pendingRfidDetails").textContent =
-          ` ${firstUid} (זוהה ב-${pendingRfids[firstUid].detectedAt || ""})`;
-      } else {
-        rfidBanner.classList.add("hidden");
-      }
-
-      // Render Keys
-      const keysObj = activeCabinetData.keys || {};
-      const keyList = Object.entries(keysObj);
-      let inCount = 0, outCount = 0;
-
-      const grid = document.getElementById("keysGrid");
-      grid.innerHTML = "";
-
-      keyList.sort((a, b) => (a[1].slot || 99) - (b[1].slot || 99)).forEach(([kId, k]) => {
-        const isIn = k.status === "in";
-        if (isIn) inCount++; else outCount++;
-
-        const div = document.createElement("div");
-        div.className = "slot-box " + (isIn ? "in" : "out");
-        div.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="slot-num">${isIn ? "תא #" + k.slot : "מחוץ לארון"}</span>
-            <span class="badge ${isIn ? "badge-in" : "badge-out"}">${isIn ? "בארון" : "בחוץ"}</span>
-          </div>
-          <div class="key-name">${k.name || "מפתח ללא שם"}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted); font-family:monospace;">ID: ${k.romId || kId}</div>
-          ${!isIn ? `<div class="holder">אצל: ${k.holderName || "לא ידוע"} (${k.takenTime || ""})</div>` : ""}
-          <div style="margin-top:10px; display:flex; gap:6px;">
-            <button class="btn btn-outline btn-sm" onclick="openEditKeyModal('${kId}')">ערוך</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteKey('${kId}')">מחק</button>
-          </div>
-        `;
-        grid.appendChild(div);
-      });
-
-      // Render Users
-      const usersObj = activeCabinetData.users || {};
-      const rfidCards = activeCabinetData.rfidCards || {};
-      const userList = Object.entries(usersObj);
-
-      document.getElementById("statTotalKeys").textContent = keyList.length;
-      document.getElementById("statKeysIn").textContent = inCount;
-      document.getElementById("statKeysOut").textContent = outCount;
-      document.getElementById("statUsersCount").textContent = userList.length;
-
-      const uBody = document.getElementById("usersTableBody");
-      uBody.innerHTML = "";
-      userList.forEach(([uKey, u]) => {
-        const uid = u.id || uKey;
-        const userTags = Object.keys(rfidCards).filter(tag => rfidCards[tag].userId === uid && rfidCards[tag].active);
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${uid}</strong></td>
-          <td>${u.name || ""}</td>
-          <td><span class="badge ${u.role === "admin" ? "badge-admin" : "badge-user"}">${u.role === "admin" ? "מנהל" : "משתמש"}</span></td>
-          <td>${userTags.length > 0 ? userTags.join(", ") : "<span style='color:#94a3b8'>ללא תג</span>"}</td>
-          <td>
-            <button class="btn btn-outline btn-sm" onclick="openEditUserModal('${uid}')">ערוך</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteUser('${uid}')">מחק</button>
-          </td>
-        `;
-        uBody.appendChild(tr);
-      });
-
-      // Render Logs
-      const logsObj = activeCabinetData.logs || {};
-      const logsArr = Object.values(logsObj).sort((a, b) => (b.epoch || 0) - (a.epoch || 0)).slice(0, 100);
-      const lBody = document.getElementById("logsTableBody");
-      lBody.innerHTML = "";
-      logsArr.forEach(log => {
-        const isTake = log.action === "take";
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${log.timestamp || (log.date + " " + log.time)}</td>
-          <td><span class="badge ${isTake ? "badge-out" : "badge-in"}">${isTake ? "לקיחת מפתח" : "החזרת מפתח"}</span></td>
-          <td><strong>${log.keyName || ""}</strong></td>
-          <td>${log.slot || "-"}</td>
-          <td>${log.userName || "-"}</td>
-        `;
-        lBody.appendChild(tr);
-      });
-    }
-
-    // ==================== USER ACTIONS ====================
-    function switchTab(tabId, btn) {
-      document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
-      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
-      document.getElementById(tabId).classList.remove("hidden");
-      btn.classList.add("active");
-    }
-
-    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
-    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
-
-    function openRemoteUnlockModal() {
-      if (activeCabinetData && activeCabinetData.suspended) {
-        alert("הארון מוקפא על ידי ספק השירות.");
-        return;
-      }
-      document.getElementById("remoteGuestName").value = "";
-      openModal("remoteUnlockModal");
-    }
-
-    async function triggerRemoteUnlock() {
-      if (!activeCabinetId) return;
-      const guest = document.getElementById("remoteGuestName").value.trim() || "פתיחה מרחוק";
-      await db.ref("cabinets/" + activeCabinetId).update({
-        remoteUnlock: true,
-        guestName: guest
-      });
-      closeModal("remoteUnlockModal");
-      alert("פקודת פתיחה נשלחה לארון!");
-    }
-
-    // Users CRUD
-    function openAddUserModal() {
-      document.getElementById("userModalTitle").textContent = "הוספת משתמש חדש";
-      document.getElementById("userIdInput").value = "";
-      document.getElementById("userIdInput").disabled = false;
-      document.getElementById("userNameInput").value = "";
-      document.getElementById("userRoleInput").value = "user";
-      openModal("userModal");
-    }
-
-    function openEditUserModal(uid) {
-      const u = (activeCabinetData.users || {})[uid];
-      if (!u) return;
-      document.getElementById("userModalTitle").textContent = "עריכת משתמש";
-      document.getElementById("userIdInput").value = uid;
-      document.getElementById("userIdInput").disabled = true;
-      document.getElementById("userNameInput").value = u.name || "";
-      document.getElementById("userRoleInput").value = u.role || "user";
-      openModal("userModal");
-    }
-
-    async function saveUser() {
-      const uid = document.getElementById("userIdInput").value.trim();
-      const name = document.getElementById("userNameInput").value.trim();
-      const role = document.getElementById("userRoleInput").value;
-      if (!uid || !name) return alert("נא למלא קוד ושם מלא");
-
-      await db.ref(`cabinets/${activeCabinetId}/users/${uid}`).set({ id: uid, name, role });
-      closeModal("userModal");
-    }
-
-    async function deleteUser(uid) {
-      if (!confirm("למחוק את המשתמש " + uid + "?")) return;
-      await db.ref(`cabinets/${activeCabinetId}/users/${uid}`).remove();
-    }
-
-    // Keys CRUD
-    function toggleSpecificUsersBox() {
-      const mode = document.getElementById("keyAccessModeInput").value;
-      document.getElementById("specificUsersGroup").classList.toggle("hidden", mode !== "specific");
-    }
-
-    function openRegisterNewKeyModal() {
-      const unreg = activeCabinetData.unregisteredKey;
-      if (!unreg) return;
-      document.getElementById("keyModalTitle").textContent = "רישום מפתח חדש שזוהה בתא " + unreg.slot;
-      document.getElementById("keyFirebaseId").value = unreg.romId;
-      document.getElementById("keyRomInput").value = unreg.romId;
-      document.getElementById("keyNameInput").value = "";
-      document.getElementById("keyAccessModeInput").value = "all";
-      document.getElementById("keyAllowedUsersInput").value = "";
-      toggleSpecificUsersBox();
-      openModal("keyModal");
-    }
-
-    function openAddKeyManualModal() {
-      document.getElementById("keyModalTitle").textContent = "הוספת מפתח ידנית";
-      document.getElementById("keyFirebaseId").value = "";
-      document.getElementById("keyRomInput").value = "";
-      document.getElementById("keyNameInput").value = "";
-      document.getElementById("keyAccessModeInput").value = "all";
-      document.getElementById("keyAllowedUsersInput").value = "";
-      toggleSpecificUsersBox();
-      openModal("keyModal");
-    }
-
-    function openEditKeyModal(kId) {
-      const k = (activeCabinetData.keys || {})[kId];
-      if (!k) return;
-      document.getElementById("keyModalTitle").textContent = "עריכת מפתח";
-      document.getElementById("keyFirebaseId").value = kId;
-      document.getElementById("keyRomInput").value = k.romId || kId;
-      document.getElementById("keyNameInput").value = k.name || "";
-      document.getElementById("keyAccessModeInput").value = k.accessMode || "all";
-      document.getElementById("keyAllowedUsersInput").value = k.allowedUsers || "";
-      toggleSpecificUsersBox();
-      openModal("keyModal");
-    }
-
-    async function saveKey() {
-      const rom = document.getElementById("keyRomInput").value.trim().toUpperCase();
-      const fId = document.getElementById("keyFirebaseId").value || rom;
-      const name = document.getElementById("keyNameInput").value.trim();
-      const accessMode = document.getElementById("keyAccessModeInput").value;
-      const allowedUsers = document.getElementById("keyAllowedUsersInput").value.trim();
-      if (!rom || !name) return alert("נא למלא מזהה ROM ושם מפתח");
-
-      await db.ref(`cabinets/${activeCabinetId}/keys/${fId}`).update({
-        romId: rom,
-        name,
-        accessMode,
-        allowedUsers
-      });
-
-      if (activeCabinetData.unregisteredKey && activeCabinetData.unregisteredKey.romId === rom) {
-        await db.ref(`cabinets/${activeCabinetId}/unregisteredKey`).remove();
-      }
-      closeModal("keyModal");
-    }
-
-    async function deleteKey(kId) {
-      if (!confirm("למחוק מפתח זה מהמערכת?")) return;
-      await db.ref(`cabinets/${activeCabinetId}/keys/${kId}`).remove();
-    }
-
-    // RFID Assignment
-    function openAssignRfidModal() {
-      const pending = activeCabinetData.rfidPending || {};
-      const uid = Object.keys(pending).find(u => pending[u].status === "pending");
-      if (!uid) return;
-
-      document.getElementById("rfidUidInput").value = uid;
-      const sel = document.getElementById("rfidUserSelect");
-      sel.innerHTML = "";
-      const users = activeCabinetData.users || {};
-      Object.entries(users).forEach(([uKey, u]) => {
-        const opt = document.createElement("option");
-        opt.value = u.id || uKey;
-        opt.textContent = `${u.name} (${u.id || uKey})`;
-        sel.appendChild(opt);
-      });
-      openModal("rfidModal");
-    }
-
-    async function confirmAssignRfid() {
-      const uid = document.getElementById("rfidUidInput").value;
-      const userId = document.getElementById("rfidUserSelect").value;
-      if (!uid || !userId) return;
-
-      await db.ref(`cabinets/${activeCabinetId}/rfidCards/${uid}`).set({
-        userId,
-        active: true,
-        assignedAt: new Date().toISOString()
-      });
-      await db.ref(`cabinets/${activeCabinetId}/rfidPending/${uid}`).remove();
-      closeModal("rfidModal");
-    }
-
-    async function dismissPendingRfid() {
-      const uid = document.getElementById("rfidUidInput").value;
-      if (uid) await db.ref(`cabinets/${activeCabinetId}/rfidPending/${uid}`).remove();
-      closeModal("rfidModal");
-    }
-
-    // Link Cabinet
-    function openAddCabinetModal() {
-      document.getElementById("newCabIdInput").value = "";
-      document.getElementById("newCabNameInput").value = "";
-      openModal("addCabinetModal");
-    }
-
-    async function linkNewCabinetToOrg() {
-      const cabId = document.getElementById("newCabIdInput").value.trim().toUpperCase();
-      const cabName = document.getElementById("newCabNameInput").value.trim() || cabId;
-      if (!cabId) return alert("נא להזין קוד ארון");
-
-      await db.ref(`cabinets/${cabId}`).update({
-        orgId: currentUser.uid,
-        name: cabName
-      });
-      await db.ref(`organizations/${currentUser.uid}/cabinets/${cabId}`).set({
-        name: cabName,
-        linkedAt: new Date().toISOString()
-      });
-      closeModal("addCabinetModal");
-    }
-
-    function exportLogsCsv() {
-      const logs = Object.values(activeCabinetData.logs || {}).sort((a, b) => (b.epoch || 0) - (a.epoch || 0));
-      let csv = "\uFEFFתאריך ושעה,פעולה,מפתח,תא,משתמש\n";
-      logs.forEach(l => {
-        csv += `"${l.timestamp || ""}","${l.action === "take" ? "לקיחה" : "החזרה"}","${l.keyName || ""}","${l.slot || ""}","${l.userName || ""}"\n`;
-      });
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `SKC_Logs_${activeCabinetId}.csv`;
-      a.click();
-    }
-
-    // ==================== MANUFACTURER PORTAL ====================
-    function openManufacturerPortal() {
-      const pass = prompt("הזן סיסמת יצרן:");
-      if (pass !== MANUFACTURER_MASTER_PASS) {
-        if (pass !== null) alert("סיסמת יצרן שגויה!");
-        return;
-      }
-      openModal("manufacturerModal");
-
-      if (mfgCabinetsRef) mfgCabinetsRef.off();
-      mfgCabinetsRef = db.ref("cabinets");
-      mfgCabinetsRef.on("value", snap => {
-        renderManufacturerTable(snap.val() || {});
-      });
-    }
-
-    function closeManufacturerPortal() {
-      if (mfgCabinetsRef) {
-        mfgCabinetsRef.off();
-        mfgCabinetsRef = null;
-      }
-      closeModal("manufacturerModal");
-    }
-
-    function renderManufacturerTable(cabinetsObj) {
-      const tbody = document.getElementById("mfgCabinetsTableBody");
-      tbody.innerHTML = "";
-      const nowSec = Math.floor(Date.now() / 1000);
-
-      Object.entries(cabinetsObj).forEach(([cabId, c]) => {
-        const lastEpoch = c.lastSeenEpoch || 0;
-        const isOnline = (nowSec - lastEpoch) <= 25 && lastEpoch > 0;
-        const isSuspended = !!c.suspended;
-        const dailyPin = c.techPin || "260398 (ברירת מחדל)";
-        const pinDate = c.techPinDate ? `עודכן: ${c.techPinDate}` : "ממתין לסנכרון יומי";
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${cabId}</strong></td>
-          <td>${c.name || "-"}<br><small style="color:var(--text-muted);">${c.orgId || "לא משויך"}</small></td>
-          <td>
-            <span class="badge ${isOnline ? "badge-in" : "badge-out"}">${isOnline ? "● מחובר" : "● מנותק"}</span>
-            ${isSuspended ? '<br><span class="badge badge-out" style="margin-top:4px;">מוקפא</span>' : ""}
-            <br><small style="color:var(--text-muted);">${c.lastSeen || ""}</small>
-          </td>
-          <td>
-            <span class="pin-box">${dailyPin}</span>
-            <br><small style="color:var(--text-muted);">${pinDate}</small>
-          </td>
-          <td>
-            <strong>${c.firmware || "v3.1"}</strong>
-            <br><small style="font-family:monospace;">${c.ipAddress || "-"}</small>
-          </td>
-          <td>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn btn-success btn-sm" onclick="mfgTechUnlock('${cabId}', ${isSuspended})">🔓 פתיחה</button>
-              <button class="btn ${isSuspended ? "btn-primary" : "btn-warning"} btn-sm" onclick="mfgToggleSuspend('${cabId}', ${isSuspended})">
-                ${isSuspended ? "▶ הפעל שירות" : "⏸ הקפא"}
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="mfgRemoteWifi('${cabId}')">📶 Wi-Fi</button>
-              <button class="btn btn-danger btn-sm" onclick="mfgDeleteCabinet('${cabId}')">🗑</button>
-            </div>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    async function mfgTechUnlock(cabId, isSuspended) {
-      if (isSuspended) {
-        alert("לא ניתן לשלוח פתיחת תמיכה כשהארון מוקפא. הפעל תחילה את השירות.");
-        return;
-      }
-      await db.ref("cabinets/" + cabId).update({
-        remoteUnlock: true,
-        guestName: "תמיכת יצרן"
-      });
-      alert("פקודת פתיחת תמיכה נשלחה לארון " + cabId);
-    }
-
-    async function mfgToggleSuspend(cabId, currentSusp) {
-      await db.ref("cabinets/" + cabId).update({ suspended: !currentSusp });
-    }
-
-    async function mfgRemoteWifi(cabId) {
-      const ssid = prompt("הזן שם רשת Wi-Fi חדשה (SSID) עבור " + cabId + ":");
-      if (!ssid) return;
-      const pass = prompt("הזן סיסמת Wi-Fi:") || "";
-      await db.ref("cabinets/" + cabId + "/remoteWifi").set({
-        apply: true,
-        ssid: ssid.trim(),
-        password: pass
-      });
-      alert("הגדרות Wi-Fi נשלחו לארון. הבקר יתחבר מחדש בסנכרון הקרוב.");
-    }
-
-    async function mfgDeleteCabinet(cabId) {
-      if (!confirm("האם למחוק לצמיתות את הארון " + cabId + "?")) return;
-      await db.ref("cabinets/" + cabId).remove();
-    }
-
-    async function mfgCreateCustomerAndCabinet() {
-      const cabId = document.getElementById("mfgCabId").value.trim().toUpperCase();
-      const cabName = document.getElementById("mfgCabName").value.trim() || cabId;
-      const email = document.getElementById("mfgCustEmail").value.trim();
-      const pass = document.getElementById("mfgCustPass").value;
-
-      if (!cabId || !email || pass.length < 6) {
-        return alert("נא למלא קוד ארון, אימייל וסיסמה (לפחות 6 תווים).");
-      }
-
-      try {
-        const secondaryApp = firebase.initializeApp(firebaseConfig, "SecondaryApp_" + Date.now());
-        const cred = await secondaryApp.auth().createUserWithEmailAndPassword(email, pass);
-        const newUid = cred.user.uid;
-        await secondaryApp.auth().signOut();
-        await secondaryApp.delete();
-
-        await db.ref(`cabinets/${cabId}`).update({
-          orgId: newUid,
-          name: cabName,
-          suspended: false
-        });
-        await db.ref(`organizations/${newUid}/cabinets/${cabId}`).set({
-          name: cabName,
-          createdAt: new Date().toISOString()
-        });
-
-        alert("הלקוח הוקם והארון " + cabId + " שויך בהצלחה!");
-        document.getElementById("mfgCabId").value = "";
-        document.getElementById("mfgCabName").value = "";
-        document.getElementById("mfgCustEmail").value = "";
-        document.getElementById("mfgCustPass").value = "";
-      } catch (err) {
-        alert("שגיאה בהקמת לקוח: " + err.message);
-      }
-    }
-  </script>
 </body>
 </html>
