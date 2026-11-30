@@ -141,20 +141,19 @@ function handleLogin() {
 function handleLogout() { auth.signOut(); }
 auth.onAuthStateChanged(function(user) {
   if (user) {
-    db.ref("skc/security/manufacturerAdmins/" + user.uid).once("value").then(function(snap) {
-      const admin = snap.val();
-      if (!admin || admin.active !== true || admin.role !== "manufacturer") {
-        document.getElementById("authError").textContent = "אין לך הרשאת יצרן. הגישה נדחתה.";
-        document.getElementById("authError").style.color = "var(--danger)";
+    const checkMfg = firebase.app().functions("europe-west1").httpsCallable("skcManufacturerCheck");
+    checkMfg().then(function(result) {
+      if (result.data && result.data.authorized) {
+        document.getElementById("authScreen").classList.add("hidden");
+        document.getElementById("appScreen").classList.remove("hidden");
+        document.getElementById("userDisplayName").textContent = user.displayName || user.email || "";
+        loadData();
+      } else {
+        document.getElementById("authError").textContent = "אין לך הרשאת יצרן.";
         auth.signOut();
-        return;
       }
-      document.getElementById("authScreen").classList.add("hidden");
-      document.getElementById("appScreen").classList.remove("hidden");
-      document.getElementById("userDisplayName").textContent = user.displayName || user.email || "";
-      loadData();
-    }).catch(function() {
-      document.getElementById("authError").textContent = "שגיאה בבדיקת הרשאות.";
+    }).catch(function(e) {
+      document.getElementById("authError").textContent = "אין לך הרשאת יצרן.";
       auth.signOut();
     });
   } else {
