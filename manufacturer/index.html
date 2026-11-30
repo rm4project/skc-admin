@@ -42,10 +42,146 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); }
 .form-group label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .auth-box { max-width: 400px; margin: 80px auto; }
 </style>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js">
+function openAddCabinet() {
+  document.getElementById("addCabId").value = "";
+  document.getElementById("addCabName").value = "";
+  document.getElementById("addOrgName").value = "";
+  document.getElementById("addAddress").value = "";
+  document.getElementById("addLocation").value = "";
+  document.getElementById("addAdminName").value = "";
+  document.getElementById("addAdminEmail").value = "";
+  document.getElementById("addAdminPhone").value = "";
+  document.getElementById("addNotes").value = "";
+  document.getElementById("addCabMsg").textContent = "";
+  document.getElementById("addCabinetModal").classList.remove("hidden");
+}
+function saveNewCabinet() {
+  const cabId = document.getElementById("addCabId").value.trim().toUpperCase();
+  const msg = document.getElementById("addCabMsg");
+  if (!cabId || !/^SKC-[0-9A-F]{6}$/.test(cabId)) { msg.textContent = "קוד ארון לא תקין (SKC-XXXXXX)"; msg.style.color = "var(--danger)"; return; }
+  const data = {
+    cabinetName: document.getElementById("addCabName").value.trim(),
+    orgName: document.getElementById("addOrgName").value.trim(),
+    address: document.getElementById("addAddress").value.trim(),
+    location: document.getElementById("addLocation").value.trim(),
+    adminName: document.getElementById("addAdminName").value.trim(),
+    adminEmail: document.getElementById("addAdminEmail").value.trim(),
+    adminPhone: document.getElementById("addAdminPhone").value.trim(),
+    notes: document.getElementById("addNotes").value.trim(),
+    createdAt: new Date().toISOString()
+  };
+  db.ref("cabinets/" + cabId).update(data).then(function() {
+    msg.textContent = "הארון נוסף."; msg.style.color = "var(--success)";
+    setTimeout(function() { closeModal("addCabinetModal"); }, 1000);
+  }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
+}
+</script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js">
+function openAddCabinet() {
+  document.getElementById("addCabId").value = "";
+  document.getElementById("addCabName").value = "";
+  document.getElementById("addOrgName").value = "";
+  document.getElementById("addAddress").value = "";
+  document.getElementById("addLocation").value = "";
+  document.getElementById("addAdminName").value = "";
+  document.getElementById("addAdminEmail").value = "";
+  document.getElementById("addAdminPhone").value = "";
+  document.getElementById("addNotes").value = "";
+  document.getElementById("addCabMsg").textContent = "";
+  document.getElementById("addCabinetModal").classList.remove("hidden");
+}
+function saveNewCabinet() {
+  const cabId = document.getElementById("addCabId").value.trim().toUpperCase();
+  const msg = document.getElementById("addCabMsg");
+  if (!cabId || !/^SKC-[0-9A-F]{6}$/.test(cabId)) { msg.textContent = "קוד ארון לא תקין (SKC-XXXXXX)"; msg.style.color = "var(--danger)"; return; }
+  const data = {
+    cabinetName: document.getElementById("addCabName").value.trim(),
+    orgName: document.getElementById("addOrgName").value.trim(),
+    address: document.getElementById("addAddress").value.trim(),
+    location: document.getElementById("addLocation").value.trim(),
+    adminName: document.getElementById("addAdminName").value.trim(),
+    adminEmail: document.getElementById("addAdminEmail").value.trim(),
+    adminPhone: document.getElementById("addAdminPhone").value.trim(),
+    notes: document.getElementById("addNotes").value.trim(),
+    createdAt: new Date().toISOString()
+  };
+  db.ref("cabinets/" + cabId).update(data).then(function() {
+    msg.textContent = "הארון נוסף."; msg.style.color = "var(--success)";
+    setTimeout(function() { closeModal("addCabinetModal"); }, 1000);
+  }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
+}
+</script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js">
+function openAddCabinet() {
+  document.getElementById("addCabId").value = "";
+  document.getElementById("addCabName").value = "";
+  document.getElementById("addOrgName").value = "";
+  document.getElementById("addAddress").value = "";
+  document.getElementById("addLocation").value = "";
+  document.getElementById("addAdminName").value = "";
+  document.getElementById("addAdminEmail").value = "";
+  document.getElementById("addAdminPhone").value = "";
+  document.getElementById("addNotes").value = "";
+  document.getElementById("addCabMsg").textContent = "";
+  document.getElementById("addCabinetModal").classList.remove("hidden");
+}
+function saveNewCabinet() {
+  const cabId = document.getElementById("addCabId").value.trim().toUpperCase();
+  const msg = document.getElementById("addCabMsg");
+  if (!cabId || !/^SKC-[0-9A-F]{6}$/.test(cabId)) { msg.textContent = "קוד ארון לא תקין (SKC-XXXXXX)"; msg.style.color = "var(--danger)"; return; }
+  const data = {
+    cabinetName: document.getElementById("addCabName").value.trim(),
+    orgName: document.getElementById("addOrgName").value.trim(),
+    address: document.getElementById("addAddress").value.trim(),
+    location: document.getElementById("addLocation").value.trim(),
+    adminName: document.getElementById("addAdminName").value.trim(),
+    adminEmail: document.getElementById("addAdminEmail").value.trim(),
+    adminPhone: document.getElementById("addAdminPhone").value.trim(),
+    notes: document.getElementById("addNotes").value.trim(),
+    createdAt: new Date().toISOString()
+  };
+  db.ref("cabinets/" + cabId).update(data).then(function() {
+    msg.textContent = "הארון נוסף."; msg.style.color = "var(--success)";
+    setTimeout(function() { closeModal("addCabinetModal"); }, 1000);
+  }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
+}
+</script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js">
+function openAddCabinet() {
+  document.getElementById("addCabId").value = "";
+  document.getElementById("addCabName").value = "";
+  document.getElementById("addOrgName").value = "";
+  document.getElementById("addAddress").value = "";
+  document.getElementById("addLocation").value = "";
+  document.getElementById("addAdminName").value = "";
+  document.getElementById("addAdminEmail").value = "";
+  document.getElementById("addAdminPhone").value = "";
+  document.getElementById("addNotes").value = "";
+  document.getElementById("addCabMsg").textContent = "";
+  document.getElementById("addCabinetModal").classList.remove("hidden");
+}
+function saveNewCabinet() {
+  const cabId = document.getElementById("addCabId").value.trim().toUpperCase();
+  const msg = document.getElementById("addCabMsg");
+  if (!cabId || !/^SKC-[0-9A-F]{6}$/.test(cabId)) { msg.textContent = "קוד ארון לא תקין (SKC-XXXXXX)"; msg.style.color = "var(--danger)"; return; }
+  const data = {
+    cabinetName: document.getElementById("addCabName").value.trim(),
+    orgName: document.getElementById("addOrgName").value.trim(),
+    address: document.getElementById("addAddress").value.trim(),
+    location: document.getElementById("addLocation").value.trim(),
+    adminName: document.getElementById("addAdminName").value.trim(),
+    adminEmail: document.getElementById("addAdminEmail").value.trim(),
+    adminPhone: document.getElementById("addAdminPhone").value.trim(),
+    notes: document.getElementById("addNotes").value.trim(),
+    createdAt: new Date().toISOString()
+  };
+  db.ref("cabinets/" + cabId).update(data).then(function() {
+    msg.textContent = "הארון נוסף."; msg.style.color = "var(--success)";
+    setTimeout(function() { closeModal("addCabinetModal"); }, 1000);
+  }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
+}
+</script>
 </head>
 <body>
 
@@ -73,13 +209,13 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); }
 <button class="nav-tab" onclick="showTab('roles')">הרשאות עובד</button>
 </div>
 <div id="tab-cabinets" class="card">
-<h3 style="margin-top:0;">כל הארונות</h3>
+<div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;">כל הארונות</h3><button class="btn-success" onclick="openAddCabinet()">+ הוסף ארון</button></div>
 <div class="grid-3" id="cabinetStats"></div>
 <table><thead><tr><th>מזהה ארון</th><th>שם ארון</th><th>ארגון</th><th>מיקום</th><th>סטטוס</th><th>גרסה</th><th>פעולות</th></tr></thead><tbody id="cabinetsBody"></tbody></table>
 </div>
 <div id="tab-orgs" class="card hidden">
 <h3 style="margin-top:0;">ארגונים</h3>
-<table><thead><tr><th>שם ארגון</th><th>ארונות</th><th>פעולות</th></tr></thead><tbody id="orgsBody"></tbody></table>
+<table><thead><tr><th>שם ארגון</th><th>כתובת</th><th>מנהל</th><th>אימייל</th><th>טלפון</th><th>ארונות</th><th>פעולות</th></tr></thead><tbody id="orgsBody"></tbody></table>
 </div>
 <div id="tab-restore" class="card hidden">
 <h3 style="margin-top:0;">שחזור ארון מארון קודם</h3>
@@ -185,13 +321,30 @@ function renderCabinets() {
     const org = orgs[orgId] || {};
     const orgName = org.name || c.orgName || "-";
     const loc = c.location || "-";
-    return '<tr><td><code>' + id + '</code></td><td>' + (c.cabinetName || c.name || "-") + '</td><td>' + orgName + '</td><td>' + loc + '</td><td><span class="status-pill ' + (c.status === "online" ? "status-online" : "status-offline") + '">' + (c.status === "online" ? "מחובר" : "לא מחובר") + '</span></td><td>' + (c.firmware || "-") + '</td><td><select onchange="cabAction(this,\'' + id + '\')" style="padding:4px 8px;"><option value="">פעולות</option><option value="edit">עריכה</option><option value="suspend">השעה</option></select></td></tr>';
+    return '<tr><td><code>' + id + '</code></td><td>' + (c.cabinetName || c.name || "-") + '</td><td>' + orgName + '</td><td>' + loc + '</td><td><span class="status-pill ' + (c.status === "online" ? "status-online" : "status-offline") + '">' + (c.status === "online" ? "מחובר" : "לא מחובר") + '</span></td><td>' + (c.firmware || "-") + '</td><td><select onchange="cabAction(this,\'' + id + '\')" style="padding:4px 8px;"><option value="">פעולות</option><option value="info">מידע נוסף</option><option value="edit">עריכה</option><option value="suspend">השעה</option></select></td></tr>';
   }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">אין ארונות</td></tr>';
 }
 function cabAction(sel, id) {
   const a = sel.value; sel.value = "";
   if (a === "suspend") suspendCabinet(id);
   else if (a === "edit") openEditCabinet(id);
+  else if (a === "info") openCabInfo(id);
+}
+function openCabInfo(id) {
+  const c = cabinets[id] || {};
+  const html = '<div class="card" style="margin:0;"><h4 style="margin-top:0;">' + id + '</h4>' +
+    '<p><strong>שם ארון:</strong> ' + (c.cabinetName || c.name || "-") + '</p>' +
+    '<p><strong>ארגון:</strong> ' + (c.orgName || "-") + '</p>' +
+    '<p><strong>כתובת:</strong> ' + (c.address || "-") + '</p>' +
+    '<p><strong>מיקום:</strong> ' + (c.location || "-") + '</p>' +
+    '<p><strong>מנהל:</strong> ' + (c.adminName || "-") + '</p>' +
+    '<p><strong>אימייל:</strong> <span style="direction:ltr;display:inline-block;">' + (c.adminEmail || "-") + '</span></p>' +
+    '<p><strong>טלפון:</strong> <span style="direction:ltr;display:inline-block;">' + (c.adminPhone || "-") + '</span></p>' +
+    '<p><strong>הערות:</strong> ' + (c.notes || "-") + '</p>' +
+    '<p><strong>גרסה:</strong> ' + (c.firmware || "-") + '</p>' +
+    '<p><strong>סטטוס:</strong> ' + (c.status === "online" ? "מחובר" : "לא מחובר") + '</p></div>';
+  document.getElementById("infoContent").innerHTML = html;
+  document.getElementById("infoModal").classList.remove("hidden");
 }
 function openEditCabinet(id) {
   const c = cabinets[id] || {};
@@ -231,13 +384,33 @@ function renderOrgs() {
   body.innerHTML = entries.map(function(x) {
     const id = x[0]; const o = x[1];
     const name = o.name || (orgs[id] && orgs[id].name) || id;
-    return '<tr><td>' + name + '</td><td>' + o.cabs.length + '</td><td><button class="btn-secondary" style="padding:4px 10px;font-size:0.8rem;margin-left:4px;" onclick="openEditOrg(\'' + id + '\')">עריכה</button><button class="btn-primary" style="padding:4px 10px;font-size:0.8rem;" onclick="openClientFile(\'' + id + '\')">תיק לקוח</button></td></tr>';
-  }).join("") || '<tr><td colspan="3" style="text-align:center;color:var(--muted);">אין ארגונים</td></tr>';
+    const orgData = orgs[id] || {};
+    const cf = orgData.clientFile || {};
+    return '<tr><td>' + name + '</td><td>' + (cf.address || orgData.address || "-") + '</td><td>' + (cf.contact || orgData.adminName || "-") + '</td><td style="direction:ltr;text-align:left;">' + (cf.email || orgData.adminEmail || "-") + '</td><td style="direction:ltr;text-align:left;">' + (cf.phone || orgData.adminPhone || "-") + '</td><td>' + o.cabs.length + '</td><td><button class="btn-secondary" style="padding:4px 10px;font-size:0.8rem;margin-left:4px;" onclick="openEditOrg(\'' + id + '\')">עריכה</button><button class="btn-primary" style="padding:4px 10px;font-size:0.8rem;" onclick="openClientFile(\'' + id + '\')">תיק לקוח</button></td></tr>';
+  }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">אין ארגונים</td></tr>';
 }
 function openEditOrg(id) {
   const o = orgs[id] || {};
-  const name = prompt("שם ארגון:", o.name || "");
-  if (name !== null) db.ref("organizations/" + id + "/name").set(name);
+  const cf = o.clientFile || {};
+  document.getElementById("editOrgId").value = id;
+  document.getElementById("editOrgName").value = o.name || "";
+  document.getElementById("editOrgAddress").value = cf.address || o.address || "";
+  document.getElementById("editOrgContact").value = cf.contact || o.adminName || "";
+  document.getElementById("editOrgEmail").value = cf.email || o.adminEmail || "";
+  document.getElementById("editOrgPhone").value = cf.phone || o.adminPhone || "";
+  document.getElementById("editOrgModal").classList.remove("hidden");
+}
+function saveOrgEdit() {
+  const id = document.getElementById("editOrgId").value;
+  const name = document.getElementById("editOrgName").value.trim();
+  const data = {
+    name: name,
+    address: document.getElementById("editOrgAddress").value.trim(),
+    adminName: document.getElementById("editOrgContact").value.trim(),
+    adminEmail: document.getElementById("editOrgEmail").value.trim(),
+    adminPhone: document.getElementById("editOrgPhone").value.trim()
+  };
+  db.ref("organizations/" + id).update(data).then(function() { closeModal("editOrgModal"); });
 }
 function openClientFile(id) {
   const o = orgs[id] || {};
@@ -351,6 +524,40 @@ function createAuthUser() {
     });
   }).catch(function(e) { msg.textContent = "שגיאה: " + (e.message || ""); msg.style.color = "var(--danger)"; });
 }
+
+function openAddCabinet() {
+  document.getElementById("addCabId").value = "";
+  document.getElementById("addCabName").value = "";
+  document.getElementById("addOrgName").value = "";
+  document.getElementById("addAddress").value = "";
+  document.getElementById("addLocation").value = "";
+  document.getElementById("addAdminName").value = "";
+  document.getElementById("addAdminEmail").value = "";
+  document.getElementById("addAdminPhone").value = "";
+  document.getElementById("addNotes").value = "";
+  document.getElementById("addCabMsg").textContent = "";
+  document.getElementById("addCabinetModal").classList.remove("hidden");
+}
+function saveNewCabinet() {
+  const cabId = document.getElementById("addCabId").value.trim().toUpperCase();
+  const msg = document.getElementById("addCabMsg");
+  if (!cabId || !/^SKC-[0-9A-F]{6}$/.test(cabId)) { msg.textContent = "קוד ארון לא תקין (SKC-XXXXXX)"; msg.style.color = "var(--danger)"; return; }
+  const data = {
+    cabinetName: document.getElementById("addCabName").value.trim(),
+    orgName: document.getElementById("addOrgName").value.trim(),
+    address: document.getElementById("addAddress").value.trim(),
+    location: document.getElementById("addLocation").value.trim(),
+    adminName: document.getElementById("addAdminName").value.trim(),
+    adminEmail: document.getElementById("addAdminEmail").value.trim(),
+    adminPhone: document.getElementById("addAdminPhone").value.trim(),
+    notes: document.getElementById("addNotes").value.trim(),
+    createdAt: new Date().toISOString()
+  };
+  db.ref("cabinets/" + cabId).update(data).then(function() {
+    msg.textContent = "הארון נוסף."; msg.style.color = "var(--success)";
+    setTimeout(function() { closeModal("addCabinetModal"); }, 1000);
+  }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
+}
 </script>
 
 <div id="editCabinetModal" class="modal-backdrop hidden">
@@ -382,6 +589,46 @@ function createAuthUser() {
 <div style="display:flex; gap:10px; margin-top:16px;">
 <button class="btn-success" onclick="saveClientFile()">שמור</button>
 <button class="btn-secondary" onclick="closeModal('clientFileModal')">סגור</button>
+</div>
+</div>
+</div>
+
+<div id="addCabinetModal" class="modal-backdrop hidden">
+<div class="modal" style="max-width:600px;">
+<h3 style="margin-top:0;">הוספת ארון חדש</h3>
+<div class="form-group"><label>קוד ארון (SKC-XXXXXX)</label><input type="text" id="addCabId" placeholder="SKC-XXXXXX" style="text-align:left;direction:ltr;" /></div>
+<div class="form-group"><label>שם ארון</label><input type="text" id="addCabName" style="text-align:right;" /></div>
+<div class="form-group"><label>שם ארגון</label><input type="text" id="addOrgName" style="text-align:right;" /></div>
+<div class="form-group"><label>כתובת</label><input type="text" id="addAddress" style="text-align:right;" /></div>
+<div class="form-group"><label>מיקום בארגון</label><input type="text" id="addLocation" style="text-align:right;" placeholder="קומה 2, חדר 15" /></div>
+<div class="form-group"><label>שם מנהל מערכת</label><input type="text" id="addAdminName" style="text-align:right;" /></div>
+<div class="form-group"><label>אימייל מנהל</label><input type="email" id="addAdminEmail" style="text-align:left;direction:ltr;" /></div>
+<div class="form-group"><label>טלפון מנהל</label><input type="tel" id="addAdminPhone" style="text-align:left;direction:ltr;" /></div>
+<div class="form-group"><label>הערות</label><textarea id="addNotes" rows="2" style="text-align:right;width:100%;padding:8px;border-radius:6px;border:1px solid var(--border);"></textarea></div>
+<div style="display:flex;gap:10px;margin-top:16px;">
+<button class="btn-success" onclick="saveNewCabinet()">הוסף</button>
+<button class="btn-secondary" onclick="closeModal('addCabinetModal')">ביטול</button>
+</div>
+<p id="addCabMsg" style="margin-top:8px;font-size:0.9rem;"></p>
+</div>
+</div>
+
+<div id="infoModal" class="modal-backdrop hidden">
+<div class="modal"><h3 style="margin-top:0;">פרטי ארון</h3><div id="infoContent"></div><button class="btn-secondary" style="margin-top:12px;" onclick="closeModal('infoModal')">סגור</button></div>
+</div>
+
+<div id="editOrgModal" class="modal-backdrop hidden">
+<div class="modal">
+<h3 style="margin-top:0;">עריכת ארגון</h3>
+<input type="hidden" id="editOrgId" />
+<div class="form-group"><label>שם ארגון</label><input type="text" id="editOrgName" style="text-align:right;" /></div>
+<div class="form-group"><label>כתובת</label><input type="text" id="editOrgAddress" style="text-align:right;" /></div>
+<div class="form-group"><label>איש קשר</label><input type="text" id="editOrgContact" style="text-align:right;" /></div>
+<div class="form-group"><label>אימייל</label><input type="email" id="editOrgEmail" style="text-align:left;direction:ltr;" /></div>
+<div class="form-group"><label>טלפון</label><input type="tel" id="editOrgPhone" style="text-align:left;direction:ltr;" /></div>
+<div style="display:flex;gap:10px;margin-top:16px;">
+<button class="btn-success" onclick="saveOrgEdit()">שמור</button>
+<button class="btn-secondary" onclick="closeModal('editOrgModal')">ביטול</button>
 </div>
 </div>
 </div>
