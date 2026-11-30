@@ -211,7 +211,7 @@ function saveNewCabinet() {
 <div id="tab-cabinets" class="card">
 <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;">כל הארונות</h3><button class="btn-success" onclick="openAddCabinet()">+ הוסף ארון</button></div>
 <div class="grid-3" id="cabinetStats"></div>
-<table><thead><tr><th>מזהה ארון</th><th>שם ארון</th><th>ארגון</th><th>מיקום</th><th>סטטוס</th><th>גרסה</th><th>פעולות</th></tr></thead><tbody id="cabinetsBody"></tbody></table>
+<table><thead><tr><th>מזהה ארון</th><th>שם ארון</th><th>ארגון</th><th>סטטוס</th><th>קוד טכנאי</th><th>IP</th><th>גרסה</th><th>פעולות</th></tr></thead><tbody id="cabinetsBody"></tbody></table>
 </div>
 <div id="tab-orgs" class="card hidden">
 <h3 style="margin-top:0;">ארגונים</h3>
@@ -321,14 +321,25 @@ function renderCabinets() {
     const org = orgs[orgId] || {};
     const orgName = org.name || c.orgName || "-";
     const loc = c.location || "-";
-    return '<tr><td><code>' + id + '</code></td><td>' + (c.cabinetName || c.name || "-") + '</td><td>' + orgName + '</td><td>' + loc + '</td><td><span class="status-pill ' + (c.status === "online" ? "status-online" : "status-offline") + '">' + (c.status === "online" ? "מחובר" : "לא מחובר") + '</span></td><td>' + (c.firmware || "-") + '</td><td><select onchange="cabAction(this,\'' + id + '\')" style="padding:4px 8px;"><option value="">פעולות</option><option value="info">מידע נוסף</option><option value="edit">עריכה</option><option value="suspend">השעה</option></select></td></tr>';
-  }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">אין ארונות</td></tr>';
+    const statusClass = c.online === true ? "status-online" : "status-offline";
+    const statusText = c.online === true ? "מחובר" : "לא מחובר";
+    const techPin = c.techPin || "-";
+    const ip = c.ipAddress || "-";
+    return '<tr><td><code>' + id + '</code></td><td>' + (c.cabinetName || c.name || "-") + '</td><td>' + orgName + '</td><td><span class="status-pill ' + statusClass + '">' + statusText + '</span></td><td style="font-family:monospace;">' + techPin + '</td><td style="font-family:monospace;direction:ltr;">' + ip + '</td><td>' + (c.firmware || "-") + '</td><td><select onchange="cabAction(this,\'' + id + '\')" style="padding:4px 8px;"><option value="">פעולות</option><option value="info">מידע נוסף</option><option value="edit">עריכה</option><option value="unlock">פתיחה מרחוק</option><option value="suspend">השעה</option></select></td></tr>';
+  }).join("") || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">אין ארונות</td></tr>';
 }
 function cabAction(sel, id) {
   const a = sel.value; sel.value = "";
   if (a === "suspend") suspendCabinet(id);
   else if (a === "edit") openEditCabinet(id);
   else if (a === "info") openCabInfo(id);
+  else if (a === "unlock") remoteUnlock(id);
+}
+function remoteUnlock(id) {
+  if (!confirm("לפתוח את הארון " + id + " מרחוק?")) return;
+  db.ref("cabinets/" + id + "/remoteUnlock").set(true).then(function() {
+    alert("פקודת פתיחה נשלחה.");
+  });
 }
 function openCabInfo(id) {
   const c = cabinets[id] || {};
@@ -399,7 +410,7 @@ function renderOrgs() {
     const orgData = orgs[id] || {};
     const cf = orgData.clientFile || {};
     return '<tr><td>' + name + '</td><td>' + (cf.address || orgData.address || "-") + '</td><td>' + (cf.contact || orgData.adminName || "-") + '</td><td style="direction:ltr;text-align:left;">' + (cf.email || orgData.adminEmail || "-") + '</td><td style="direction:ltr;text-align:left;">' + (cf.phone || orgData.adminPhone || "-") + '</td><td>' + o.cabs.length + '</td><td><button class="btn-secondary" style="padding:4px 10px;font-size:0.8rem;margin-left:4px;" onclick="openEditOrg(\'' + id + '\')">עריכה</button><button class="btn-primary" style="padding:4px 10px;font-size:0.8rem;" onclick="openClientFile(\'' + id + '\')">תיק לקוח</button></td></tr>';
-  }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">אין ארגונים</td></tr>';
+  }).join("") || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">אין ארגונים</td></tr>';
 }
 function openEditOrg(id) {
   const o = orgs[id] || {};
