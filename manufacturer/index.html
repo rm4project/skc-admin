@@ -239,7 +239,7 @@ function createAuthUser() {
   if (pass.length < 6) { msg.textContent = "סיסמה חייבת להכיל לפחות 6 תווים."; msg.style.color = "var(--danger)"; return; }
   msg.textContent = "מעדכן סיסמה...";
   msg.style.color = "var(--muted)";
-  const setPassword = firebase.functions().httpsCallable("skcManufacturerSetPassword");
+  const setPassword = firebase.app().functions("europe-west1").httpsCallable("skcManufacturerSetPassword");
   setPassword({ email: email, newPassword: pass }).then(function(result) {
     const uid = result.data.uid;
     const cab = cabinets[cabId] || {};
