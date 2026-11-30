@@ -1,4 +1,4 @@
-<!-- SKC Manufacturer Portal | Version: v1.0 | Updated: 30/11/2026 -->
+<!-- SKC Manufacturer Portal | Version: v1.1 | Updated: 30/11/2026 -->
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
@@ -48,7 +48,6 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); }
 .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .form-group label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .auth-box { max-width: 400px; margin: 80px auto; }
-.badge { background: var(--danger); color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 0.78rem; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -69,72 +68,55 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); }
 <button onclick="handleLogin()" style="width:100%;">התחבר</button>
 <p id="authError" style="color:var(--danger); font-size:0.85rem; margin-top:10px;"></p>
 </div>
-
 <div id="appScreen" class="hidden">
 <header>
-<h1>SKC פורטל יצרן <span style="font-size:0.78rem; background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:999px;">v1.0</span></h1>
+<h1>SKC פורטל יצרן <span style="font-size:0.78rem; background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:999px;">v1.1</span></h1>
 <div class="header-actions">
-<span id="userEmail" style="font-size:0.9rem;"></span>
+<span id="userDisplayName" style="font-size:0.9rem;"></span>
 <button class="btn-secondary" onclick="handleLogout()">התנתק</button>
 </div>
 </header>
-
 <div class="container">
 <div class="nav-tabs">
 <button class="nav-tab active" onclick="showTab('cabinets')">ארונות</button>
 <button class="nav-tab" onclick="showTab('orgs')">ארגונים</button>
 <button class="nav-tab" onclick="showTab('restore')">שחזור ארון</button>
+<button class="nav-tab" onclick="showTab('roles')">הרשאות עובד</button>
 </div>
-
-<!-- Cabinets Tab -->
 <div id="tab-cabinets" class="card">
 <h3 style="margin-top:0;">כל הארונות</h3>
 <div class="grid-3" id="cabinetStats"></div>
 <table>
-<thead>
-<tr>
-<th>מזהה ארון</th>
-<th>שם</th>
-<th>ארגון</th>
-<th>סטטוס</th>
-<th>גרסה</th>
-<th>פעולות</th>
-</tr>
-</thead>
+<thead><tr><th>מזהה ארון</th><th>שם</th><th>ארגון</th><th>סטטוס</th><th>גרסה</th><th>פעולות</th></tr></thead>
 <tbody id="cabinetsBody"></tbody>
 </table>
 </div>
-
-<!-- Orgs Tab -->
 <div id="tab-orgs" class="card hidden">
 <h3 style="margin-top:0;">ארגונים</h3>
 <table>
-<thead>
-<tr><th>שם ארגון</th><th>מזהה</th><th>ארונות</th><th>פעולות</th></tr>
-</thead>
+<thead><tr><th>שם ארגון</th><th>מזהה</th><th>ארונות</th><th>פעולות</th></tr></thead>
 <tbody id="orgsBody"></tbody>
 </table>
 </div>
-
-<!-- Restore Tab -->
 <div id="tab-restore" class="card hidden">
 <h3 style="margin-top:0;">שחזור ארון מארון קודם</h3>
 <p style="color:var(--muted);">בחר ארון יעד (חדש) וארון מקור (ישן) להעתקת הנתונים.</p>
-<div class="form-group">
-<label>ארון יעד (החדש)</label>
-<select id="restoreTarget"></select>
-</div>
-<div class="form-group">
-<label>ארון מקור (הישן)</label>
-<select id="restoreSource"></select>
-</div>
+<div class="form-group"><label>ארון יעד (החדש)</label><select id="restoreTarget"></select></div>
+<div class="form-group"><label>ארון מקור (הישן)</label><select id="restoreSource"></select></div>
 <button class="btn-warning" onclick="confirmRestore()">שחזר נתונים</button>
 <p id="restoreMsg" style="margin-top:12px; font-size:0.9rem;"></p>
 </div>
+<div id="tab-roles" class="card hidden">
+<h3 style="margin-top:0;">שינוי הרשאת עובד</h3>
+<p style="color:var(--muted);">חפש עובד לפי שם וחלק מתעודת זהות. יוצגו שם + 6 ספרות אחרונות.</p>
+<div class="form-group"><label>ארון</label><select id="roleCabinet"></select></div>
+<div class="form-group"><label>שם העובד</label><input type="text" id="roleSearchName" placeholder="הקלד שם" /></div>
+<div class="form-group"><label>חלק מתעודת זהות</label><input type="text" id="roleSearchId" placeholder="לפחות 3 ספרות" /></div>
+<button onclick="searchEmployee()">חפש</button>
+<div id="roleResults" style="margin-top:16px;"></div>
 </div>
 </div>
-
-<!-- Restore Confirm Modal -->
+</div>
 <div id="restoreModal" class="modal-backdrop hidden">
 <div class="modal">
 <h3 style="margin-top:0;">אישור שחזור</h3>
@@ -147,7 +129,6 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); }
 </div>
 </div>
 </div>
-
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyBIzyJLktKik5jQE2dc_Oc6eeplZT-97LI",
@@ -161,143 +142,105 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.database();
-
 let cabinets = {};
 let orgs = {};
-
 function handleLogin() {
   const email = document.getElementById('loginEmail').value.trim();
   const pass = document.getElementById('loginPassword').value;
-  auth.signInWithEmailAndPassword(email, pass)
-    .then(() => { document.getElementById('authError').textContent = ''; })
-    .catch(e => { document.getElementById('authError').textContent = e.message; });
+  auth.signInWithEmailAndPassword(email, pass).then(() => { document.getElementById('authError').textContent = ''; }).catch(e => { document.getElementById('authError').textContent = e.message; });
 }
-
 function handleLogout() { auth.signOut(); }
-
 auth.onAuthStateChanged(user => {
   if (user) {
     document.getElementById('authScreen').classList.add('hidden');
     document.getElementById('appScreen').classList.remove('hidden');
-    document.getElementById('userEmail').textContent = user.email;
+    document.getElementById('userDisplayName').textContent = user.displayName || user.email || '';
     loadData();
   } else {
     document.getElementById('authScreen').classList.remove('hidden');
     document.getElementById('appScreen').classList.add('hidden');
   }
 });
-
 function loadData() {
-  db.ref('cabinets').on('value', snap => {
-    cabinets = snap.val() || {};
-    renderCabinets();
-    fillRestoreSelects();
-  });
-  db.ref('organizations').on('value', snap => {
-    orgs = snap.val() || {};
-    renderOrgs();
-  });
+  db.ref('cabinets').on('value', snap => { cabinets = snap.val() || {}; renderCabinets(); fillRestoreSelects(); fillRoleCabinetSelect(); });
+  db.ref('organizations').on('value', snap => { orgs = snap.val() || {}; renderOrgs(); });
 }
-
 function showTab(name) {
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
   event.target.classList.add('active');
   document.getElementById('tab-cabinets').classList.toggle('hidden', name !== 'cabinets');
   document.getElementById('tab-orgs').classList.toggle('hidden', name !== 'orgs');
   document.getElementById('tab-restore').classList.toggle('hidden', name !== 'restore');
+  document.getElementById('tab-roles').classList.toggle('hidden', name !== 'roles');
 }
-
 function renderCabinets() {
   const body = document.getElementById('cabinetsBody');
   const stats = document.getElementById('cabinetStats');
   const list = Object.entries(cabinets);
   const online = list.filter(([_, c]) => c.status === 'online').length;
-  stats.innerHTML = `
-    <div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">סה״כ ארונות</div><div style="font-size:1.6rem;font-weight:700;">${list.length}</div></div>
-    <div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--success);">${online}</div></div>
-    <div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">לא מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--danger);">${list.length - online}</div></div>
-  `;
-  body.innerHTML = list.map(([id, c]) => `
-    <tr>
-      <td><code>${id}</code></td>
-      <td>${c.name || '-'}</td>
-      <td>${c.orgName || c.orgId || '-'}</td>
-      <td><span class="status-pill ${c.status === 'online' ? 'status-online' : 'status-offline'}">${c.status === 'online' ? 'מחובר' : 'לא מחובר'}</span></td>
-      <td>${c.firmware || '-'}</td>
-      <td>
-        <button class="btn-warning" style="padding:4px 10px;font-size:0.8rem;" onclick="suspendCabinet('${id}')">השעה</button>
-      </td>
-    </tr>
-  `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">אין ארונות</td></tr>';
+  stats.innerHTML = '<div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">סה״כ ארונות</div><div style="font-size:1.6rem;font-weight:700;">' + list.length + '</div></div><div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--success);">' + online + '</div></div><div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">לא מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--danger);">' + (list.length - online) + '</div></div>';
+  body.innerHTML = list.map(([id, c]) => '<tr><td><code>' + id + '</code></td><td>' + (c.name || '-') + '</td><td>' + (c.orgName || c.orgId || '-') + '</td><td><span class="status-pill ' + (c.status === 'online' ? 'status-online' : 'status-offline') + '">' + (c.status === 'online' ? 'מחובר' : 'לא מחובר') + '</span></td><td>' + (c.firmware || '-') + '</td><td><button class="btn-warning" style="padding:4px 10px;font-size:0.8rem;" onclick="suspendCabinet(\'' + id + '\')">השעה</button></td></tr>').join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">אין ארונות</td></tr>';
 }
-
 function renderOrgs() {
   const body = document.getElementById('orgsBody');
-  body.innerHTML = Object.entries(orgs).map(([id, o]) => `
-    <tr>
-      <td>${o.name || id}</td>
-      <td><code>${id}</code></td>
-      <td>${Object.values(cabinets).filter(c => c.orgId === id).length}</td>
-      <td>-</td>
-    </tr>
-  `).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">אין ארגונים</td></tr>';
+  body.innerHTML = Object.entries(orgs).map(([id, o]) => '<tr><td>' + (o.name || id) + '</td><td><code>' + id + '</code></td><td>' + Object.values(cabinets).filter(c => c.orgId === id).length + '</td><td>-</td></tr>').join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">אין ארגונים</td></tr>';
 }
-
 function fillRestoreSelects() {
-  const opts = Object.entries(cabinets).map(([id, c]) => `<option value="${id}">${c.name || id} (${id})</option>`).join('');
+  const opts = Object.entries(cabinets).map(([id, c]) => '<option value="' + id + '">' + (c.name || id) + ' (' + id + ')</option>').join('');
   document.getElementById('restoreTarget').innerHTML = '<option value="">בחר ארון יעד</option>' + opts;
   document.getElementById('restoreSource').innerHTML = '<option value="">בחר ארון מקור</option>' + opts;
 }
-
 function confirmRestore() {
   const target = document.getElementById('restoreTarget').value;
   const source = document.getElementById('restoreSource').value;
-  if (!target || !source || target === source) {
-    document.getElementById('restoreMsg').textContent = 'בחר שני ארונות שונים.';
-    document.getElementById('restoreMsg').style.color = 'var(--danger)';
-    return;
-  }
+  if (!target || !source || target === source) { document.getElementById('restoreMsg').textContent = 'בחר שני ארונות שונים.'; document.getElementById('restoreMsg').style.color = 'var(--danger)'; return; }
   document.getElementById('modalTarget').textContent = target;
   document.getElementById('modalSource').textContent = source;
   document.getElementById('restoreModal').classList.remove('hidden');
 }
-
-function closeRestoreModal() {
-  document.getElementById('restoreModal').classList.add('hidden');
-}
-
+function closeRestoreModal() { document.getElementById('restoreModal').classList.add('hidden'); }
 async function doRestore() {
   const target = document.getElementById('restoreTarget').value;
   const source = document.getElementById('restoreSource').value;
   closeRestoreModal();
   document.getElementById('restoreMsg').textContent = 'משחזר...';
-  document.getElementById('restoreMsg').style.color = 'var(--muted)';
   try {
     const srcSnap = await db.ref('cabinets/' + source).once('value');
     const src = srcSnap.val() || {};
-    const copy = {
-      users: src.users || null,
-      keys: src.keys || null,
-      rfidCards: src.rfidCards || null,
-      name: src.name || null,
-      orgId: src.orgId || null,
-      orgName: src.orgName || null,
-      restoredFrom: source,
-      restoredAt: new Date().toISOString()
-    };
-    await db.ref('cabinets/' + target).update(copy);
+    await db.ref('cabinets/' + target).update({ users: src.users || null, keys: src.keys || null, rfidCards: src.rfidCards || null, name: src.name || null, orgId: src.orgId || null, orgName: src.orgName || null, restoredFrom: source, restoredAt: new Date().toISOString() });
     await db.ref('cabinets/' + source).update({ replacedBy: target, replacedAt: new Date().toISOString() });
     document.getElementById('restoreMsg').textContent = 'השחזור הושלם בהצלחה.';
     document.getElementById('restoreMsg').style.color = 'var(--success)';
-  } catch (e) {
-    document.getElementById('restoreMsg').textContent = 'שגיאה: ' + e.message;
-    document.getElementById('restoreMsg').style.color = 'var(--danger)';
-  }
+  } catch (e) { document.getElementById('restoreMsg').textContent = 'שגיאה: ' + e.message; document.getElementById('restoreMsg').style.color = 'var(--danger)'; }
 }
-
-function suspendCabinet(id) {
-  if (!confirm('להשעות את הארון ' + id + '?')) return;
-  db.ref('cabinets/' + id + '/suspended').set(true);
+function suspendCabinet(id) { if (!confirm('להשעות את הארון ' + id + '?')) return; db.ref('cabinets/' + id + '/suspended').set(true); }
+function fillRoleCabinetSelect() {
+  const sel = document.getElementById('roleCabinet');
+  if (!sel) return;
+  const opts = Object.entries(cabinets).map(([id, c]) => '<option value="' + id + '">' + (c.name || id) + ' (' + id + ')</option>').join('');
+  sel.innerHTML = '<option value="">בחר ארון</option>' + opts;
+}
+function searchEmployee() {
+  const cabId = document.getElementById('roleCabinet').value;
+  const nameQ = (document.getElementById('roleSearchName').value || '').trim().toLowerCase();
+  const idQ = (document.getElementById('roleSearchId').value || '').trim();
+  const results = document.getElementById('roleResults');
+  if (!cabId || !nameQ || idQ.length < 3) { results.innerHTML = '<p style="color:var(--danger);">בחר ארון, הזן שם, ולפחות 3 ספרות מתעודת הזהות.</p>'; return; }
+  const cab = cabinets[cabId] || {};
+  const users = cab.users || {};
+  const matches = Object.entries(users).filter(([uid, u]) => { const n = (u.name || '').toLowerCase(); const id = String(u.id || uid || ''); return n.includes(nameQ) && id.includes(idQ); });
+  if (matches.length === 0) { results.innerHTML = '<p style="color:var(--muted);">לא נמצאו תוצאות.</p>'; return; }
+  results.innerHTML = matches.map(([uid, u]) => {
+    const id = String(u.id || uid || '');
+    const last6 = id.slice(-6);
+    const role = u.role === 'admin' ? 'מנהל מערכת' : 'עובד רגיל';
+    const btn = u.role !== 'admin' ? '<button class="btn-success" style="padding:4px 10px; font-size:0.85rem;" onclick="promoteToAdmin(\'' + cabId + '\',\'' + uid + '\')">הפוך למנהל מערכת</button>' : '<span style="color:var(--success); font-size:0.85rem;">כבר מנהל</span>';
+    return '<div class="card" style="margin:8px 0; padding:12px;"><div><strong>' + (u.name || '-') + '</strong> · ת.ז. ***' + last6 + '</div><div style="font-size:0.85rem; color:var(--muted); margin:4px 0;">הרשאה נוכחית: ' + role + '</div>' + btn + '</div>';
+  }).join('');
+}
+function promoteToAdmin(cabId, uid) {
+  if (!confirm('להעלות את העובד למנהל מערכת של הארון הזה?')) return;
+  db.ref('cabinets/' + cabId + '/users/' + uid + '/role').set('admin').then(() => { alert('ההרשאה עודכנה.'); searchEmployee(); }).catch(e => alert('שגיאה: ' + e.message));
 }
 </script>
 </body>
