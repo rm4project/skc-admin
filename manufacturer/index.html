@@ -350,16 +350,28 @@ function openEditCabinet(id) {
   const c = cabinets[id] || {};
   document.getElementById("editCabId").value = id;
   document.getElementById("editCabName").value = c.cabinetName || c.name || "";
-  document.getElementById("editCabOrg").value = (orgs[c.orgId] || {}).name || c.orgName || "";
+  document.getElementById("editCabOrg").value = c.orgName || "";
+  document.getElementById("editCabAddress").value = c.address || "";
   document.getElementById("editCabLocation").value = c.location || "";
+  document.getElementById("editCabAdmin").value = c.adminName || "";
+  document.getElementById("editCabEmail").value = c.adminEmail || "";
+  document.getElementById("editCabPhone").value = c.adminPhone || "";
+  document.getElementById("editCabNotes").value = c.notes || "";
   document.getElementById("editCabinetModal").classList.remove("hidden");
 }
 function saveCabinetEdit() {
   const id = document.getElementById("editCabId").value;
-  const name = document.getElementById("editCabName").value.trim();
-  const org = document.getElementById("editCabOrg").value.trim();
-  const loc = document.getElementById("editCabLocation").value.trim();
-  db.ref("cabinets/" + id).update({ cabinetName: name, orgName: org, location: loc }).then(function() {
+  const data = {
+    cabinetName: document.getElementById("editCabName").value.trim(),
+    orgName: document.getElementById("editCabOrg").value.trim(),
+    address: document.getElementById("editCabAddress").value.trim(),
+    location: document.getElementById("editCabLocation").value.trim(),
+    adminName: document.getElementById("editCabAdmin").value.trim(),
+    adminEmail: document.getElementById("editCabEmail").value.trim(),
+    adminPhone: document.getElementById("editCabPhone").value.trim(),
+    notes: document.getElementById("editCabNotes").value.trim()
+  };
+  db.ref("cabinets/" + id).update(data).then(function() {
     closeModal("editCabinetModal");
   });
 }
@@ -561,12 +573,17 @@ function saveNewCabinet() {
 </script>
 
 <div id="editCabinetModal" class="modal-backdrop hidden">
-<div class="modal">
+<div class="modal" style="max-width:600px;">
 <h3 style="margin-top:0;">עריכת ארון</h3>
 <input type="hidden" id="editCabId" />
-<div class="form-group"><label>שם ארון</label><input type="text" id="editCabName" /></div>
-<div class="form-group"><label>ארגון</label><input type="text" id="editCabOrg" /></div>
-<div class="form-group"><label>מיקום</label><input type="text" id="editCabLocation" /></div>
+<div class="form-group"><label>שם ארון</label><input type="text" id="editCabName" style="text-align:right;" /></div>
+<div class="form-group"><label>ארגון</label><input type="text" id="editCabOrg" style="text-align:right;" /></div>
+<div class="form-group"><label>כתובת</label><input type="text" id="editCabAddress" style="text-align:right;" /></div>
+<div class="form-group"><label>מיקום</label><input type="text" id="editCabLocation" style="text-align:right;" /></div>
+<div class="form-group"><label>שם מנהל</label><input type="text" id="editCabAdmin" style="text-align:right;" /></div>
+<div class="form-group"><label>אימייל מנהל</label><input type="email" id="editCabEmail" style="text-align:left;direction:ltr;" /></div>
+<div class="form-group"><label>טלפון מנהל</label><input type="tel" id="editCabPhone" style="text-align:left;direction:ltr;" /></div>
+<div class="form-group"><label>הערות</label><textarea id="editCabNotes" rows="2" style="text-align:right;width:100%;padding:8px;border-radius:6px;border:1px solid var(--border);"></textarea></div>
 <div style="display:flex; gap:10px; margin-top:16px;">
 <button class="btn-success" onclick="saveCabinetEdit()">שמור</button>
 <button class="btn-secondary" onclick="closeModal('editCabinetModal')">ביטול</button>
