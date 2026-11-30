@@ -93,7 +93,7 @@ body { background: #fff; }
 <div class="header-actions">
 <select id="cabinetSelect" onchange="selectCabinet(this.value)"></select>
 <button id="btnManufacturer" onclick="openManufacturerPortal()" class="btn-manufacturer hidden">🏭 פורטל יצרן SKC</button>
-<button onclick="handleLogout()" class="btn-secondary">יציאה</button>
+<span id="userDisplayName" style="font-size:0.9rem; margin-left:8px;"></span><button onclick="handleLogout()" class="btn-secondary">יציאה</button>
 </div>
 </header>
 <div class="container">
@@ -342,6 +342,8 @@ if (btnMfg) {
   const isMfg = MANUFACTURER_EMAILS.includes((user.email || "").toLowerCase());
   btnMfg.classList.toggle("hidden", !isMfg);
 }
+const nameEl = document.getElementById("userDisplayName");
+if (nameEl) nameEl.textContent = user.displayName || user.email || "";
 loadUserCabinets();
 } else {
 document.getElementById("authScreen").classList.remove("hidden");
