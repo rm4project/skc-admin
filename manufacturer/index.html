@@ -1,398 +1,304 @@
-<!doctype html>
+<!-- SKC Manufacturer Portal | Version: v1.0 | Updated: 30/11/2026 -->
+<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10243a">
-<title>SKC | פורטל היצרן</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SKC - פורטל יצרן</title>
 <style>
-:root{--navy:#10243a;--navy2:#183550;--blue:#2878bd;--cyan:#eaf4fb;--bg:#f3f6fa;--surface:#fff;--text:#172638;--muted:#718096;--line:#e4eaf0;--green:#16845b;--amber:#b7791f;--red:#c04444;--shadow:0 8px 28px rgba(20,43,67,.06)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,"Segoe UI",sans-serif}button,input{font:inherit}.layout{min-height:100vh;display:grid;grid-template-columns:250px 1fr}.sidebar{background:var(--navy);color:#fff;padding:25px 16px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:12px;padding:0 10px}.brand-mark{width:42px;height:42px;border-radius:13px;background:#fff;color:var(--navy);display:grid;place-items:center;font-size:22px;font-weight:800}.brand-name{font-size:19px;font-weight:800;letter-spacing:.4px}.brand-sub{font-size:11px;color:#b9c9d8;margin-top:4px}.nav-label{font-size:10px;color:#91a7bb;padding:0 13px;margin:0 0 8px;letter-spacing:1px}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:#d6e1eb;text-align:right;padding:12px 13px;border-radius:9px;cursor:pointer;display:flex;align-items:center;gap:12px;font-size:14px}.nav button:hover,.nav button.active{background:#23445f;color:#fff}.nav .ico{width:20px;text-align:center;font-size:17px}.side-bottom{margin-top:auto;border-top:1px solid #2b465e;padding:17px 10px 0;color:#a9bdce;font-size:12px;line-height:1.7}.main{min-width:0}.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px}.crumb{color:var(--muted);font-size:13px}.top-actions{display:flex;align-items:center;gap:16px}.env{border:1px solid #f1d7a8;background:#fff8e9;color:#98651c;border-radius:20px;padding:6px 11px;font-size:11px;font-weight:700}.avatar{width:36px;height:36px;border-radius:50%;background:#e7f0f8;color:#24577e;display:grid;place-items:center;font-weight:700}.content{max-width:1450px;margin:auto;padding:34px}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:26px}.eyebrow{color:var(--blue);font-size:12px;font-weight:700;margin-bottom:9px}.heading h1{font-size:27px;margin:0 0 8px;letter-spacing:-.5px}.sub{color:var(--muted);font-size:14px}.btn{border:0;border-radius:9px;background:var(--navy2);color:#fff;padding:11px 16px;font-weight:700;cursor:pointer}.btn:hover{background:#245273}.btn.secondary{background:#fff;color:var(--navy2);border:1px solid var(--line)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:22px}.stat,.panel{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}.stat{padding:19px}.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}.stat-icon{width:35px;height:35px;border-radius:10px;background:var(--cyan);color:var(--blue);display:grid;place-items:center;font-size:17px}.stat-value{font-size:29px;font-weight:800;margin:14px 0 5px}.stat-note{font-size:11px;color:var(--muted)}.panel{padding:22px;margin-bottom:18px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:17px}.panel h2{font-size:16px;margin:0}.panel-note{font-size:12px;color:var(--muted)}.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.quick button{background:#fff;border:1px solid var(--line);border-radius:11px;text-align:right;padding:16px;cursor:pointer;color:var(--text)}.quick button:hover{border-color:#9dc4e3;background:#f8fbfe}.quick-icon{font-size:20px;color:var(--blue);margin-bottom:10px}.quick strong{display:block;font-size:13px;margin-bottom:5px}.quick span{font-size:11px;color:var(--muted)}.notice{background:#f8fbfe;border:1px dashed #c9d9e7;border-radius:11px;padding:20px;display:flex;align-items:flex-start;gap:12px;color:#50677c;font-size:13px;line-height:1.7}.notice b{color:#284b68}.page{display:none}.page.active{display:block}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:550px}th,td{padding:13px 10px;border-bottom:1px solid var(--line);text-align:right;font-size:13px}th{color:var(--muted);font-weight:600;background:#fbfcfd}.empty{text-align:center;color:var(--muted);padding:35px 12px}.search{border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:210px;background:#fff}.footer-note{font-size:11px;color:#8795a4;text-align:center;padding:14px}
-@media(max-width:1050px){.layout{grid-template-columns:210px 1fr}.stats{grid-template-columns:repeat(2,1fr)}.quick{grid-template-columns:repeat(2,1fr)}.content{padding:25px}}
-@media(max-width:720px){.layout{display:block}.sidebar{padding:13px;gap:13px}.brand{padding:0 5px}.nav-label,.side-bottom{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px 11px}.topbar{height:58px;padding:0 16px}.content{padding:20px 14px}.heading{display:block}.heading .btn{margin-top:16px}.stats{gap:10px}.stat{padding:14px}.stat-value{font-size:24px}.quick{gap:9px}.quick button{padding:13px}}
-html:not([data-authorized='true']) body{visibility:hidden}
+:root {
+--primary: #1e3a8a; --primary-light: #3b82f6; --bg: #f1f5f9;
+--card: #ffffff; --text: #0f172a; --muted: #64748b;
+--border: #e2e8f0; --success: #16a34a; --danger: #dc2626; --warning: #d97706;
+}
+* { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); direction: rtl; }
+.hidden { display: none !important; }
+header {
+background: var(--primary); color: #fff; padding: 14px 24px;
+display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+header h1 { margin: 0; font-size: 1.35rem; display: flex; align-items: center; gap: 10px; }
+.header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+select, input, button { padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.95rem; }
+button { cursor: pointer; background: var(--primary-light); color: #fff; border: none; font-weight: 600; }
+button:hover { opacity: 0.9; }
+button.btn-success { background: var(--success); }
+button.btn-danger { background: var(--danger); }
+button.btn-warning { background: var(--warning); }
+button.btn-secondary { background: #475569; }
+.container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+.card {
+background: var(--card); border-radius: 10px; padding: 20px; margin-bottom: 20px;
+box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 1px solid var(--border);
+}
+.nav-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+.nav-tab { background: #e2e8f0; color: var(--text); padding: 10px 18px; border-radius: 8px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.nav-tab.active { background: var(--primary); color: #fff; }
+.status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+.status-online { background: #dcfce7; color: #166534; }
+.status-offline { background: #fee2e2; color: #991b1b; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: right; font-size: 0.92rem; }
+th { background: #f8fafc; font-weight: 700; color: var(--muted); }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+.modal { background: #fff; border-radius: 12px; max-width: 640px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.form-group label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.auth-box { max-width: 400px; margin: 80px auto; }
+.badge { background: var(--danger); color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 0.78rem; }
 </style>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 </head>
 <body>
-<div class="layout">
-<aside class="sidebar">
-  <div class="brand"><div class="brand-mark">S</div><div><div class="brand-name">SKC</div><div class="brand-sub">פורטל ניהול יצרן</div></div></div>
-  <div><div class="nav-label">תפריט ראשי</div><nav class="nav" aria-label="ניווט ראשי">
-    <button class="active" data-page="dashboard"><span class="ico">▦</span>לוח בקרה</button>
-    <button data-page="cabinets"><span class="ico">▣</span>ניהול ארונות</button>
-    <button data-page="organizations"><span class="ico">▤</span>ארגונים ולקוחות</button>
-    <button data-page="technicians"><span class="ico">♙</span>ניהול טכנאים</button>
-    <button data-page="incidents"><span class="ico">⚒</span>תקלות ותחזוקה</button>
-    <button data-page="monitoring"><span class="ico">◉</span>ניטור מערכת</button>
-    <button data-page="updates"><span class="ico">↻</span>גרסאות ועדכונים</button>
-    <button data-page="warranty"><span class="ico">◇</span>אחריות</button>
-    <button data-page="security"><span class="ico">⌑</span>אבטחה והרשאות</button>
-    <button data-page="backups"><span class="ico">▧</span>גיבוי ושחזור</button>
-    <button data-page="audit"><span class="ico">≡</span>יומן פעולות</button>
-  </nav></div>
-  <div class="side-bottom">סביבת ממשק ראשונית<br>הנתונים יוצגו לאחר חיבור מאובטח לשירותים</div>
-</aside>
-<main class="main">
-  <header class="topbar"><div class="crumb">SKC <span style="color:#c1cbd5">/</span> <span id="crumbCurrent">לוח בקרה</span></div><div class="top-actions"><span class="env">סביבת פיתוח · ללא נתונים חיים</span><div class="avatar" title="חשבון מנהל">מ</div></div></header>
-  <div class="content">
-    <section class="page active" id="page-dashboard">
-      <div class="heading"><div><div class="eyebrow">MANUFACTURER CONTROL CENTER</div><h1>לוח הבקרה</h1><div class="sub">סקירה מרכזית של מערכת ארונות המפתחות החכמים</div></div><button class="btn" data-go="cabinets">＋ הוספת ארון</button></div>
-      <div class="stats">
-        <article class="stat"><div class="stat-top"><span>ארונות במערכת</span><span class="stat-icon">▣</span></div><div class="stat-value" id="dashboardCabinetTotal">—</div><div class="stat-note">לפי רשימת הארונות</div></article>
-        <article class="stat"><div class="stat-top"><span>ארונות פעילים</span><span class="stat-icon">◉</span></div><div class="stat-value" id="dashboardCabinetActive">—</div><div class="stat-note">ארונות שאינם בהקפאה</div></article>
-        <article class="stat"><div class="stat-top"><span>תקלות פתוחות</span><span class="stat-icon">⚒</span></div><div class="stat-value">—</div><div class="stat-note">מידע יוצג לאחר חיבור שירות התקלות</div></article>
-        <article class="stat"><div class="stat-top"><span>אחריות בתוקף</span><span class="stat-icon">◇</span></div><div class="stat-value">—</div><div class="stat-note">מעקב לפי תאריכי אחריות</div></article>
-      </div>
-      <section class="panel"><div class="panel-head"><h2>גישה מהירה</h2><span class="panel-note">מעבר לאזורי הניהול</span></div><div class="quick">
-        <button data-go="cabinets"><div class="quick-icon">▣</div><strong>ניהול ארונות</strong><span>רישום, שיוך והגדרות</span></button>
-        <button data-go="organizations"><div class="quick-icon">▤</div><strong>ארגונים ולקוחות</strong><span>ניהול ארגונים ושיוכים</span></button>
-        <button data-go="technicians"><div class="quick-icon">♙</div><strong>ניהול טכנאים</strong><span>חשבונות והרשאות</span></button>
-        <button data-go="incidents"><div class="quick-icon">⚒</div><strong>תקלות ותחזוקה</strong><span>מעקב אחר אירועים</span></button>
-      </div></section>
-      <section class="panel"><div class="panel-head"><h2>מצב המערכת</h2><span class="panel-note">תצוגת בסיס</span></div><div class="notice"><span style="font-size:20px">ⓘ</span><div><b>הפורטל נפתח בסביבת פיתוח.</b><br>עדיין לא בוצע חיבור ל-Firebase או למנגנון ההרשאות. לכן לא מוצגים נתוני לקוחות, ארונות או משתמשים, ולא ניתן לבצע פעולות שמשנות מידע.</div></div></section>
-    </section>
-    <section class="page" id="page-cabinets">
-      <div class="heading"><div><div class="eyebrow">ASSET MANAGEMENT</div><h1>ניהול ארונות</h1><div class="sub">איתור בקרים שדיווחו למערכת, רישום ושיוך לארגונים</div></div><button class="btn" id="refreshUnassigned" type="button">רענון בקרים שהתגלו</button></div>
-      <div class="stats cabinet-stats">
-        <article class="stat"><div class="stat-top"><span>סך הארונות</span><span class="stat-icon">▣</span></div><div class="stat-value" id="cabinetTotal">—</div><div class="stat-note">כל הבקרים שנטענו</div></article>
-        <article class="stat"><div class="stat-top"><span>ארונות פעילים</span><span class="stat-icon">✓</span></div><div class="stat-value" id="cabinetActive">—</div><div class="stat-note">ללא הקפאה</div></article>
-        <article class="stat"><div class="stat-top"><span>ממתינים לשיוך</span><span class="stat-icon">＋</span></div><div class="stat-value" id="cabinetUnassigned">—</div><div class="stat-note">בקרים שזוהו ועדיין אינם משויכים</div></article>
-        <article class="stat"><div class="stat-top"><span>ארגונים</span><span class="stat-icon">▤</span></div><div class="stat-value" id="cabinetOrgCount">—</div><div class="stat-note">ארגונים פעילים</div></article>
-      </div>
-      <section class="panel">
-        <div class="panel-head"><div><h2>בקרים שהתגלו וממתינים לשיוך</h2><span class="panel-note" id="unassignedCountNote">טוען נתונים…</span></div></div>
-        <div class="table-wrap"><table><thead><tr><th>מזהה בקר</th><th>קושחה</th><th>כתובת IP</th><th>דיווח אחרון</th><th>מצב</th><th>פעולה</th></tr></thead><tbody id="unassignedRows"><tr><td colspan="6" class="empty">טוען נתונים…</td></tr></tbody></table></div>
-      </section>
-      <section class="panel">
-        <div class="panel-head"><div><h2>כל הארונות במערכת</h2><span class="panel-note" id="cabinetCountNote">טוען נתונים מאובטחים…</span></div><input id="cabinetSearch" class="search" placeholder="חיפוש לפי מזהה ארון או ארגון" aria-label="חיפוש ארונות"></div>
-        <div class="table-wrap"><table><thead><tr><th>מזהה ארון</th><th>שם הארון</th><th>ארגון משויך</th><th>מצב</th><th>תקשורת אחרונה</th><th>גרסה</th><th>פעולות</th></tr></thead><tbody id="cabinetRows"><tr><td colspan="7" class="empty">טוען נתונים…</td></tr></tbody></table></div>
-      </section>
-    </section><section class="page" id="page-organizations">
-      <div class="heading"><div><div class="eyebrow">CUSTOMER MANAGEMENT</div><h1>ארגונים ולקוחות</h1><div class="sub">הקמת ארגון חדש וניהול רשימת הארגונים</div></div></div>
-      <section class="panel">
-        <div class="panel-head"><h2>הקמת ארגון ומנהל ראשי</h2><span class="panel-note">הפעולה מתבצעת באמצעות Cloud Function מאובטחת</span></div>
-        <form id="createOrganizationForm" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end">
-          <label style="font-size:12px;color:var(--muted)">שם הארגון<input id="newOrgName" class="search" style="display:block;width:100%;margin-top:7px" maxlength="100" required></label>
-          <label style="font-size:12px;color:var(--muted)">שם המנהל הראשי<input id="newAdminName" class="search" style="display:block;width:100%;margin-top:7px" maxlength="100" required></label>
-          <label style="font-size:12px;color:var(--muted)">דוא״ל המנהל הראשי<input id="newAdminEmail" type="email" class="search" style="display:block;width:100%;margin-top:7px" required></label>
-          <button class="btn" id="createOrganizationBtn" type="submit">＋ יצירת ארגון ומנהל</button>
-        </form>
-        <div id="createOrganizationMessage" class="notice" style="display:none;margin-top:14px;white-space:pre-wrap;word-break:break-word"></div>
-        <div class="panel-note" style="margin-top:12px">בשלב הנוכחי יצירת החשבון זמינה באמולטור בלבד. לא נוצר חשבון או נשלח קישור בסביבת הייצור.</div>
-      </section>
-      <section class="panel">
-        <div class="panel-head"><div><h2>השלמת הגדרת הארגון הקיים</h2><span class="panel-note">פעולה חד-פעמית ומאומתת עבור חטיבת אילן רמון כ״ס</span></div></div>
-        <p class="panel-note">הפעולה תיצור את רשומת הארגון במבנה SKC החדש ותגדיר את החשבון המחובר כמנהל ראשי. נתוני הארון, המפתחות, העובדים והיומנים לא יועתקו או ישונו.</p>
-        <button class="btn" id="initializeLegacyOrganizationBtn" type="button">השלמת הגדרת הארגון</button>
-        <div id="initializeLegacyOrganizationMessage" class="notice" style="display:none;margin-top:14px;white-space:pre-wrap;word-break:break-word"></div>
-      </section>
-      <section class="panel"><div class="panel-head"><div><h2>רשימת ארגונים</h2><span class="panel-note" id="organizationCountNote">טוען נתונים מאובטחים…</span></div><input id="organizationSearch" class="search" placeholder="חיפוש לפי שם או מזהה ארגון" aria-label="חיפוש ארגונים"></div><div class="table-wrap"><table><thead><tr><th>שם הארגון</th><th>מזהה ארגון</th><th>מצב</th><th>מספר ארונות</th><th>פעולות</th></tr></thead><tbody id="organizationRows"><tr><td colspan="4" class="empty">טוען נתונים…</td></tr></tbody></table></div></section>
-    </section>
-    <section class="page" id="page-technicians"><div class="heading"><div><div class="eyebrow">TEAM ACCESS</div><h1>ניהול טכנאים</h1><div class="sub">חשבונות אישיים, אימות דו-שלבי והרשאות</div></div></div><section class="panel"><div class="empty">ניהול חשבונות יופעל לאחר חיבור Firebase Authentication ואימות הרשאות בצד השרת.</div></section></section>
-    <section class="page" id="page-incidents"><div class="heading"><div><div class="eyebrow">SERVICE DESK</div><h1>תקלות ותחזוקה</h1><div class="sub">מסך פנימי לפורטל היצרן בלבד</div></div></div><section class="panel"><div class="empty">תקלות יוצגו כאן לאחר חיבור שירות הדיווח וההתראות.</div></section></section>
-    <section class="page" id="page-monitoring"><div class="heading"><div><div class="eyebrow">SYSTEM HEALTH</div><h1>ניטור מערכת</h1><div class="sub">תקשורת, גרסאות ודיווחי חומרה</div></div></div><section class="panel"><div class="empty">נתוני ניטור יוצגו לאחר חיבור הבקרים ושירותי הענן.</div></section></section>
-    <section class="page" id="page-updates"><div class="heading"><div><div class="eyebrow">RELEASE MANAGEMENT</div><h1>גרסאות ועדכונים</h1><div class="sub">פיתוח, ניסוי, גרסה יציבה והפצה מדורגת</div></div></div><section class="panel"><div class="empty">ניהול גרסאות יתווסף לאחר הגדרת תהליך חתימה, בדיקה והפצה.</div></section></section>
-    <section class="page" id="page-warranty"><div class="heading"><div><div class="eyebrow">WARRANTY</div><h1>ניהול אחריות</h1><div class="sub">תאריכי אחריות והארכות מתועדות</div></div></div><section class="panel"><div class="empty">נתוני אחריות יוצגו לאחר חיבור נתוני הארונות.</div></section></section>
-    <section class="page" id="page-security"><div class="heading"><div><div class="eyebrow">SECURITY CENTER</div><h1>אבטחה והרשאות</h1><div class="sub">ניהול גישה, אימות דו-שלבי ומכשירים מחוברים</div></div></div><section class="panel"><div class="empty">הגדרות אבטחה יופעלו רק לאחר השלמת אימות והרשאות בצד השרת.</div></section></section>
-    <section class="page" id="page-backups"><div class="heading"><div><div class="eyebrow">BACKUP & RECOVERY</div><h1>גיבוי ושחזור</h1><div class="sub">ניהול גיבויים מוצפנים ותהליך שחזור מבוקר</div></div></div><section class="panel"><div class="empty">לא הוגדר עדיין חיבור לשירות הגיבויים.</div></section></section>
-    <section class="page" id="page-audit"><div class="heading"><div><div class="eyebrow">AUDIT TRAIL</div><h1>יומן פעולות</h1><div class="sub">תיעוד פעולות מנהל היצרן והטכנאים</div></div></div><section class="panel"><div class="empty">יומן הפעולות יוצג לאחר חיבור שירות התיעוד המאובטח.</div></section></section>
-    <div class="footer-note">SKC Manufacturer Portal · נתונים נטענים באמצעות שירותי שרת מאובטחים</div>
-  </div>
-</main>
+<div id="authScreen" class="container auth-box card">
+<h2 style="margin-top:0; color:var(--primary);">כניסה לפורטל יצרן</h2>
+<p style="color:var(--muted); font-size:0.9rem;">ניהול כל הארונות והארגונים</p>
+<div class="form-group">
+<label>אימייל</label>
+<input type="email" id="loginEmail" placeholder="manufacturer@skc.com" />
 </div>
+<div class="form-group">
+<label>סיסמה</label>
+<input type="password" id="loginPassword" placeholder="********" />
+</div>
+<button onclick="handleLogin()" style="width:100%;">התחבר</button>
+<p id="authError" style="color:var(--danger); font-size:0.85rem; margin-top:10px;"></p>
+</div>
+
+<div id="appScreen" class="hidden">
+<header>
+<h1>SKC פורטל יצרן <span style="font-size:0.78rem; background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:999px;">v1.0</span></h1>
+<div class="header-actions">
+<span id="userEmail" style="font-size:0.9rem;"></span>
+<button class="btn-secondary" onclick="handleLogout()">התנתק</button>
+</div>
+</header>
+
+<div class="container">
+<div class="nav-tabs">
+<button class="nav-tab active" onclick="showTab('cabinets')">ארונות</button>
+<button class="nav-tab" onclick="showTab('orgs')">ארגונים</button>
+<button class="nav-tab" onclick="showTab('restore')">שחזור ארון</button>
+</div>
+
+<!-- Cabinets Tab -->
+<div id="tab-cabinets" class="card">
+<h3 style="margin-top:0;">כל הארונות</h3>
+<div class="grid-3" id="cabinetStats"></div>
+<table>
+<thead>
+<tr>
+<th>מזהה ארון</th>
+<th>שם</th>
+<th>ארגון</th>
+<th>סטטוס</th>
+<th>גרסה</th>
+<th>פעולות</th>
+</tr>
+</thead>
+<tbody id="cabinetsBody"></tbody>
+</table>
+</div>
+
+<!-- Orgs Tab -->
+<div id="tab-orgs" class="card hidden">
+<h3 style="margin-top:0;">ארגונים</h3>
+<table>
+<thead>
+<tr><th>שם ארגון</th><th>מזהה</th><th>ארונות</th><th>פעולות</th></tr>
+</thead>
+<tbody id="orgsBody"></tbody>
+</table>
+</div>
+
+<!-- Restore Tab -->
+<div id="tab-restore" class="card hidden">
+<h3 style="margin-top:0;">שחזור ארון מארון קודם</h3>
+<p style="color:var(--muted);">בחר ארון יעד (חדש) וארון מקור (ישן) להעתקת הנתונים.</p>
+<div class="form-group">
+<label>ארון יעד (החדש)</label>
+<select id="restoreTarget"></select>
+</div>
+<div class="form-group">
+<label>ארון מקור (הישן)</label>
+<select id="restoreSource"></select>
+</div>
+<button class="btn-warning" onclick="confirmRestore()">שחזר נתונים</button>
+<p id="restoreMsg" style="margin-top:12px; font-size:0.9rem;"></p>
+</div>
+</div>
+</div>
+
+<!-- Restore Confirm Modal -->
+<div id="restoreModal" class="modal-backdrop hidden">
+<div class="modal">
+<h3 style="margin-top:0;">אישור שחזור</h3>
+<p>הנתונים של ארון היעד יימחקו ויוחלפו בנתוני ארון המקור.</p>
+<p><strong>יעד:</strong> <span id="modalTarget"></span></p>
+<p><strong>מקור:</strong> <span id="modalSource"></span></p>
+<div style="display:flex; gap:10px; margin-top:16px;">
+<button class="btn-danger" onclick="doRestore()">אישור שחזור</button>
+<button class="btn-secondary" onclick="closeRestoreModal()">ביטול</button>
+</div>
+</div>
+</div>
+
 <script>
-const labels={dashboard:"לוח בקרה",cabinets:"ניהול ארונות",organizations:"ארגונים ולקוחות",technicians:"ניהול טכנאים",incidents:"תקלות ותחזוקה",monitoring:"ניטור מערכת",updates:"גרסאות ועדכונים",warranty:"אחריות",security:"אבטחה והרשאות",backups:"גיבוי ושחזור",audit:"יומן פעולות"};
-function showPage(key){if(!labels[key])return;document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById("page-"+key)?.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===key));document.getElementById("crumbCurrent").textContent=labels[key];}
-document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
-document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
-</script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBIzyJLktKik5jQE2dc_Oc6eeplZT-97LI",
+  authDomain: "skc-cloud-c4f27.firebaseapp.com",
+  databaseURL: "https://skc-cloud-c4f27-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "skc-cloud-c4f27",
+  storageBucket: "skc-cloud-c4f27.firebasestorage.app",
+  messagingSenderId: "38570646019",
+  appId: "1:38570646019:web:21ea1854758af752a7cc36"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
-import { firebaseConfig } from "./firebase-config.js";
+let cabinets = {};
+let orgs = {};
 
-const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app,"europe-west1");
-const isLocal=["localhost","127.0.0.1"].includes(location.hostname);
-if(isLocal){
-  connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});
-  connectFunctionsEmulator(functions,"127.0.0.1",5001);
+function handleLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPassword').value;
+  auth.signInWithEmailAndPassword(email, pass)
+    .then(() => { document.getElementById('authError').textContent = ''; })
+    .catch(e => { document.getElementById('authError').textContent = e.message; });
 }
-const checkManufacturer=httpsCallable(functions,"skcManufacturerCheck");
-const getOverview=httpsCallable(functions,"skcManufacturerGetOverview");
-const updateOrganization=httpsCallable(functions,"skcManufacturerUpdateOrganization");
-const initializeLegacyOrganization=httpsCallable(functions,"skcManufacturerInitializeLegacyOrganization");
-const createPrimaryAdmin=httpsCallable(functions,"skcCreatePrimaryAdmin");
-const getUnassignedCabinets=httpsCallable(functions,"skcManufacturerGetUnassignedCabinets");
-const registerCabinet=httpsCallable(functions,"skcManufacturerRegisterCabinet");
-const transferCabinet=httpsCallable(functions,"skcManufacturerTransferCabinet");
-const $=id=>document.getElementById(id);
-let overview={cabinets:[],organizations:[]};
 
-function escapeHtml(value){
-  return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-}
-function renderCabinets(query=""){
-  const q=query.trim().toLowerCase();
-  const orgNames=new Map(overview.organizations.map(o=>[o.orgId,o.name||o.orgId]));
-  const items=overview.cabinets.filter(c=>{
-    const org=orgNames.get(c.orgId)||c.orgId||"לא משויך";
-    return !q || c.cabinetId.toLowerCase().includes(q) || String(org).toLowerCase().includes(q);
+function handleLogout() { auth.signOut(); }
+
+auth.onAuthStateChanged(user => {
+  if (user) {
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('appScreen').classList.remove('hidden');
+    document.getElementById('userEmail').textContent = user.email;
+    loadData();
+  } else {
+    document.getElementById('authScreen').classList.remove('hidden');
+    document.getElementById('appScreen').classList.add('hidden');
+  }
+});
+
+function loadData() {
+  db.ref('cabinets').on('value', snap => {
+    cabinets = snap.val() || {};
+    renderCabinets();
+    fillRestoreSelects();
   });
-  $("cabinetRows").innerHTML=items.length?items.map(c=>{
-    const org=orgNames.get(c.orgId)||c.orgId||"לא משויך";
-    const seen=c.lastSeen?escapeHtml(c.lastSeen):"—";
-    const status=c.suspended?'<span style="color:var(--red);font-weight:700">בהקפאה</span>':'<span style="color:var(--green);font-weight:700">פעיל</span>';
-    const nowEpoch=Math.floor(Date.now()/1000);
-    const online=Number(c.lastSeenEpoch)>0 && nowEpoch>=Number(c.lastSeenEpoch) && nowEpoch-Number(c.lastSeenEpoch)<=25;
-    const canTransfer=!!c.orgId && c.active && online;
-    const action=canTransfer?`<button class="btn secondary" type="button" data-transfer-cabinet="${escapeHtml(c.cabinetId)}">העברת בעלות</button>`:(c.orgId?"לאחר חיבור":"—");
-    return `<tr><td><strong>${escapeHtml(c.cabinetId)}</strong></td><td>${escapeHtml(c.cabinetName||"—")}</td><td>${escapeHtml(org)}</td><td>${status}</td><td>${seen}</td><td>${escapeHtml(c.firmware||"—")}</td><td>${action}</td></tr>`;
-  }).join(""):'<tr><td colspan="7" class="empty">לא נמצאו ארונות מתאימים.</td></tr>';
-  $("cabinetCountNote").textContent=`מוצגים ${items.length} מתוך ${overview.cabinets.length} ארונות`;
-  $("cabinetRows").querySelectorAll("[data-transfer-cabinet]").forEach(button=>{
-    button.addEventListener("click",()=>openCabinetTransfer(button.dataset.transferCabinet));
+  db.ref('organizations').on('value', snap => {
+    orgs = snap.val() || {};
+    renderOrgs();
   });
 }
 
-function openCabinetTransfer(cabinetId){
-  const cabinet=overview.cabinets.find(c=>c.cabinetId===cabinetId);
-  if(!cabinet||!cabinet.orgId)return;
-  const targets=overview.organizations.filter(o=>o.active&&o.orgId!==cabinet.orgId);
-  if(!targets.length){alert("אין ארגוני יעד פעילים להעברה.");return;}
-  const currentName=overview.organizations.find(o=>o.orgId===cabinet.orgId)?.name||cabinet.orgId;
-  const dialog=document.createElement("dialog");
-  dialog.style.cssText="border:1px solid var(--line);border-radius:14px;max-width:560px;width:calc(100% - 30px);padding:24px;box-shadow:0 20px 60px #142b4333";
-  const heading=document.createElement("h2");heading.textContent="העברת בעלות על ארון";
-  const warning=document.createElement("p");warning.style.cssText="color:#9b3d25;line-height:1.7";
-  warning.textContent="הפעולה תבטל את גישת הארגון הקודם: משתמשים ותגי RFID יוסרו, הרשאות המפתחות יאופסו והגדרות התראות ופקודות ממתינות יימחקו. היסטוריית הפעולות והלוגים של הארון יישמרו. ההעברה אפשרית רק כשהארון מחובר וכל המפתחות מוחזרים.";
-  const detail=document.createElement("p");detail.className="sub";detail.textContent="ארון: "+cabinetId+" · ארגון נוכחי: "+currentName;
-  const select=document.createElement("select");select.className="search";select.style.cssText="display:block;width:100%;margin:8px 0 16px";
-  select.innerHTML=targets.map(o=>'<option value="'+escapeHtml(o.orgId)+'">'+escapeHtml(o.name||o.orgId)+'</option>').join("");
-  const label=document.createElement("label");label.textContent="ארגון יעד";label.appendChild(select);
-  const confirmLabel=document.createElement("label");confirmLabel.textContent="לאישור, הקלד את מזהה הארון בדיוק: "+cabinetId;
-  const confirmInput=document.createElement("input");confirmInput.className="search";confirmInput.style.cssText="display:block;width:100%;margin-top:8px";confirmInput.autocomplete="off";
-  confirmLabel.appendChild(confirmInput);
-  const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px;margin-top:20px;justify-content:flex-start";
-  const cancel=document.createElement("button");cancel.className="btn secondary";cancel.type="button";cancel.textContent="ביטול";
-  const submit=document.createElement("button");submit.className="btn";submit.type="button";submit.textContent="בצע העברת בעלות";submit.disabled=true;
-  confirmInput.addEventListener("input",()=>submit.disabled=confirmInput.value.trim()!==cabinetId);
-  actions.append(cancel,submit);dialog.append(heading,warning,detail,label,confirmLabel,actions);document.body.appendChild(dialog);
-  cancel.addEventListener("click",()=>dialog.close());
-  dialog.addEventListener("close",()=>dialog.remove());
-  submit.addEventListener("click",async()=>{
-    if(confirmInput.value.trim()!==cabinetId)return;
-    const target=select.value;
-    const targetName=targets.find(o=>o.orgId===target)?.name||target;
-    if(!confirm("אישור סופי: להעביר את "+cabinetId+" מ-"+currentName+" אל "+targetName+"?"))return;
-    submit.disabled=true;cancel.disabled=true;submit.textContent="מעביר בעלות…";
-    try{
-      const result=await transferCabinet({cabinetId,fromOrgId:cabinet.orgId,toOrgId:target,confirmation:confirmInput.value.trim()});
-      dialog.close();
-      const data=result.data||{};
-      alert("העברת הבעלות הושלמה.\nמשתמשים שבוטלו: "+(data.revokedUsers||0)+"\nתגי RFID שבוטלו: "+(data.revokedRfidCards||0)+"\nהרשאות מפתחות שאופסו: "+(data.resetKeyPermissions||0));
-      await loadOverview();
-    }catch(error){
-      console.error("Cabinet ownership transfer failed",error);
-      submit.disabled=false;cancel.disabled=false;submit.textContent="בצע העברת בעלות";
-      alert(error.code==="functions/failed-precondition"?"לא ניתן להשלים את ההעברה: הארון או ארגון היעד השתנו, אינם פעילים או שהפעולה זמינה באמולטור בלבד.":"העברת הבעלות נכשלה. לא התקבל אישור מהשרת.");
-    }
-  });
-  dialog.showModal();
+function showTab(name) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-cabinets').classList.toggle('hidden', name !== 'cabinets');
+  document.getElementById('tab-orgs').classList.toggle('hidden', name !== 'orgs');
+  document.getElementById('tab-restore').classList.toggle('hidden', name !== 'restore');
 }
 
-function renderOrganizations(query=""){
-  const q=query.trim().toLowerCase();
-  const counts=new Map();
-  overview.cabinets.forEach(c=>{if(c.orgId)counts.set(c.orgId,(counts.get(c.orgId)||0)+1);});
-  const items=overview.organizations.filter(o=>!q||o.orgId.toLowerCase().includes(q)||o.name.toLowerCase().includes(q));
-  $("organizationRows").innerHTML=items.length?items.map(o=>`<tr><td><strong>${escapeHtml(o.name||"ללא שם")}</strong></td><td>${escapeHtml(o.orgId)}</td><td>${o.active?'<span style="color:var(--green);font-weight:700">פעיל</span>':'<span style="color:var(--red);font-weight:700">לא פעיל</span>'}</td><td>${counts.get(o.orgId)||0}</td><td><button class="btn secondary" type="button" data-edit-org="${escapeHtml(o.orgId)}">עריכה</button></td></tr>`).join(""):'<tr><td colspan="5" class="empty">לא נמצאו ארגונים מתאימים.</td></tr>';
-  $("organizationCountNote").textContent=`מוצגים ${items.length} מתוך ${overview.organizations.length} ארגונים`;
+function renderCabinets() {
+  const body = document.getElementById('cabinetsBody');
+  const stats = document.getElementById('cabinetStats');
+  const list = Object.entries(cabinets);
+  const online = list.filter(([_, c]) => c.status === 'online').length;
+  stats.innerHTML = `
+    <div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">סה״כ ארונות</div><div style="font-size:1.6rem;font-weight:700;">${list.length}</div></div>
+    <div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--success);">${online}</div></div>
+    <div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">לא מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--danger);">${list.length - online}</div></div>
+  `;
+  body.innerHTML = list.map(([id, c]) => `
+    <tr>
+      <td><code>${id}</code></td>
+      <td>${c.name || '-'}</td>
+      <td>${c.orgName || c.orgId || '-'}</td>
+      <td><span class="status-pill ${c.status === 'online' ? 'status-online' : 'status-offline'}">${c.status === 'online' ? 'מחובר' : 'לא מחובר'}</span></td>
+      <td>${c.firmware || '-'}</td>
+      <td>
+        <button class="btn-warning" style="padding:4px 10px;font-size:0.8rem;" onclick="suspendCabinet('${id}')">השעה</button>
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">אין ארונות</td></tr>';
 }
-async function loadOverview(){
-  $("cabinetRows").innerHTML='<tr><td colspan="3" class="empty">טוען נתונים…</td></tr>';
-  try{
-    const result=await getOverview();
-    overview=result.data||{cabinets:[],organizations:[]};
-    const active=overview.cabinets.filter(c=>c.active).length;
-    $("dashboardCabinetTotal").textContent=overview.cabinets.length;
-    $("dashboardCabinetActive").textContent=active;
-    $("cabinetTotal").textContent=overview.cabinets.length;
-    $("cabinetActive").textContent=active;
-    $("cabinetOrgCount").textContent=overview.organizations.filter(o=>o.active).length;
-    renderCabinets($("cabinetSearch").value);
-    renderOrganizations($("organizationSearch").value);
-    if(overview.truncated){
-      $("cabinetCountNote").textContent+=" · התצוגה מוגבלת ל-500 רשומות";
-    }
-  }catch(error){
-    console.error("Manufacturer overview failed",error);
-    const message=error.code==="functions/permission-denied"?"אין הרשאה להצגת הנתונים. יש לוודא שהמשתמש הוגדר כמנהל יצרן והשלים TOTP.":"לא ניתן לטעון נתונים מהשרת. בדוק שהאמולטור פעיל ושהפונקציה מעודכנת.";
-    $("cabinetRows").innerHTML=`<tr><td colspan="7" class="empty">${message}</td></tr>`;
-    $("organizationRows").innerHTML=`<tr><td colspan="4" class="empty">${message}</td></tr>`;
-    $("cabinetCountNote").textContent="טעינת הנתונים נכשלה";
-    $("organizationCountNote").textContent="טעינת הנתונים נכשלה";
+
+function renderOrgs() {
+  const body = document.getElementById('orgsBody');
+  body.innerHTML = Object.entries(orgs).map(([id, o]) => `
+    <tr>
+      <td>${o.name || id}</td>
+      <td><code>${id}</code></td>
+      <td>${Object.values(cabinets).filter(c => c.orgId === id).length}</td>
+      <td>-</td>
+    </tr>
+  `).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">אין ארגונים</td></tr>';
+}
+
+function fillRestoreSelects() {
+  const opts = Object.entries(cabinets).map(([id, c]) => `<option value="${id}">${c.name || id} (${id})</option>`).join('');
+  document.getElementById('restoreTarget').innerHTML = '<option value="">בחר ארון יעד</option>' + opts;
+  document.getElementById('restoreSource').innerHTML = '<option value="">בחר ארון מקור</option>' + opts;
+}
+
+function confirmRestore() {
+  const target = document.getElementById('restoreTarget').value;
+  const source = document.getElementById('restoreSource').value;
+  if (!target || !source || target === source) {
+    document.getElementById('restoreMsg').textContent = 'בחר שני ארונות שונים.';
+    document.getElementById('restoreMsg').style.color = 'var(--danger)';
+    return;
+  }
+  document.getElementById('modalTarget').textContent = target;
+  document.getElementById('modalSource').textContent = source;
+  document.getElementById('restoreModal').classList.remove('hidden');
+}
+
+function closeRestoreModal() {
+  document.getElementById('restoreModal').classList.add('hidden');
+}
+
+async function doRestore() {
+  const target = document.getElementById('restoreTarget').value;
+  const source = document.getElementById('restoreSource').value;
+  closeRestoreModal();
+  document.getElementById('restoreMsg').textContent = 'משחזר...';
+  document.getElementById('restoreMsg').style.color = 'var(--muted)';
+  try {
+    const srcSnap = await db.ref('cabinets/' + source).once('value');
+    const src = srcSnap.val() || {};
+    const copy = {
+      users: src.users || null,
+      keys: src.keys || null,
+      rfidCards: src.rfidCards || null,
+      name: src.name || null,
+      orgId: src.orgId || null,
+      orgName: src.orgName || null,
+      restoredFrom: source,
+      restoredAt: new Date().toISOString()
+    };
+    await db.ref('cabinets/' + target).update(copy);
+    await db.ref('cabinets/' + source).update({ replacedBy: target, replacedAt: new Date().toISOString() });
+    document.getElementById('restoreMsg').textContent = 'השחזור הושלם בהצלחה.';
+    document.getElementById('restoreMsg').style.color = 'var(--success)';
+  } catch (e) {
+    document.getElementById('restoreMsg').textContent = 'שגיאה: ' + e.message;
+    document.getElementById('restoreMsg').style.color = 'var(--danger)';
   }
 }
 
-let unassignedCabinets=[];
-async function loadUnassignedCabinets(){
-  $("unassignedRows").innerHTML='<tr><td colspan="6" class="empty">טוען בקרים שהתגלו…</td></tr>';
-  try{
-    const result=await getUnassignedCabinets();
-    unassignedCabinets=result.data?.cabinets||[];
-    $("unassignedCountNote").textContent="נמצאו "+unassignedCabinets.length+" בקרים הממתינים לשיוך";
-    $("cabinetUnassigned").textContent=unassignedCabinets.length;
-    $("unassignedRows").innerHTML=unassignedCabinets.length?unassignedCabinets.map(c=>{
-      const seen=c.lastSeen||"—";
-      const state=c.online?'<span style="color:var(--green);font-weight:700">מחובר</span>':'<span style="color:var(--muted)">לא מחובר כרגע</span>';
-      return '<tr>'+
-        '<td><strong>'+escapeHtml(c.cabinetId)+'</strong></td>'+
-        '<td>'+escapeHtml(c.firmware||"—")+'</td>'+
-        '<td>'+escapeHtml(c.ipAddress||"—")+'</td>'+
-        '<td>'+escapeHtml(seen)+'</td>'+
-        '<td>'+state+'</td>'+
-        '<td><button class="btn" type="button" data-register-cabinet="'+escapeHtml(c.cabinetId)+'">שיוך לארגון</button></td></tr>';
-    }).join(""):'<tr><td colspan="6" class="empty">אין כרגע בקרים חדשים הממתינים לשיוך. בקר יופיע כאן לאחר שיתחבר וישלח דיווח.</td></tr>';
-    $("unassignedRows").querySelectorAll("[data-register-cabinet]").forEach(button=>{
-      button.addEventListener("click",()=>openCabinetRegistration(button.dataset.registerCabinet));
-    });
-  }catch(error){
-    console.error("Unassigned cabinet discovery failed",error);
-    $("unassignedRows").innerHTML='<tr><td colspan="6" class="empty">לא ניתן לטעון בקרים שהתגלו. בדוק את שירותי האמולטור.</td></tr>';
-    $("unassignedCountNote").textContent="טעינת הבקרים נכשלה";
-  }
+function suspendCabinet(id) {
+  if (!confirm('להשעות את הארון ' + id + '?')) return;
+  db.ref('cabinets/' + id + '/suspended').set(true);
 }
-function openCabinetRegistration(cabinetId){
-  const cabinet=unassignedCabinets.find(c=>c.cabinetId===cabinetId);
-  if(!cabinet)return;
-  const activeOrganizations=overview.organizations.filter(o=>o.active);
-  if(!activeOrganizations.length){alert("יש ליצור ארגון פעיל לפני שיוך בקר.");return;}
-  const options=activeOrganizations.map(o=>'<option value="'+escapeHtml(o.orgId)+'">'+escapeHtml(o.name||o.orgId)+'</option>').join("");
-  const name=prompt("הזן שם לארון "+cabinetId+":","ארון "+cabinetId);
-  if(name===null)return;
-  const cleanName=name.trim();
-  if(!cleanName||cleanName.length>100){alert("שם הארון חייב להכיל בין תו אחד ל-100 תווים.");return;}
-  const select=document.createElement("select");
-  select.className="search";
-  select.style.cssText="display:block;width:100%;margin-top:10px";
-  select.innerHTML=options;
-  const dialog=document.createElement("dialog");
-  dialog.style.cssText="border:1px solid var(--line);border-radius:14px;max-width:460px;width:calc(100% - 30px);padding:22px;box-shadow:0 20px 60px #142b4333";
-  const heading=document.createElement("h2");heading.textContent="שיוך בקר לארגון";
-  const detail=document.createElement("p");detail.className="sub";detail.textContent=cabinetId+" · "+cleanName;
-  const label=document.createElement("label");label.textContent="בחר ארגון פעיל";
-  label.appendChild(select);
-  const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px;margin-top:18px";
-  const cancel=document.createElement("button");cancel.className="btn secondary";cancel.type="button";cancel.textContent="ביטול";
-  const confirm=document.createElement("button");confirm.className="btn";confirm.type="button";confirm.textContent="אישור שיוך";
-  actions.append(cancel,confirm);dialog.append(heading,detail,label,actions);document.body.appendChild(dialog);
-  cancel.addEventListener("click",()=>dialog.close());
-  dialog.addEventListener("close",()=>dialog.remove());
-  confirm.addEventListener("click",async()=>{
-    confirm.disabled=true;confirm.textContent="משייך…";
-    try{
-      await registerCabinet({cabinetId,orgId:select.value,cabinetName:cleanName});
-      dialog.close();
-      await Promise.all([loadOverview(),loadUnassignedCabinets()]);
-    }catch(error){
-      console.error("Cabinet registration failed",error);
-      confirm.disabled=false;confirm.textContent="אישור שיוך";
-      alert(error.code==="functions/failed-precondition"
-        ?"הבקר כבר שויך, אינו זמין או שפעולת הרישום זמינה באמולטור בלבד."
-        :"לא ניתן לשייך את הבקר. בדוק הרשאות ונסה שוב.");
-    }
-  });
-  dialog.showModal();
-}
-$("cabinetSearch").addEventListener("input",e=>renderCabinets(e.target.value));
-$("refreshUnassigned").addEventListener("click",loadUnassignedCabinets);
-
-$("organizationRows").addEventListener("click",async event=>{
-  const button=event.target.closest("[data-edit-org]");
-  if(!button)return;
-  const org=overview.organizations.find(item=>item.orgId===button.dataset.editOrg);
-  if(!org)return;
-  const name=prompt("שם הארגון:",org.name||"");
-  if(name===null)return;
-  const cleanName=name.trim();
-  if(!cleanName||cleanName.length>100){alert("יש להזין שם ארגון באורך 1 עד 100 תווים.");return;}
-  const active=confirm("לחץ אישור כדי להשאיר את הארגון פעיל. לחץ ביטול כדי להשבית אותו.");
-  button.disabled=true;
-  try{
-    await updateOrganization({orgId:org.orgId,source:org.source,name:cleanName,active});
-    await loadOverview();
-    alert("פרטי הארגון עודכנו בהצלחה.");
-  }catch(error){
-    console.error("Update organization failed",error);
-    alert(error.code==="functions/permission-denied"?"אין הרשאה לבצע את הפעולה.":"עדכון הארגון נכשל. לא בוצע שינוי.");
-    button.disabled=false;
-  }
-});
-$("organizationSearch").addEventListener("input",e=>renderOrganizations(e.target.value));
-$("createOrganizationForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const button=$("createOrganizationBtn"),message=$("createOrganizationMessage");
-  button.disabled=true;message.style.display="block";message.textContent="יוצר ארגון ומנהל ראשי…";
-  try{
-    const result=await createPrimaryAdmin({
-      orgName:$("newOrgName").value.trim(),
-      adminName:$("newAdminName").value.trim(),
-      email:$("newAdminEmail").value.trim()
-    });
-    const data=result.data||{};
-    message.textContent="הארגון נוצר בהצלחה.\nמזהה ארגון: "+data.orgId+
-      "\nמזהה מנהל: "+data.adminUid+
-      "\nקישור להגדרת סיסמה: "+(data.setupLink||"לא התקבל קישור");
-    $("createOrganizationForm").reset();
-    await loadOverview();
-  }catch(error){
-    console.error("Create organization failed",error);
-    message.textContent=error.code==="functions/failed-precondition"
-      ?"יצירת ארגון זמינה כרגע באמולטור בלבד. לא בוצע שינוי בסביבת הייצור."
-      :error.code==="functions/permission-denied"
-        ?"הפעולה נדחתה: נדרשת הרשאת מנהל יצרן תקפה ואימות דו-שלבי."
-        :"יצירת הארגון נכשלה. בדוק את חיבור השרת והנתונים ונסה שוב.";
-  }finally{button.disabled=false;}
-});
-
-
-$("initializeLegacyOrganizationBtn").addEventListener("click",async()=>{
-  const button=$("initializeLegacyOrganizationBtn"),message=$("initializeLegacyOrganizationMessage");
-  if(!confirm("לאשר יצירה חד-פעמית של רשומת SKC לארגון חטיבת אילן רמון כ״ס והגדרת החשבון המחובר כמנהל ראשי? נתוני הארון וההיסטוריה לא ישונו."))return;
-  button.disabled=true;message.style.display="block";message.textContent="מבצע בדיקות ומגדיר את הארגון…";
-  try{
-    const result=await initializeLegacyOrganization({orgId:"QtCM4v9VF6ctH9fbZLBUrsUz37d2"});
-    message.textContent=result.data?.alreadyConfigured
-      ?"הארגון כבר הוגדר כראוי. לא בוצע שינוי נוסף."
-      :"הארגון הוגדר בהצלחה כמבנה SKC חדש והחשבון הוגדר כמנהל ראשי. נתוני הארון והיומנים נשארו ללא שינוי.";
-    await loadOverview();
-  }catch(error){
-    console.error("Initialize legacy organization failed",error);
-    message.textContent=error.code==="functions/already-exists"
-      ?"נמצאה רשומת SKC קיימת שאינה תואמת. לא בוצע שינוי; נדרשת בדיקה."
-      :error.code==="functions/failed-precondition"
-        ?"בדיקת הנתונים נכשלה. לא בוצע שינוי: "+(error.message||"")
-        :error.code==="functions/permission-denied"
-          ?"הפעולה נדחתה: יש לוודא שהתחברת לחשבון מנהל היצרן המאושר."
-          :"הפעולה נכשלה. בדוק את חיבור השרת ונסה שוב.";
-  }finally{button.disabled=false;}
-});
-
-onAuthStateChanged(auth,async user=>{
-  if(!user){location.replace("./login.html");return;}
-  try{
-    await checkManufacturer();
-    document.documentElement.dataset.authorized="true";
-    await loadOverview();
-    await loadUnassignedCabinets();
-  }catch(error){
-    console.error("Manufacturer authorization failed",error);
-    await signOut(auth);
-    location.replace("./login.html");
-  }
-});
 </script>
 </body>
 </html>
