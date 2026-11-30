@@ -368,6 +368,19 @@ function handleLogout() {
 if (cabinetListenerRef) cabinetListenerRef.off();
 auth.signOut();
 }
+function tryAutoAssociate(email) {
+  if (!email) return;
+  db.ref("cabinets").once("value").then(snap => {
+    const all = snap.val() || {};
+    Object.entries(all).forEach(([cabId, cab]) => {
+      const users = cab.users || {};
+      const match = Object.values(users).find(u => (u.email || "").toLowerCase() === email.toLowerCase());
+      if (match) {
+        db.ref("organizations/" + currentUser.uid + "/cabinets/" + cabId).set({ name: cab.name || cabId, addedAt: Date.now() });
+      }
+    });
+  });
+}
 function loadUserCabinets() {
 db.ref("organizations/" + currentUser.uid + "/cabinets").on("value", snap => {
 orgCabinets = snap.val() || {};
@@ -375,6 +388,7 @@ const select = document.getElementById("cabinetSelect");
 select.innerHTML = "";
 const cabIds = Object.keys(orgCabinets);
 if (cabIds.length === 0) {
+tryAutoAssociate(currentUser.email);
 document.getElementById("noCabinetView").classList.remove("hidden");
 document.getElementById("cabinetView").classList.add("hidden");
 activeCabinetId = "";
