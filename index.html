@@ -717,12 +717,29 @@ const u = usersObj[uId];
 const tr = document.createElement("tr");
 const assignedUid = activeCardForUser(uId);
 const rfidCell = assignedUid ? `<span class="status-pill status-online">משויך · ${getRfidSuffix(assignedUid)}</span>` : `<span style="color:var(--muted);">לא משויך</span>`;
-tr.innerHTML = `<td><strong>${u.id || uId}</strong></td><td>${u.name || ""}</td><td>${u.email || "-"}</td><td>${u.role === "admin" ? "מנהל מערכת" : "עובד רגיל"}</td><td>${rfidCell}</td><td class="no-print"><button onclick="deleteUser('${uId}')" class="btn-danger" style="padding:5px 10px;">הסר</button></td>`;
+tr.innerHTML = `<td><strong>${u.id || uId}</strong></td><td>${u.name || ""}</td><td>${u.email || "-"}</td><td>${u.role === "admin" ? "מנהל מערכת" : "עובד רגיל"}</td><td>${rfidCell}</td><td class="no-print"><select onchange="userAction(this, '${uId}')" style="padding:4px 8px;"><option value="">פעולות</option><option value="edit">עריכה</option><option value="delete">הסר</option></select></td>`;
 tbody.appendChild(tr);
 });
 }
 
 async function deleteUser(uId) { if (confirm("להסיר עובד זה?")) await db.ref("cabinets/" + activeCabinetId + "/users/" + uId).remove(); }
+function userAction(sel, uId) {
+  const action = sel.value;
+  sel.value = "";
+  if (action === "delete") deleteUser(uId);
+  else if (action === "edit") editUser(uId);
+}
+function editUser(uId) {
+  const u = (activeCabinetData.users || {})[uId] || {};
+  const name = prompt("שם העובד:", u.name || "");
+  if (name === null) return;
+  const email = prompt("אימייל:", u.email || "");
+  if (email === null) return;
+  const id = prompt("ת.ז.:", u.id || uId);
+  if (id === null) return;
+  const role = confirm("מנהל מערכת? (אישור=כן, ביטול=עובד רגיל)") ? "admin" : "user";
+  db.ref("cabinets/" + activeCabinetId + "/users/" + uId).update({ name, email, id, role });
+}
 async function saveCabinetSettings() {
 const newName = document.getElementById("editCabNameInput").value.trim();
 if (!newName) return;
