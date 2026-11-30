@@ -1811,3 +1811,31 @@ exports.skcCheckCabinetAccess = onCall(async (request) => {
     orgId
   };
 });
+
+// שינוי סיסמה למשתמש על ידי יצרן (דורס את הסיסמה הישנה)
+exports.skcManufacturerSetPassword = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "נדרשת התחברות");
+  await getActiveManufacturer(request.auth.uid);
+
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  const newPassword = String(request.data?.newPassword || "");
+
+  if (!email || !email.includes("@") || newPassword.length < 6) {
+    throw new HttpsError("invalid-argument", "אימייל או סיסמה לא תקינים");
+  }
+
+  try {
+    const user = await getAuth().getUserByEmail(email);
+    await getAuth().updateUser(user.uid, { password: newPassword });
+    logger.info("Manufacturer set password", { manufacturer: request.auth.uid, targetEmail: email });
+    return { success: true, uid: user.uid };
+  } catch (error) {
+    if (error.code === "auth/user-not-found") {
+      const created = await getAuth().createUser({ email, password: newPassword });
+      logger.info("Manufacturer created user", { manufacturer: request.auth.uid, email });
+      return { success: true, uid: created.uid, created: true };
+    }
+    logger.error("Set password failed", { message: error.message });
+    throw new HttpsError("internal", "שגיאה בשינוי הסיסמה: " + error.message);
+  }
+});
