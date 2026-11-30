@@ -227,10 +227,10 @@ function renderOrgs() {
     if (o.name) orgMap[id].name = o.name;
     if (o.cabinets) Object.keys(o.cabinets).forEach(function(cid) { if (orgMap[id].cabs.indexOf(cid) < 0) orgMap[id].cabs.push(cid); });
   });
-  const entries = Object.entries(orgMap).filter(function(x) { return x[0] !== "unknown" || x[1].cabs.length > 0; });
+  const entries = Object.entries(orgMap);
   body.innerHTML = entries.map(function(x) {
     const id = x[0]; const o = x[1];
-    const name = o.name || (orgs[id] && orgs[id].name) || "-";
+    const name = o.name || (orgs[id] && orgs[id].name) || id;
     return '<tr><td>' + name + '</td><td>' + o.cabs.length + '</td><td><button class="btn-secondary" style="padding:4px 10px;font-size:0.8rem;margin-left:4px;" onclick="openEditOrg(\'' + id + '\')">עריכה</button><button class="btn-primary" style="padding:4px 10px;font-size:0.8rem;" onclick="openClientFile(\'' + id + '\')">תיק לקוח</button></td></tr>';
   }).join("") || '<tr><td colspan="3" style="text-align:center;color:var(--muted);">אין ארגונים</td></tr>';
 }
