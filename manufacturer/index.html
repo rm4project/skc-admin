@@ -75,11 +75,11 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); }
 <div id="tab-cabinets" class="card">
 <h3 style="margin-top:0;">כל הארונות</h3>
 <div class="grid-3" id="cabinetStats"></div>
-<table><thead><tr><th>מזהה ארון</th><th>שם</th><th>ארגון</th><th>סטטוס</th><th>גרסה</th><th>פעולות</th></tr></thead><tbody id="cabinetsBody"></tbody></table>
+<table><thead><tr><th>מזהה ארון</th><th>שם ארון</th><th>ארגון</th><th>מיקום</th><th>סטטוס</th><th>גרסה</th><th>פעולות</th></tr></thead><tbody id="cabinetsBody"></tbody></table>
 </div>
 <div id="tab-orgs" class="card hidden">
 <h3 style="margin-top:0;">ארגונים</h3>
-<table><thead><tr><th>שם ארגון</th><th>מזהה</th><th>ארונות</th><th>פעולות</th></tr></thead><tbody id="orgsBody"></tbody></table>
+<table><thead><tr><th>שם ארגון</th><th>ארונות</th><th>פעולות</th></tr></thead><tbody id="orgsBody"></tbody></table>
 </div>
 <div id="tab-restore" class="card hidden">
 <h3 style="margin-top:0;">שחזור ארון מארון קודם</h3>
@@ -179,11 +179,80 @@ function renderCabinets() {
   const list = Object.entries(cabinets);
   const online = list.filter(function(x) { return x[1].status === "online"; }).length;
   stats.innerHTML = '<div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">סה״כ ארונות</div><div style="font-size:1.6rem;font-weight:700;">' + list.length + '</div></div><div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--success);">' + online + '</div></div><div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">לא מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--danger);">' + (list.length - online) + '</div></div>';
-  body.innerHTML = list.map(function(x) { const id = x[0]; const c = x[1]; const orgId = c.orgId || ""; const org = orgs[orgId] || {}; const orgDisplay = c.orgName || org.name || (org.cabinets && org.cabinets[id] && org.cabinets[id].name) || orgId || "-"; return '<tr><td><code>' + id + '</code></td><td>' + (c.cabinetName || c.name || "-") + '</td><td>' + orgDisplay + '</td><td><span class="status-pill ' + (c.status === "online" ? "status-online" : "status-offline") + '">' + (c.status === "online" ? "מחובר" : "לא מחובר") + '</span></td><td>' + (c.firmware || "-") + '</td><td><button class="btn-warning" style="padding:4px 10px;font-size:0.8rem;" onclick="suspendCabinet(\'' + id + '\')">השעה</button></td></tr>'; }).join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">אין ארונות</td></tr>';
+  body.innerHTML = list.map(function(x) {
+    const id = x[0]; const c = x[1];
+    const orgId = c.orgId || "";
+    const org = orgs[orgId] || {};
+    const orgName = org.name || c.orgName || "-";
+    const loc = c.location || "-";
+    return '<tr><td><code>' + id + '</code></td><td>' + (c.cabinetName || c.name || "-") + '</td><td>' + orgName + '</td><td>' + loc + '</td><td><span class="status-pill ' + (c.status === "online" ? "status-online" : "status-offline") + '">' + (c.status === "online" ? "מחובר" : "לא מחובר") + '</span></td><td>' + (c.firmware || "-") + '</td><td><select onchange="cabAction(this,\'' + id + '\')" style="padding:4px 8px;"><option value="">פעולות</option><option value="edit">עריכה</option><option value="suspend">השעה</option></select></td></tr>';
+  }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">אין ארונות</td></tr>';
 }
+function cabAction(sel, id) {
+  const a = sel.value; sel.value = "";
+  if (a === "suspend") suspendCabinet(id);
+  else if (a === "edit") openEditCabinet(id);
+}
+function openEditCabinet(id) {
+  const c = cabinets[id] || {};
+  document.getElementById("editCabId").value = id;
+  document.getElementById("editCabName").value = c.cabinetName || c.name || "";
+  document.getElementById("editCabOrg").value = (orgs[c.orgId] || {}).name || c.orgName || "";
+  document.getElementById("editCabLocation").value = c.location || "";
+  document.getElementById("editCabinetModal").classList.remove("hidden");
+}
+function saveCabinetEdit() {
+  const id = document.getElementById("editCabId").value;
+  const name = document.getElementById("editCabName").value.trim();
+  const org = document.getElementById("editCabOrg").value.trim();
+  const loc = document.getElementById("editCabLocation").value.trim();
+  db.ref("cabinets/" + id).update({ cabinetName: name, orgName: org, location: loc }).then(function() {
+    closeModal("editCabinetModal");
+  });
+}
+function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
 function renderOrgs() {
   const body = document.getElementById("orgsBody");
-  body.innerHTML = Object.entries(orgs).map(function(x) { const id = x[0]; const o = x[1]; return '<tr><td>' + (o.name || id) + '</td><td><code>' + id + '</code></td><td>' + Object.values(cabinets).filter(function(c) { return c.orgId === id; }).length + '</td><td>-</td></tr>'; }).join("") || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">אין ארגונים</td></tr>';
+  const entries = Object.entries(orgs).filter(function(x) { return x[1] && (x[1].name || x[1].cabinets); });
+  body.innerHTML = entries.map(function(x) {
+    const id = x[0]; const o = x[1];
+    const name = o.name || "-";
+    const cabCount = Object.values(cabinets).filter(function(c) { return c.orgId === id; }).length;
+    return '<tr><td>' + name + '</td><td>' + cabCount + '</td><td><button class="btn-secondary" style="padding:4px 10px;font-size:0.8rem;margin-left:4px;" onclick="openEditOrg(\'' + id + '\')">עריכה</button><button class="btn-primary" style="padding:4px 10px;font-size:0.8rem;" onclick="openClientFile(\'' + id + '\')">תיק לקוח</button></td></tr>';
+  }).join("") || '<tr><td colspan="3" style="text-align:center;color:var(--muted);">אין ארגונים</td></tr>';
+}
+function openEditOrg(id) {
+  const o = orgs[id] || {};
+  const name = prompt("שם ארגון:", o.name || "");
+  if (name !== null) db.ref("organizations/" + id + "/name").set(name);
+}
+function openClientFile(id) {
+  const o = orgs[id] || {};
+  const cf = o.clientFile || {};
+  document.getElementById("clientOrgId").value = id;
+  document.getElementById("clientContact").value = cf.contact || "";
+  document.getElementById("clientEmail").value = cf.email || "";
+  document.getElementById("clientPhone").value = cf.phone || "";
+  document.getElementById("clientAddress").value = cf.address || "";
+  document.getElementById("dealDesc").value = cf.dealDesc || "";
+  document.getElementById("dealPrice").value = cf.dealPrice || "";
+  document.getElementById("dealNotes").value = cf.dealNotes || "";
+  document.getElementById("clientFileModal").classList.remove("hidden");
+}
+function saveClientFile() {
+  const id = document.getElementById("clientOrgId").value;
+  const data = {
+    contact: document.getElementById("clientContact").value.trim(),
+    email: document.getElementById("clientEmail").value.trim(),
+    phone: document.getElementById("clientPhone").value.trim(),
+    address: document.getElementById("clientAddress").value.trim(),
+    dealDesc: document.getElementById("dealDesc").value.trim(),
+    dealPrice: document.getElementById("dealPrice").value.trim(),
+    dealNotes: document.getElementById("dealNotes").value.trim()
+  };
+  db.ref("organizations/" + id + "/clientFile").set(data).then(function() {
+    closeModal("clientFileModal");
+  });
 }
 function fillRestoreSelects() {
   const opts = Object.entries(cabinets).map(function(x) { return '<option value="' + x[0] + '">' + (x[1].name || x[0]) + ' (' + x[0] + ')</option>'; }).join("");
@@ -270,5 +339,38 @@ function createAuthUser() {
   }).catch(function(e) { msg.textContent = "שגיאה: " + (e.message || ""); msg.style.color = "var(--danger)"; });
 }
 </script>
+
+<div id="editCabinetModal" class="modal-backdrop hidden">
+<div class="modal">
+<h3 style="margin-top:0;">עריכת ארון</h3>
+<input type="hidden" id="editCabId" />
+<div class="form-group"><label>שם ארון</label><input type="text" id="editCabName" /></div>
+<div class="form-group"><label>ארגון</label><input type="text" id="editCabOrg" /></div>
+<div class="form-group"><label>מיקום</label><input type="text" id="editCabLocation" /></div>
+<div style="display:flex; gap:10px; margin-top:16px;">
+<button class="btn-success" onclick="saveCabinetEdit()">שמור</button>
+<button class="btn-secondary" onclick="closeModal('editCabinetModal')">ביטול</button>
+</div>
+</div>
+</div>
+<div id="clientFileModal" class="modal-backdrop hidden">
+<div class="modal" style="max-width:700px;">
+<h3 style="margin-top:0;">תיק לקוח</h3>
+<input type="hidden" id="clientOrgId" />
+<h4 style="margin:16px 0 8px; color:var(--primary);">פרטי לקוח</h4>
+<div class="form-group"><label>שם איש קשר</label><input type="text" id="clientContact" style="text-align:right;" /></div>
+<div class="form-group"><label>אימייל</label><input type="email" id="clientEmail" style="text-align:left; direction:ltr;" /></div>
+<div class="form-group"><label>טלפון</label><input type="tel" id="clientPhone" style="text-align:left; direction:ltr;" /></div>
+<div class="form-group"><label>כתובת</label><input type="text" id="clientAddress" style="text-align:right;" /></div>
+<h4 style="margin:16px 0 8px; color:var(--primary);">סיכום עסקה</h4>
+<div class="form-group"><label>תיאור</label><textarea id="dealDesc" rows="3" style="text-align:right; width:100%; padding:8px; border-radius:6px; border:1px solid var(--border);"></textarea></div>
+<div class="form-group"><label>מחיר</label><input type="text" id="dealPrice" style="text-align:left; direction:ltr;" /></div>
+<div class="form-group"><label>הערות</label><textarea id="dealNotes" rows="2" style="text-align:right; width:100%; padding:8px; border-radius:6px; border:1px solid var(--border);"></textarea></div>
+<div style="display:flex; gap:10px; margin-top:16px;">
+<button class="btn-success" onclick="saveClientFile()">שמור</button>
+<button class="btn-secondary" onclick="closeModal('clientFileModal')">סגור</button>
+</div>
+</div>
+</div>
 </body>
 </html>
