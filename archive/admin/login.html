@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>SKC | כניסת מנהלי ארגון</title>
+<style>
+:root{--navy:#10243a;--blue:#2878bd;--bg:#f2f6fa;--text:#172638;--muted:#718096;--line:#dfe7ef}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 18% 15%,#e4eff8 0,transparent 34%),var(--bg);font-family:Arial,"Segoe UI",sans-serif;color:var(--text);display:grid;place-items:center;padding:20px}
+.shell{width:min(100%,920px);min-height:560px;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 22px 70px #142b431a;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.visual{background:linear-gradient(145deg,#10243a,#1d4565);color:#fff;padding:48px 42px;display:flex;flex-direction:column;justify-content:space-between}
+.brand{font-size:23px;font-weight:900;letter-spacing:1px}.brand small{display:block;color:#b8ccdc;font-size:12px;letter-spacing:0;margin-top:5px}
+.copy h1{font-size:31px;line-height:1.4;margin:0 0 14px}.copy p{color:#c6d6e3;line-height:1.9;font-size:14px;margin:0}.eyebrow{font-size:11px;letter-spacing:2px;color:#9bc7e8;font-weight:bold;margin-bottom:14px}
+.foot{font-size:11px;color:#a9bfd1}.form{padding:48px;display:flex;flex-direction:column;justify-content:center}.form h2{font-size:25px;margin:0 0 8px}.intro{font-size:13px;color:var(--muted);line-height:1.8;margin:0 0 25px}
+.field{margin-bottom:16px}.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:8px}.field input{width:100%;height:47px;border:1px solid var(--line);border-radius:9px;padding:0 13px;font-size:14px;outline:none}.field input:focus{border-color:#78add5;box-shadow:0 0 0 3px #eaf4fb}
+button{height:47px;width:100%;border:0;border-radius:9px;background:var(--navy);color:#fff;font-size:14px;font-weight:bold;cursor:pointer;margin-top:5px}button:disabled{opacity:.55;cursor:wait}.link{background:transparent;color:#286b9e;text-decoration:underline;height:auto;margin-top:14px;padding:8px}.msg{display:none;margin-top:15px;padding:12px;border-radius:9px;font-size:12px;line-height:1.7}.msg.show{display:block}.error{background:#fff1f1;border:1px solid #f0cccc;color:#9d3030}.info{background:#eff7fd;border:1px solid #cfe2f1;color:#285574}
+@media(max-width:700px){.shell{grid-template-columns:1fr;min-height:0}.visual{padding:25px;gap:35px}.copy h1{font-size:24px}.foot{display:none}.form{padding:30px 24px}}
+</style></head>
+<body><main class="shell">
+<section class="visual"><div class="brand">SKC<small>פורטל ניהול ארגונים</small></div><div class="copy"><div class="eyebrow">ORGANIZATION MANAGEMENT</div><h1>ניהול הארגון<br>במקום אחד.</h1><p>כניסה מאובטחת למנהלי ארגון ולמנהלי מערכת, בהתאם להרשאות שהוגדרו לכל משתמש.</p></div><div class="foot">SKC Smart Key Cabinet</div></section>
+<section class="form"><h2>כניסה למערכת</h2><p class="intro">התחברות באמצעות כתובת דוא״ל וסיסמה. המערכת תזהה את סוג ההרשאה באופן אוטומטי.</p>
+<form id="loginForm"><div class="field"><label for="email">כתובת דוא״ל</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">סיסמה</label><input id="password" type="password" autocomplete="current-password" required></div><button id="loginBtn" type="submit">התחברות</button></form>
+<button id="resetBtn" class="link" type="button">שכחתי סיסמה / איפוס סיסמה למייל</button>
+<div id="message" class="msg" role="status" aria-live="polite"></div>
+</section></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFunctions,httpsCallable,connectFunctionsEmulator} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import {firebaseConfig} from "../manufacturer/firebase-config.js";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app,"europe-west1");
+const isLocal=["localhost","127.0.0.1"].includes(location.hostname);
+if(isLocal){
+  connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});
+  connectFunctionsEmulator(functions,"127.0.0.1",5001);
+}
+const checkPrimary=httpsCallable(functions,"skcPrimaryAdminCheck");
+const checkSystem=httpsCallable(functions,"skcSystemAdminCheck");
+const $=id=>document.getElementById(id);
+function show(text,type="info"){const m=$("message");m.textContent=text;m.className="msg show "+type}
+function isPermissionDenied(e){return e?.code==="functions/permission-denied"||e?.code==="permission-denied"}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("loginBtn").disabled=true;$("resetBtn").disabled=true;
+ try{
+  const cred=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+  let roleResult;
+  try{roleResult=await checkPrimary();if(roleResult.data?.role!=="primaryAdmin")throw new Error("ROLE_MISMATCH");}
+  catch(primaryError){
+   if(!isPermissionDenied(primaryError)&&primaryError.message!=="ROLE_MISMATCH")throw primaryError;
+   roleResult=await checkSystem();
+   if(roleResult.data?.role!=="systemAdmin")throw new Error("ROLE_MISMATCH");
+  }
+  const role=roleResult.data.role;
+  sessionStorage.setItem("skcAdminRole",role);
+  location.replace("./index.html");
+ }catch(err){
+  await signOut(auth).catch(()=>{});
+  const c=err?.code||"";
+  if(c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found"))show("כתובת הדוא״ל או הסיסמה אינן נכונות.","error");
+  else if(isPermissionDenied(err)||err.message==="ROLE_MISMATCH")show("החשבון אינו משויך כמנהל פעיל בארגון או שאין לו הרשאה מתאימה.","error");
+  else if(c.includes("network-request-failed"))show("אין חיבור לרשת. בדוק את החיבור ונסה שוב.","error");
+  else show("לא ניתן להשלים את ההתחברות כרגע. ייתכן ששירות ההרשאות עדיין אינו זמין.","error");
+ }finally{$("loginBtn").disabled=false;$("resetBtn").disabled=false}
+});
+$("resetBtn").addEventListener("click",async()=>{
+ const email=$("email").value.trim();
+ if(!email){show("יש להזין כתובת דוא״ל בשדה העליון, ואז ללחוץ שוב על איפוס סיסמה.","error");$("email").focus();return}
+ $("resetBtn").disabled=true;
+ try{await sendPasswordResetEmail(auth,email);show("אם קיימת כתובת מתאימה במערכת, נשלח אליה מייל עם קישור לאיפוס סיסמה.","info")}
+ catch(e){show("לא ניתן לשלוח כרגע בקשת איפוס. בדוק את כתובת הדוא״ל ונסה שוב מאוחר יותר.","error")}
+ finally{$("resetBtn").disabled=false}
+});
+</script></body></html>
