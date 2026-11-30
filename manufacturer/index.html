@@ -45,6 +45,7 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); }
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js"></script>
 </head>
 <body>
 
@@ -235,35 +236,27 @@ function createAuthUser() {
   const msg = document.getElementById("createUserMsg");
   if (!email) { msg.textContent = "הזן אימייל."; msg.style.color = "var(--danger)"; return; }
   if (!cabId) { msg.textContent = "בחר ארון."; msg.style.color = "var(--danger)"; return; }
-  msg.textContent = "שומר...";
+  if (pass.length < 6) { msg.textContent = "סיסמה חייבת להכיל לפחות 6 תווים."; msg.style.color = "var(--danger)"; return; }
+  msg.textContent = "מעדכן סיסמה...";
   msg.style.color = "var(--muted)";
-  const cab = cabinets[cabId] || {};
-  const users = cab.users || {};
-  const updates = {};
-  Object.entries(users).forEach(function(x) {
-    if ((x[1].name || "").toLowerCase().includes((document.getElementById("roleSearchName").value || "").trim().toLowerCase())) {
-      updates["cabinets/" + cabId + "/users/" + x[0] + "/email"] = email;
-    }
-  });
-  const doSave = Object.keys(updates).length ? db.ref().update(updates) : Promise.resolve();
-  doSave.then(function() {
-    if (!pass || pass.length < 6) { msg.textContent = "האימייל נשמר על העובד. בכניסה לאתר הלקוח הארון ישויך אוטומטית."; msg.style.color = "var(--success)"; return; }
-    return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + firebaseConfig.apiKey, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email, password: pass, returnSecureToken: false })
-    }).then(function(r) { return r.json(); }).then(function(data) {
-      if (data.error && data.error.message === "EMAIL_EXISTS") {
-        msg.textContent = "האימייל כבר קיים במערכת. נשמר על העובד — בכניסה לאתר הלקוח הארון ישויך אוטומטית.";
-        msg.style.color = "var(--success)";
-        return;
+  const setPassword = firebase.functions().httpsCallable("skcManufacturerSetPassword");
+  setPassword({ email: email, newPassword: pass }).then(function(result) {
+    const uid = result.data.uid;
+    const cab = cabinets[cabId] || {};
+    const updates = {};
+    updates["organizations/" + uid + "/cabinets/" + cabId] = { name: cab.name || cabId, addedAt: Date.now() };
+    const users = cab.users || {};
+    const nameQ = (document.getElementById("roleSearchName").value || "").trim().toLowerCase();
+    Object.entries(users).forEach(function(x) {
+      if ((x[1].name || "").toLowerCase().includes(nameQ)) {
+        updates["cabinets/" + cabId + "/users/" + x[0] + "/email"] = email;
       }
-      if (data.error) { msg.textContent = "שגיאה: " + (data.error.message || ""); msg.style.color = "var(--danger)"; return; }
-      return db.ref("organizations/" + data.localId + "/cabinets/" + cabId).set({ name: cab.name || cabId, addedAt: Date.now() }).then(function() {
-        msg.textContent = "החשבון נוצר ושויך לארון.";
-        msg.style.color = "var(--success)";
-      });
     });
-  }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
+    return db.ref().update(updates).then(function() {
+      msg.textContent = result.data.created ? "החשבון נוצר והסיסמה הוגדרה." : "הסיסמה עודכנה (הישנה נמחקה).";
+      msg.style.color = "var(--success)";
+    });
+  }).catch(function(e) { msg.textContent = "שגיאה: " + (e.message || ""); msg.style.color = "var(--danger)"; });
 }
 </script>
 </body>
