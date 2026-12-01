@@ -180,6 +180,12 @@ body { background: #fff; }
 <div class="form-group"><label>שם הארון (מוצג באתר)</label><input type="text" id="editCabNameInput" /></div>
 <div class="form-group"><label>קוד זיהוי חומרה (קבוע)</label><input type="text" id="readonlyCabId" disabled /></div>
 </div>
+<div class="form-group" style="margin-top:16px;">
+<label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+<input type="checkbox" id="muteSpeakerCheck" style="width:18px;height:18px;" />
+<span>🔇 השתק רמקול (לא ינוגנו צלילים במסך)</span>
+</label>
+</div>
 <div style="margin-top:16px;"><button onclick="saveCabinetSettings()" class="btn-success">שמור הגדרות ארון</button></div>
 <hr style="margin:24px 0; border:none; border-top:1px solid var(--border);" />
 <section id="rfidManagementSection">
@@ -582,6 +588,7 @@ document.getElementById("unregSlot").textContent = unreg.slot || "-";
 document.getElementById("unregisteredBanner").classList.add("hidden");
 }
 const settings = activeCabinetData.alertSettings || {};
+  document.getElementById("muteSpeakerCheck").checked = activeCabinetData.speakerMuted === true;
 if (settings.workerDeadline) document.getElementById("workerDeadlineInput").value = settings.workerDeadline;
 if (settings.adminDeadline) document.getElementById("adminDeadlineInput").value = settings.adminDeadline;
 if (settings.extraAdminEmail) document.getElementById("extraAdminEmailInput").value = settings.extraAdminEmail;
@@ -741,6 +748,8 @@ function editUser(uId) {
   db.ref("cabinets/" + activeCabinetId + "/users/" + uId).update({ name, email, id, role });
 }
 async function saveCabinetSettings() {
+  const muted = document.getElementById("muteSpeakerCheck").checked;
+  await db.ref("cabinets/" + activeCabinetId + "/speakerMuted").set(muted);
 const newName = document.getElementById("editCabNameInput").value.trim();
 if (!newName) return;
 await db.ref("cabinets/" + activeCabinetId + "/cabinetName").set(newName);
