@@ -76,6 +76,34 @@ function saveNewCabinet() {
     setTimeout(function() { closeModal("addCabinetModal"); }, 1000);
   }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
 }
+
+function remoteReboot(id) {
+  if (!confirm("לאתחל את הארון " + id + " מרחוק?")) return;
+  db.ref("cabinets/" + id + "/remoteReboot").set(true).then(function() {
+    alert("פקודת אתחול נשלחה.");
+  });
+}
+function showErrors(id) {
+  db.ref("cabinets/" + id + "/errors").limitToLast(20).once("value").then(function(snap) {
+    const errs = snap.val() || {};
+    let html = '<h4>שגיאות אחרונות - ' + id + '</h4><table><thead><tr><th>סוג</th><th>הודעה</th><th>זמן</th></tr></thead><tbody>';
+    Object.values(errs).reverse().forEach(function(e) {
+      html += '<tr><td>' + (e.type || "-") + '</td><td>' + (e.message || "-") + '</td><td>' + (e.timestamp || "-") + '</td></tr>';
+    });
+    html += '</tbody></table><button class="btn-secondary" onclick="closeModal(\'infoModal\')">סגור</button>';
+    document.getElementById("infoContent").innerHTML = html;
+    document.getElementById("infoModal").classList.remove("hidden");
+  });
+}
+
+function triggerOTA(id) {
+  const url = prompt("הזן כתובת URL לקובץ הקושחה (.bin):");
+  if (!url || url.length < 10) return;
+  if (!confirm("לעדכן את הארון " + id + " מהכתובת:\n" + url)) return;
+  db.ref("cabinets/" + id + "/otaUpdate").set({ apply: true, url: url }).then(function() {
+    alert("פקודת עדכון נשלחה. הארון יתעדכן בסנכרון הבא.");
+  });
+}
 </script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js">
 function openAddCabinet() {
@@ -110,6 +138,34 @@ function saveNewCabinet() {
     msg.textContent = "הארון נוסף."; msg.style.color = "var(--success)";
     setTimeout(function() { closeModal("addCabinetModal"); }, 1000);
   }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
+}
+
+function remoteReboot(id) {
+  if (!confirm("לאתחל את הארון " + id + " מרחוק?")) return;
+  db.ref("cabinets/" + id + "/remoteReboot").set(true).then(function() {
+    alert("פקודת אתחול נשלחה.");
+  });
+}
+function showErrors(id) {
+  db.ref("cabinets/" + id + "/errors").limitToLast(20).once("value").then(function(snap) {
+    const errs = snap.val() || {};
+    let html = '<h4>שגיאות אחרונות - ' + id + '</h4><table><thead><tr><th>סוג</th><th>הודעה</th><th>זמן</th></tr></thead><tbody>';
+    Object.values(errs).reverse().forEach(function(e) {
+      html += '<tr><td>' + (e.type || "-") + '</td><td>' + (e.message || "-") + '</td><td>' + (e.timestamp || "-") + '</td></tr>';
+    });
+    html += '</tbody></table><button class="btn-secondary" onclick="closeModal(\'infoModal\')">סגור</button>';
+    document.getElementById("infoContent").innerHTML = html;
+    document.getElementById("infoModal").classList.remove("hidden");
+  });
+}
+
+function triggerOTA(id) {
+  const url = prompt("הזן כתובת URL לקובץ הקושחה (.bin):");
+  if (!url || url.length < 10) return;
+  if (!confirm("לעדכן את הארון " + id + " מהכתובת:\n" + url)) return;
+  db.ref("cabinets/" + id + "/otaUpdate").set({ apply: true, url: url }).then(function() {
+    alert("פקודת עדכון נשלחה. הארון יתעדכן בסנכרון הבא.");
+  });
 }
 </script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js">
@@ -146,6 +202,34 @@ function saveNewCabinet() {
     setTimeout(function() { closeModal("addCabinetModal"); }, 1000);
   }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
 }
+
+function remoteReboot(id) {
+  if (!confirm("לאתחל את הארון " + id + " מרחוק?")) return;
+  db.ref("cabinets/" + id + "/remoteReboot").set(true).then(function() {
+    alert("פקודת אתחול נשלחה.");
+  });
+}
+function showErrors(id) {
+  db.ref("cabinets/" + id + "/errors").limitToLast(20).once("value").then(function(snap) {
+    const errs = snap.val() || {};
+    let html = '<h4>שגיאות אחרונות - ' + id + '</h4><table><thead><tr><th>סוג</th><th>הודעה</th><th>זמן</th></tr></thead><tbody>';
+    Object.values(errs).reverse().forEach(function(e) {
+      html += '<tr><td>' + (e.type || "-") + '</td><td>' + (e.message || "-") + '</td><td>' + (e.timestamp || "-") + '</td></tr>';
+    });
+    html += '</tbody></table><button class="btn-secondary" onclick="closeModal(\'infoModal\')">סגור</button>';
+    document.getElementById("infoContent").innerHTML = html;
+    document.getElementById("infoModal").classList.remove("hidden");
+  });
+}
+
+function triggerOTA(id) {
+  const url = prompt("הזן כתובת URL לקובץ הקושחה (.bin):");
+  if (!url || url.length < 10) return;
+  if (!confirm("לעדכן את הארון " + id + " מהכתובת:\n" + url)) return;
+  db.ref("cabinets/" + id + "/otaUpdate").set({ apply: true, url: url }).then(function() {
+    alert("פקודת עדכון נשלחה. הארון יתעדכן בסנכרון הבא.");
+  });
+}
 </script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js">
 function openAddCabinet() {
@@ -180,6 +264,34 @@ function saveNewCabinet() {
     msg.textContent = "הארון נוסף."; msg.style.color = "var(--success)";
     setTimeout(function() { closeModal("addCabinetModal"); }, 1000);
   }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
+}
+
+function remoteReboot(id) {
+  if (!confirm("לאתחל את הארון " + id + " מרחוק?")) return;
+  db.ref("cabinets/" + id + "/remoteReboot").set(true).then(function() {
+    alert("פקודת אתחול נשלחה.");
+  });
+}
+function showErrors(id) {
+  db.ref("cabinets/" + id + "/errors").limitToLast(20).once("value").then(function(snap) {
+    const errs = snap.val() || {};
+    let html = '<h4>שגיאות אחרונות - ' + id + '</h4><table><thead><tr><th>סוג</th><th>הודעה</th><th>זמן</th></tr></thead><tbody>';
+    Object.values(errs).reverse().forEach(function(e) {
+      html += '<tr><td>' + (e.type || "-") + '</td><td>' + (e.message || "-") + '</td><td>' + (e.timestamp || "-") + '</td></tr>';
+    });
+    html += '</tbody></table><button class="btn-secondary" onclick="closeModal(\'infoModal\')">סגור</button>';
+    document.getElementById("infoContent").innerHTML = html;
+    document.getElementById("infoModal").classList.remove("hidden");
+  });
+}
+
+function triggerOTA(id) {
+  const url = prompt("הזן כתובת URL לקובץ הקושחה (.bin):");
+  if (!url || url.length < 10) return;
+  if (!confirm("לעדכן את הארון " + id + " מהכתובת:\n" + url)) return;
+  db.ref("cabinets/" + id + "/otaUpdate").set({ apply: true, url: url }).then(function() {
+    alert("פקודת עדכון נשלחה. הארון יתעדכן בסנכרון הבא.");
+  });
 }
 </script>
 </head>
@@ -329,7 +441,7 @@ function renderCabinets() {
     const statusText = isOnline ? "מחובר" : "לא מחובר";
     const techPin = c.techPin || "-";
     const ip = isOnline ? (c.ipAddress || "-") : "-";
-    return '<tr><td><code>' + id + '</code></td><td>' + (c.cabinetName || c.name || "-") + '</td><td>' + orgName + '</td><td><span class="status-pill ' + statusClass + '">' + statusText + '</span></td><td style="font-family:monospace;">' + techPin + '</td><td style="font-family:monospace;direction:ltr;">' + ip + '</td><td>' + (c.firmware || "-") + '</td><td><select onchange="cabAction(this,\'' + id + '\')" style="padding:4px 8px;"><option value="">פעולות</option><option value="info">מידע נוסף</option><option value="edit">עריכה</option><option value="unlock">פתיחה מרחוק</option><option value="suspend">השעה</option></select></td></tr>';
+    return '<tr><td><code>' + id + '</code></td><td>' + (c.cabinetName || c.name || "-") + '</td><td>' + orgName + '</td><td><span class="status-pill ' + statusClass + '">' + statusText + '</span></td><td style="font-family:monospace;">' + techPin + '</td><td style="font-family:monospace;direction:ltr;">' + ip + '</td><td>' + (c.firmware || "-") + '</td><td><select onchange="cabAction(this,\'' + id + '\')" style="padding:4px 8px;"><option value="">פעולות</option><option value="info">מידע נוסף</option><option value="edit">עריכה</option><option value="unlock">פתיחה מרחוק</option><option value="reboot">אתחול מרחוק</option><option value="ota">עדכון קושחה</option><option value="errors">לוג שגיאות</option><option value="suspend">השעה</option></select></td></tr>';
   }).join("") || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">אין ארונות</td></tr>';
 }
 function cabAction(sel, id) {
@@ -338,6 +450,9 @@ function cabAction(sel, id) {
   else if (a === "edit") openEditCabinet(id);
   else if (a === "info") openCabInfo(id);
   else if (a === "unlock") remoteUnlock(id);
+  else if (a === "reboot") remoteReboot(id);
+  else if (a === "ota") triggerOTA(id);
+  else if (a === "errors") showErrors(id);
 }
 function remoteUnlock(id) {
   if (!confirm("לפתוח את הארון " + id + " מרחוק?")) return;
@@ -584,6 +699,34 @@ function saveNewCabinet() {
     msg.textContent = "הארון נוסף."; msg.style.color = "var(--success)";
     setTimeout(function() { closeModal("addCabinetModal"); }, 1000);
   }).catch(function(e) { msg.textContent = "שגיאה: " + e.message; msg.style.color = "var(--danger)"; });
+}
+
+function remoteReboot(id) {
+  if (!confirm("לאתחל את הארון " + id + " מרחוק?")) return;
+  db.ref("cabinets/" + id + "/remoteReboot").set(true).then(function() {
+    alert("פקודת אתחול נשלחה.");
+  });
+}
+function showErrors(id) {
+  db.ref("cabinets/" + id + "/errors").limitToLast(20).once("value").then(function(snap) {
+    const errs = snap.val() || {};
+    let html = '<h4>שגיאות אחרונות - ' + id + '</h4><table><thead><tr><th>סוג</th><th>הודעה</th><th>זמן</th></tr></thead><tbody>';
+    Object.values(errs).reverse().forEach(function(e) {
+      html += '<tr><td>' + (e.type || "-") + '</td><td>' + (e.message || "-") + '</td><td>' + (e.timestamp || "-") + '</td></tr>';
+    });
+    html += '</tbody></table><button class="btn-secondary" onclick="closeModal(\'infoModal\')">סגור</button>';
+    document.getElementById("infoContent").innerHTML = html;
+    document.getElementById("infoModal").classList.remove("hidden");
+  });
+}
+
+function triggerOTA(id) {
+  const url = prompt("הזן כתובת URL לקובץ הקושחה (.bin):");
+  if (!url || url.length < 10) return;
+  if (!confirm("לעדכן את הארון " + id + " מהכתובת:\n" + url)) return;
+  db.ref("cabinets/" + id + "/otaUpdate").set({ apply: true, url: url }).then(function() {
+    alert("פקודת עדכון נשלחה. הארון יתעדכן בסנכרון הבא.");
+  });
 }
 </script>
 
