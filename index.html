@@ -186,6 +186,10 @@ body { background: #fff; }
 <span>🔇 השתק רמקול (לא ינוגנו צלילים במסך)</span>
 </label>
 </div>
+<div class="grid-2" style="margin-top:16px;">
+<div class="form-group"><label>כיבוי מסך אחרי (דקות, 0=כבוי)</label><input type="number" id="screenOffMinutes" min="0" max="60" value="0" /></div>
+<div class="form-group"><label>שומר מסך אחרי (דקות, 0=כבוי)</label><input type="number" id="screensaverMinutes" min="0" max="60" value="0" /></div>
+</div>
 <div style="margin-top:16px;"><button onclick="saveCabinetSettings()" class="btn-success">שמור הגדרות ארון</button></div>
 <hr style="margin:24px 0; border:none; border-top:1px solid var(--border);" />
 <section id="rfidManagementSection">
@@ -589,6 +593,8 @@ document.getElementById("unregisteredBanner").classList.add("hidden");
 }
 const settings = activeCabinetData.alertSettings || {};
   document.getElementById("muteSpeakerCheck").checked = activeCabinetData.speakerMuted === true;
+  document.getElementById("screenOffMinutes").value = activeCabinetData.screenOffMinutes || 0;
+  document.getElementById("screensaverMinutes").value = activeCabinetData.screensaverMinutes || 0;
 if (settings.workerDeadline) document.getElementById("workerDeadlineInput").value = settings.workerDeadline;
 if (settings.adminDeadline) document.getElementById("adminDeadlineInput").value = settings.adminDeadline;
 if (settings.extraAdminEmail) document.getElementById("extraAdminEmailInput").value = settings.extraAdminEmail;
@@ -749,7 +755,11 @@ function editUser(uId) {
 }
 async function saveCabinetSettings() {
   const muted = document.getElementById("muteSpeakerCheck").checked;
+  const screenOff = parseInt(document.getElementById("screenOffMinutes").value) || 0;
+  const screensaver = parseInt(document.getElementById("screensaverMinutes").value) || 0;
   await db.ref("cabinets/" + activeCabinetId + "/speakerMuted").set(muted);
+  await db.ref("cabinets/" + activeCabinetId + "/screenOffMinutes").set(screenOff);
+  await db.ref("cabinets/" + activeCabinetId + "/screensaverMinutes").set(screensaver);
 const newName = document.getElementById("editCabNameInput").value.trim();
 if (!newName) return;
 await db.ref("cabinets/" + activeCabinetId + "/cabinetName").set(newName);
