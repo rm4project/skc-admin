@@ -186,11 +186,12 @@ body { background: #fff; }
 <span>🔇 השתק רמקול (לא ינוגנו צלילים במסך)</span>
 </label>
 </div>
-<div class="grid-2" style="margin-top:16px;">
-<div class="form-group"><label>כיבוי מסך אחרי (דקות, 0=כבוי)</label><input type="number" id="screenOffMinutes" min="0" max="60" value="0" /></div>
-<div class="form-group"><label>שומר מסך אחרי (דקות, 0=כבוי)</label><input type="number" id="screensaverMinutes" min="0" max="60" value="0" /></div>
+<div style="display:flex;gap:12px;align-items:flex-end;margin-top:16px;flex-wrap:wrap;">
+<div class="form-group" style="margin:0;"><label>כיבוי מסך (דקות, 0=לא פעיל)</label><input type="number" id="screenOffMinutes" min="0" max="60" value="0" style="width:80px;" /></div>
+<div class="form-group" style="margin:0;"><label>שומר מסך (דקות, 0=לא פעיל)</label><input type="number" id="screensaverMinutes" min="0" max="60" value="0" style="width:80px;" /></div>
+<button onclick="saveCabinetSettings()" class="btn-success">שמור הגדרות</button>
 </div>
-<div style="margin-top:16px;"><button onclick="saveCabinetSettings()" class="btn-success">שמור הגדרות ארון</button></div>
+
 <hr style="margin:24px 0; border:none; border-top:1px solid var(--border);" />
 <section id="rfidManagementSection">
   <h3 style="margin:0 0 8px 0;">ניהול תגי RFID</h3>
