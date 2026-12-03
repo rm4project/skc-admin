@@ -435,8 +435,7 @@ if (!activeCabinetData) return;
 const badge = document.getElementById("cabOnlineBadge");
 const lastSeenLbl = document.getElementById("cabLastSeenLabel");
 const nowSec = Math.floor(Date.now() / 1000);
-const lastEpoch = activeCabinetData.lastSeenEpoch || 0;
-const isOnline = (nowSec - lastEpoch) <= 60 && lastEpoch > 0;
+const isOnline = activeCabinetData.online === true;
 badge.className = isOnline ? "status-pill status-online" : "status-pill status-offline";
 badge.textContent = isOnline ? "● מחובר לרשת" : "● מנותק";
 lastSeenLbl.textContent = activeCabinetData.lastSeen ? ("נראה לאחרונה: " + activeCabinetData.lastSeen) : "";
@@ -937,7 +936,7 @@ tbody.innerHTML = "";
 const nowSec = Math.floor(Date.now() / 1000);
 Object.keys(allCabs).forEach(cabId => {
 const c = allCabs[cabId];
-const isOnline = (nowSec - (c.lastSeenEpoch || 0)) <= 60 && (c.lastSeenEpoch || 0) > 0;
+const isOnline = c.online === true;
 const isSuspended = !!c.suspended;
 const tr = document.createElement("tr");
 tr.innerHTML = `<td><strong>${cabId}</strong></td>
