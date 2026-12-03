@@ -426,7 +426,7 @@ function renderCabinets() {
   const stats = document.getElementById("cabinetStats");
   const list = Object.entries(cabinets);
   const nowEp = Math.floor(Date.now() / 1000);
-  const online = list.filter(function(x) { const ls = Number(x[1].lastSeenEpoch) || 0; return ls > 0 && (nowEp - ls) < 15; }).length;
+  const online = list.filter(function(x) { const ls = Number(x[1].lastSeenEpoch) || 0; return ls > 0 && (nowEp - ls) < 30; }).length;
   stats.innerHTML = '<div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">סה״כ ארונות</div><div style="font-size:1.6rem;font-weight:700;">' + list.length + '</div></div><div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--success);">' + online + '</div></div><div class="card" style="margin:0;"><div style="color:var(--muted);font-size:0.85rem;">לא מחוברים</div><div style="font-size:1.6rem;font-weight:700;color:var(--danger);">' + (list.length - online) + '</div></div>';
   body.innerHTML = list.map(function(x) {
     const id = x[0]; const c = x[1];
@@ -436,7 +436,7 @@ function renderCabinets() {
     const loc = c.location || "-";
     const nowEpoch = Math.floor(Date.now() / 1000);
     const lastSeen = Number(c.lastSeenEpoch) || 0;
-    const isOnline = lastSeen > 0 && (nowEpoch - lastSeen) < 15;
+    const isOnline = lastSeen > 0 && (nowEpoch - lastSeen) < 30;
     const statusClass = isOnline ? "status-online" : "status-offline";
     const statusText = isOnline ? "מחובר" : "לא מחובר";
     const techPin = c.techPin || "-";
