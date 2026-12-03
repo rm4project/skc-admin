@@ -261,6 +261,14 @@ body { background: #fff; }
 <option value="unreturned">מפתחות שטרם הוחזרו (בחוץ כעת)</option>
 </select>
 </div>
+<div class="form-group"><label>תקופה</label>
+<select id="logPeriodFilter" onchange="applyPeriodFilter()">
+<option value="today" selected>היום</option>
+<option value="3days">3 ימים</option>
+<option value="week">שבוע</option>
+<option value="month">חודש</option>
+<option value="all">הכל</option>
+</select></div>
 <div class="form-group"><label>מתאריך</label><input type="date" id="logDateFrom" onchange="renderLogsTable()" /></div>
 <div class="form-group"><label>עד תאריך</label><input type="date" id="logDateTo" onchange="renderLogsTable()" /></div>
 <div style="display:flex; align-items:flex-end;"><button onclick="resetLogFilters()" class="btn-secondary">איפוס סינון</button></div>
@@ -602,7 +610,7 @@ const ejs = activeCabinetData.emailJsConfig || {};
 if (ejs.publicKey) document.getElementById("ejsPublicKey").value = ejs.publicKey;
 if (ejs.serviceId) document.getElementById("ejsServiceId").value = ejs.serviceId;
 if (ejs.templateId) document.getElementById("ejsTemplateId").value = ejs.templateId;
-renderKeysTable(); renderUsersTable(); renderRfidCardsTable(); renderRfidHistoryTable(); renderAlertsTable(); renderLogsTable(); showPendingRfidIfNeeded();
+renderKeysTable(); renderUsersTable(); renderRfidCardsTable(); renderRfidHistoryTable(); renderAlertsTable(); applyPeriodFilter(); showPendingRfidIfNeeded();
 }
 function switchTab(tabId) {
 document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
@@ -905,7 +913,28 @@ tbody.appendChild(tr);
 });
 }
 
-function resetLogFilters() { document.getElementById("logTypeFilter").value = "all"; document.getElementById("logDateFrom").value = ""; document.getElementById("logDateTo").value = ""; renderLogsTable(); }
+
+function applyPeriodFilter() {
+  const period = document.getElementById("logPeriodFilter").value;
+  const today = new Date();
+  let from = "";
+  if (period === "today") {
+    from = today.toISOString().split("T")[0];
+  } else if (period === "3days") {
+    const d = new Date(today); d.setDate(d.getDate() - 3);
+    from = d.toISOString().split("T")[0];
+  } else if (period === "week") {
+    const d = new Date(today); d.setDate(d.getDate() - 7);
+    from = d.toISOString().split("T")[0];
+  } else if (period === "month") {
+    const d = new Date(today); d.setMonth(d.getMonth() - 1);
+    from = d.toISOString().split("T")[0];
+  }
+  document.getElementById("logDateFrom").value = from;
+  document.getElementById("logDateTo").value = "";
+  renderLogsTable();
+}
+function resetLogFilters() { document.getElementById("logTypeFilter").value = "all"; document.getElementById("logPeriodFilter").value = "today"; document.getElementById("logDateFrom").value = ""; document.getElementById("logDateTo").value = ""; renderLogsTable(); }
 function exportFilteredLogsCSV() {
 const list = getFilteredLogs();
 if (!list.length) return alert("אין נתונים לייצוא.");
